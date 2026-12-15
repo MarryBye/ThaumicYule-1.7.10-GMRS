@@ -9,7 +9,13 @@ item.mulled_wine.name=Nether Mulled Wine
 item.mage_olivier.name=Archmage's Olivier
 item.ice_gingerbread.name=Icy Gingerbread
 item.yule_cake.name=Yuletide Cake
+tooltip.thaumicyule.frozen_star=Right-click: open the Holiday Almanac. Right-click a tree: boost awakening.
 tooltip.thaumicyule.naughty_coal=For those who did not behave this year.
+tooltip.thaumicyule.magic_mandarin=Night Vision (15 s)
+tooltip.thaumicyule.mulled_wine=Fire Resistance (30 s)
+tooltip.thaumicyule.mage_olivier=Saturation (2 s)
+tooltip.thaumicyule.ice_gingerbread=Speed (20 s)
+tooltip.thaumicyule.yule_cake=Regeneration (15 s)
 
 # Blocks
 tile.yule_tree.name=Frozen Solstice Sapling
@@ -127,22 +133,48 @@ gui.thaumicyule.table.duration.min=%s min %s sec
 gui.thaumicyule.table.duration.sec=%s sec
 gui.thaumicyule.table.servings=Servings: %s
 
+# Holiday Almanac (Frozen Star right-click)
+gui.thaumicyule.almanac.title=Holiday Almanac
+gui.thaumicyule.almanac.tab.tree=Tree
+gui.thaumicyule.almanac.tab.blessings=Blessings
+gui.thaumicyule.almanac.tab.mailbox=Mailbox
+gui.thaumicyule.almanac.tab.table=Table
+gui.thaumicyule.almanac.tree.done=Gifts beneath the tree
+gui.thaumicyule.almanac.blessing.maxradius=Max radius: %s blocks
+gui.thaumicyule.almanac.mailbox.summary=A gift every %s min. Decorations are counted within %s blocks.
+gui.thaumicyule.almanac.mailbox.threshold=%s decorations
+gui.thaumicyule.almanac.table.summary=Servings: %s. Duration: %s.
+
 # Shared
 gui.thaumicyule.common.closehint=ESC - close
 
 # Chat
 chat.thaumicyule.tree.stageup=The Thaum-Yolka awakens: %s
+chat.thaumicyule.tree.spark=The Frozen Star fills the tree with holiday magic.
+chat.thaumicyule.tree.awakened=The tree is already fully awakened.
 chat.thaumicyule.mailbox.claimed=You open the gift: %s
 chat.thaumicyule.gift.opened=A %s gift! You received %s.
 chat.thaumicyule.table.ready=The holiday table is set. Everyone is welcome to the feast!
 chat.thaumicyule.table.eat=The Feast of Yule warms you.
+chat.thaumicyule.naughty_coal=The coal crumbles into black smoke. It seems you were naughty this year.
 
 # Commands
-commands.thaumicyule.usage=/yuletide tree <0-5|feed>, /yuletide mailbox ready, /yuletide table <fill|clear>
+commands.thaumicyule.usage=/yuletide kit | tree <0-5|feed|info|reset|bless 0-2> | mailbox <ready|info|reset> | table <fill|clear|info>
 commands.thaumicyule.playeronly=This command can only be used by a player.
 commands.thaumicyule.notfound=No matching Yule object within 16 blocks.
+commands.thaumicyule.kit=Debug kit added to your inventory.
 commands.thaumicyule.tree.fed=Current tree stage completed. New stage: %s
 commands.thaumicyule.tree.stage=Tree stage set to %s
+commands.thaumicyule.tree.max=The tree is already at its maximum stage.
+commands.thaumicyule.tree.info=Tree: stage %s (%s), jars: %s, blessing: %s, radius: %s
+commands.thaumicyule.tree.awakened=All stages are complete; gifts have appeared beneath the tree.
+commands.thaumicyule.tree.aspect=  %s: %s / %s
+commands.thaumicyule.tree.bless=Tree blessing set to %s
 commands.thaumicyule.mailbox.ready=The mailbox will prepare a gift on the next tick.
+commands.thaumicyule.mailbox.reset=Mailbox timer reset; the next gift will arrive after a full interval.
+commands.thaumicyule.mailbox.info=Mailbox: decorations nearby: %s, interval: %s min.
+commands.thaumicyule.mailbox.info.pending=  Gift waiting: %s - %s
+commands.thaumicyule.mailbox.info.next=  Next gift in: %s
 commands.thaumicyule.table.filled=All dishes placed on the table.
 commands.thaumicyule.table.cleared=The table has been cleared.
+commands.thaumicyule.table.info=Table: dishes %s of %s, servings: %s

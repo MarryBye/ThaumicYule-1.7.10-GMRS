@@ -129,9 +129,8 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         }
         ItemStack gift = pendingGift.copy();
         YuleMailboxRarity rarity = getPendingRarity();
-        if (!player.inventory.addItemStackToInventory(gift) && gift.stackSize > 0) {
-            player.entityDropItem(gift, 0.5F);
-        } else if (gift.stackSize > 0) {
+        player.inventory.addItemStackToInventory(gift);
+        if (gift.stackSize > 0) {
             player.entityDropItem(gift, 0.5F);
         }
         player.addChatMessage(
@@ -151,6 +150,15 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
     /** Admin command helper: make the next gift ready on the next tick. */
     public void makeGiftReadyForCommand() {
         nextGiftAt = System.currentTimeMillis() - 1L;
+        sync();
+    }
+
+    /** Admin command helper: drop any pending gift and restart the full real-time timer. */
+    public void resetForCommand() {
+        pendingGift = null;
+        pendingRarity = -1;
+        nextGiftAt = System.currentTimeMillis() + getIntervalMillis();
+        decorationCooldown = 0;
         sync();
     }
 

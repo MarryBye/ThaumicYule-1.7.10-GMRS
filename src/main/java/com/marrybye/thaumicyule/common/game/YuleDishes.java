@@ -48,4 +48,9 @@ public final class YuleDishes {
         return "item." + getDishItem(index).getUnlocalizedName()
             .replaceFirst("^item\\.", "") + ".name";
     }
+
+    public static String getEffectKey(int index) {
+        return "tooltip.thaumicyule." + getDishItem(index).getUnlocalizedName()
+            .replaceFirst("^item\\.", "");
+    }
 }

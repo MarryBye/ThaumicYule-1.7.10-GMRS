@@ -19,8 +19,13 @@ gifts from Frost's magic mailbox decorated with holiday blocks, and set a holida
   long-lasting Feast of Yule blessing (Regeneration, Resistance and Saturation).
 - **Decorations.** Holiday wreath, stocking, candle, candy cane, gingerbread house, fir branch with candle, sled,
   snowman and gift box. All of them count towards the mailbox's gift rarity.
-- **In-game screens.** Each object has its own frost-and-gold screen. All options are also available on the shared
-  Config UI screen. `/yuletide` admin helpers make testing quick.
+- **Item interactions.** Right-click a Frozen Star to open the shared Holiday Almanac, or right-click a tree with it
+  to feed a spark of essence into the current stage. Every dish grants its own potion effect when eaten; Naughty Coal
+  crumbles into black smoke. Placeable blocks use their real 3D models in inventory slots, while ordinary items stay
+  2D.
+- **In-game screens.** Each object has its own frost-and-gold screen built from the shared `client.ui` components,
+  and the Almanac adds tabbed pages for stages, blessings, mailbox rarity and dishes. All options are also available
+  on the shared Config UI screen. `/yuletide` helpers make testing quick and work without enabling cheats.
 
 ## Requirements
 
@@ -95,16 +100,20 @@ arrives. The gift is stored until you press "Open gift".
 
 Right-click the table while holding each of the four dishes to place them. When all four are present the table turns
 into a buffet. The table screen shows the checklist, remaining servings, the blessing description and buttons to eat
-or remove uncooked dishes.
+or remove uncooked dishes. Eating a dish directly also grants a small effect: Night Vision (Magic Mandarin), Fire
+Resistance (Mulled Wine), Saturation (Olivier), Speed (Icy Gingerbread) or Regeneration (Yuletide Cake).
 
 ### Commands
 
-`/yuletide` requires permission level 2 (operator or cheats enabled) and acts on the nearest object within 16 blocks:
+`/yuletide` is available to every player and acts on the nearest object within 16 blocks:
 
-- `/yuletide tree <0-5>` sets the tree stage.
-- `/yuletide tree feed` completes the current stage.
-- `/yuletide mailbox ready` makes the mailbox prepare the next gift immediately.
-- `/yuletide table fill` and `/yuletide table clear` fill or empty the table.
+- `/yuletide kit` gives a debug kit with every block, decoration variant, dish and 64 Frozen Stars.
+- `/yuletide tree <0-5>` sets the tree stage; `tree feed` completes the current stage; `tree info` prints the
+  stage, jars, blessing, radius and aspect progress; `tree reset` returns it to stage 0; `tree bless <0-2>` selects
+  a blessing for testing.
+- `/yuletide mailbox ready` makes the mailbox prepare the next gift immediately; `mailbox info` shows decorations,
+  interval and pending gift/timer; `mailbox reset` restarts the full timer.
+- `/yuletide table fill`, `table clear` and `table info` fill, empty or inspect the table.
 
 ## Development status
 
@@ -114,6 +123,6 @@ Tinkers' integration, additional gift tables, and polish of the model library.
 
 ## Credits and licence
 
-Models were downloaded from BlockModels.com, Noel and MightyMail; see [`ATTRIBUTION.md`](ATTRIBUTION.md) for creators,
-source links, licences and the conversion pipeline. The mod's own code and documentation are released under the MIT
-licence; see [`LICENSE`](LICENSE).
+Models were downloaded from BlockModels.com, Noel and MightyMail, and the layered Thaum-Yolka model is generated from
+Mojang spruce textures; see [`ATTRIBUTION.md`](ATTRIBUTION.md) for creators, source links, licences and the generation
+pipeline. The mod's own code and documentation are released under the MIT licence; see [`LICENSE`](LICENSE).

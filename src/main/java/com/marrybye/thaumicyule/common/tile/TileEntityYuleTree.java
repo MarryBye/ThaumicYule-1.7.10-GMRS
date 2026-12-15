@@ -284,6 +284,47 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable {
         sync();
     }
 
+    /** Right-clicking the tree with a Frozen Star feeds one small holiday spark into the current stage. */
+    public boolean applyStarSpark() {
+        if (stage >= MAX_STAGE) {
+            return false;
+        }
+        boolean changed = false;
+        for (int i = 0; i < STAGE_ASPECTS[stage].length; i++) {
+            Aspect aspect = STAGE_ASPECTS[stage][i];
+            int missing = STAGE_AMOUNTS[stage][i] - fed.getAmount(aspect);
+            if (missing > 0) {
+                fed.add(aspect, Math.min(2, missing));
+                changed = true;
+            }
+        }
+        if (!changed) {
+            return false;
+        }
+        if (worldObj != null && !worldObj.isRemote) {
+            worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "random.orb", 0.8F, 1.5F);
+            float height = TREE_HEIGHTS[stage];
+            for (int i = 0; i < 18; i++) {
+                double angle = (Math.PI * 2.0D * i) / 18.0D;
+                double radius = 0.4D + height * 0.12D;
+                worldObj.spawnParticle(
+                    "happyVillager",
+                    xCoord + 0.5D + Math.cos(angle) * radius,
+                    yCoord + 1.0D + Math.random() * height * 0.6D,
+                    zCoord + 0.5D + Math.sin(angle) * radius,
+                    0.0D,
+                    0.04D,
+                    0.0D);
+            }
+        }
+        if (isStageComplete()) {
+            advanceStage();
+        } else {
+            sync();
+        }
+        return true;
+    }
+
     /** Admin command helper: jump to a stage and refresh visuals and gifts. */
     public void setStageForCommand(int newStage) {
         int clamped = Math.max(0, Math.min(MAX_STAGE, newStage));

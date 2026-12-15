@@ -1,11 +1,17 @@
 package com.marrybye.thaumicyule;
 
+import net.minecraft.block.Block;
+import net.minecraft.item.Item;
+import net.minecraftforge.client.MinecraftForgeClient;
+
 import com.marrybye.configui.api.ConfigUiRegistry;
 import com.marrybye.thaumicyule.client.YuleConfigProvider;
 import com.marrybye.thaumicyule.client.render.RenderYuleDecor;
 import com.marrybye.thaumicyule.client.render.RenderYuleMailbox;
 import com.marrybye.thaumicyule.client.render.RenderYuleTable;
 import com.marrybye.thaumicyule.client.render.RenderYuleTree;
+import com.marrybye.thaumicyule.client.render.YuleBlockItemRenderer;
+import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
@@ -30,5 +36,12 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleMailbox.class, new RenderYuleMailbox());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleTable.class, new RenderYuleTable());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleDecor.class, new RenderYuleDecor());
+
+        YuleBlockItemRenderer blockRenderer = new YuleBlockItemRenderer();
+        Block[] blockItems = { ModBlocks.yuleTree, ModBlocks.yuleMailbox, ModBlocks.yuleTable, ModBlocks.yuleGift,
+            ModBlocks.yuleDecor };
+        for (Block block : blockItems) {
+            MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(block), blockRenderer);
+        }
     }
 }

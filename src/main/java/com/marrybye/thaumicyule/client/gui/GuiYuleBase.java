@@ -4,68 +4,54 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
 
-import org.lwjgl.opengl.GL11;
-
+import com.marrybye.thaumicyule.client.ui.YuleUiButton;
+import com.marrybye.thaumicyule.client.ui.YuleUiDraw;
+import com.marrybye.thaumicyule.client.ui.YuleUiItem;
+import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
+import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
 import com.marrybye.thaumicyule.common.network.YuleActionMessage;
 
 import thaumcraft.api.aspects.Aspect;
 
 /**
- * Shared festive panel for Thaumic Yule screens: dark evergreen body, crimson header, gold trim and a small snow pass.
- * Every screen is drawn from the same palette so the three objects feel like one set.
+ * Shared festive screen for Thaumic Yule: dark evergreen body, crimson header, gold trim and a small snow pass.
+ * Every screen is built from the reusable components in {@code client.ui}.
  */
 public abstract class GuiYuleBase extends GuiScreen {
 
-    protected static final int COLOR_GOLD = 0xFFD7B45A;
-    protected static final int COLOR_GOLD_LIGHT = 0xFFFFE7B0;
-    protected static final int COLOR_TEXT = 0xFFF3EAD3;
-    protected static final int COLOR_MUTED = 0xFFAEBFB5;
-    protected static final int COLOR_RED = 0xFF8E2626;
-    protected static final int COLOR_RED_DARK = 0xFF682020;
-    protected static final int COLOR_GREEN = 0xFF2D6A4F;
-    protected static final int COLOR_PANEL = 0xFF163228;
-    protected static final int COLOR_PANEL_INNER = 0xFF1E3F33;
-    protected static final int COLOR_BAR_BG = 0xFF0E221B;
+    protected static final int COLOR_GOLD = YuleUiTheme.GOLD;
+    protected static final int COLOR_GOLD_LIGHT = YuleUiTheme.GOLD_LIGHT;
+    protected static final int COLOR_TEXT = YuleUiTheme.TEXT;
+    protected static final int COLOR_MUTED = YuleUiTheme.MUTED;
+    protected static final int COLOR_RED = YuleUiTheme.RED;
+    protected static final int COLOR_RED_DARK = YuleUiTheme.RED_DARK;
+    protected static final int COLOR_GREEN = YuleUiTheme.GREEN;
+    protected static final int COLOR_PANEL = YuleUiTheme.PANEL;
+    protected static final int COLOR_PANEL_INNER = YuleUiTheme.PANEL_INNER;
+    protected static final int COLOR_BAR_BG = YuleUiTheme.BAR_BG;
 
     protected final int tileX;
     protected final int tileY;
     protected final int tileZ;
-    protected final int xSize = 300;
-    protected final int ySize = 236;
+    protected final int xSize = YuleUiTheme.PANEL_WIDTH;
+    protected final int ySize = YuleUiTheme.PANEL_HEIGHT;
     protected int guiLeft;
     protected int guiTop;
-    private final List<YuleButton> buttons = new ArrayList<YuleButton>();
+    private final List<YuleUiButton> buttons = new ArrayList<YuleUiButton>();
+
+    /** For screens that are not bound to a tile entity (item guide screens). */
+    protected GuiYuleBase() {
+        this(0, 0, 0);
+    }
 
     protected GuiYuleBase(int x, int y, int z) {
         this.tileX = x;
         this.tileY = y;
         this.tileZ = z;
-    }
-
-    protected static final class YuleButton {
-
-        final int id;
-        final int x;
-        final int y;
-        final int width;
-        final int height;
-        final String labelKey;
-        boolean enabled = true;
-
-        YuleButton(int id, int x, int y, int width, int height, String labelKey) {
-            this.id = id;
-            this.x = x;
-            this.y = y;
-            this.width = width;
-            this.height = height;
-            this.labelKey = labelKey;
-        }
     }
 
     protected abstract String getTitleKey();
@@ -81,12 +67,12 @@ public abstract class GuiYuleBase extends GuiScreen {
     }
 
     protected void addButton(int id, int relX, int relY, int width, int height, String labelKey) {
-        buttons.add(new YuleButton(id, guiLeft + relX, guiTop + relY, width, height, labelKey));
+        buttons.add(new YuleUiButton(id, guiLeft + relX, guiTop + relY, width, height, labelKey));
     }
 
-    protected YuleButton getButton(int id) {
-        for (YuleButton button : buttons) {
-            if (button.id == id) {
+    protected YuleUiButton getButton(int id) {
+        for (YuleUiButton button : buttons) {
+            if (button.getId() == id) {
                 return button;
             }
         }
@@ -127,97 +113,25 @@ public abstract class GuiYuleBase extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
-        drawPanel();
-        drawSnow();
+        YuleUiPanel.drawChrome(guiLeft, guiTop, xSize, ySize);
+        YuleUiPanel.drawSnow(guiLeft, guiTop, xSize, ySize);
         fontRendererObj.drawStringWithShadow(tr(getTitleKey()), guiLeft + 16, guiTop + 9, COLOR_GOLD_LIGHT);
         drawContent(mouseX, mouseY, partialTicks);
-        drawButtons(mouseX, mouseY);
+        for (YuleUiButton button : buttons) {
+            button.draw(fontRendererObj, mouseX, mouseY);
+        }
         fontRendererObj
             .drawString(tr("gui.thaumicyule.common.closehint"), guiLeft + 16, guiTop + ySize - 15, 0xFF8FA79B);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
-    private void drawPanel() {
-        // Soft shadow, gold outer trim, deep green body, crimson header.
-        drawRect(guiLeft + 4, guiTop + 5, guiLeft + xSize + 4, guiTop + ySize + 5, 0x66000000);
-        drawRect(guiLeft - 2, guiTop - 2, guiLeft + xSize + 2, guiTop + ySize + 2, COLOR_GOLD);
-        drawRect(guiLeft, guiTop, guiLeft + xSize, guiTop + ySize, COLOR_PANEL);
-        drawRect(guiLeft + 2, guiTop + 2, guiLeft + xSize - 2, guiTop + 27, COLOR_RED);
-        drawRect(guiLeft + 2, guiTop + 27, guiLeft + xSize - 2, guiTop + 29, COLOR_GOLD);
-        drawRect(guiLeft + 2, guiTop + 29, guiLeft + xSize - 2, guiTop + ySize - 2, COLOR_PANEL);
-        drawRect(guiLeft + 4, guiTop + 31, guiLeft + xSize - 4, guiTop + 32, 0x55304E40);
-        // Little corner studs, no external textures.
-        int stud = 0xFFE6C36A;
-        drawRect(guiLeft + 4, guiTop + 4, guiLeft + 8, guiTop + 8, stud);
-        drawRect(guiLeft + xSize - 8, guiTop + 4, guiLeft + xSize - 4, guiTop + 8, stud);
-        drawRect(guiLeft + 4, guiTop + ySize - 8, guiLeft + 8, guiTop + ySize - 4, stud);
-        drawRect(guiLeft + xSize - 8, guiTop + ySize - 8, guiLeft + xSize - 4, guiTop + ySize - 4, stud);
-    }
-
-    private void drawSnow() {
-        long now = System.currentTimeMillis();
-        int left = guiLeft + 5;
-        int right = guiLeft + xSize - 5;
-        int top = guiTop + 32;
-        int bottom = guiTop + ySize - 20;
-        int height = bottom - top;
-        for (int i = 0; i < 26; i++) {
-            int seed = i * 7919 + 31;
-            int baseX = left + Math.abs(seed * 37) % (right - left);
-            int speed = 9 + Math.abs(seed) % 11;
-            int drift = (int) ((now / 120L + i * 17L) % 13L) - 6;
-            int y = top + (int) ((now / 60L * speed + i * 43L) % height);
-            int color = (i % 3 == 0) ? 0x77CFE8FF : 0x66FFFFFF;
-            drawRect(baseX + drift, y, baseX + drift + ((i & 1) == 0 ? 2 : 1), y + 2, color);
-        }
-    }
-
-    private void drawButtons(int mouseX, int mouseY) {
-        for (YuleButton button : buttons) {
-            boolean hovered = mouseX >= button.x && mouseX < button.x + button.width
-                && mouseY >= button.y
-                && mouseY < button.y + button.height;
-            int fill;
-            int border;
-            if (!button.enabled) {
-                fill = 0xFF3A403C;
-                border = 0xFF68736C;
-            } else if (hovered) {
-                fill = 0xFF9A3030;
-                border = 0xFFFFE7B0;
-            } else {
-                fill = COLOR_RED;
-                border = COLOR_GOLD;
-            }
-            drawRect(button.x, button.y, button.x + button.width, button.y + button.height, border);
-            drawRect(button.x + 1, button.y + 1, button.x + button.width - 1, button.y + button.height - 1, fill);
-            drawRect(
-                button.x + 2,
-                button.y + 2,
-                button.x + button.width - 2,
-                button.y + 3,
-                button.enabled ? 0x55FFE7B0 : 0x22888888);
-            String label = tr(button.labelKey);
-            int textColor = button.enabled ? (hovered ? 0xFFFFF3D0 : COLOR_TEXT) : 0xFF9AA39D;
-            drawCenteredString(
-                fontRendererObj,
-                label,
-                button.x + button.width / 2,
-                button.y + (button.height - 8) / 2,
-                textColor);
-        }
-    }
-
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
         if (mouseButton == 0) {
-            for (YuleButton button : buttons) {
-                if (button.enabled && mouseX >= button.x
-                    && mouseX < button.x + button.width
-                    && mouseY >= button.y
-                    && mouseY < button.y + button.height) {
+            for (YuleUiButton button : buttons) {
+                if (button.isEnabled() && button.contains(mouseX, mouseY)) {
                     playClick();
-                    onButton(button.id);
+                    onButton(button.getId());
                     return;
                 }
             }
@@ -237,76 +151,37 @@ public abstract class GuiYuleBase extends GuiScreen {
         super.keyTyped(typedChar, keyCode);
     }
 
-    // ---- drawing helpers ----
+    // ---- drawing helpers backed by the shared UI components ----
 
     protected void drawBar(int x, int y, int width, int height, float progress, int fillColor) {
-        drawRect(x - 1, y - 1, x + width + 1, y + height + 1, COLOR_GOLD);
-        drawRect(x, y, x + width, y + height, COLOR_BAR_BG);
-        int filled = Math.max(0, Math.min(width, Math.round(width * Math.max(0.0F, Math.min(1.0F, progress)))));
-        if (filled > 0) {
-            drawRect(x, y, x + filled, y + height, fillColor);
-            drawRect(x, y, x + filled, y + 1, 0x55FFFFFF);
-        }
+        YuleUiDraw.bar(x, y, width, height, progress, fillColor);
     }
 
     protected void drawItem(ItemStack stack, int x, int y) {
-        if (stack == null) {
-            return;
-        }
-        RenderItem.getInstance()
-            .renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), stack, x, y);
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        YuleUiItem.drawItem(fontRendererObj, mc, stack, x, y);
     }
 
     protected void drawItemScaled(ItemStack stack, int x, int y, float scale) {
-        if (stack == null) {
-            return;
-        }
-        GL11.glPushMatrix();
-        GL11.glTranslatef(x, y, 0.0F);
-        GL11.glScalef(scale, scale, 1.0F);
-        RenderItem.getInstance()
-            .renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), stack, 0, 0);
-        GL11.glPopMatrix();
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        YuleUiItem.drawItemScaled(fontRendererObj, mc, stack, x, y, scale);
     }
 
     protected void drawAspect(Aspect aspect, int x, int y) {
-        if (aspect == null) {
-            return;
-        }
-        ResourceLocation image = aspect.getImage();
-        if (image == null) {
-            drawRect(x, y, x + 16, y + 16, aspect.getColor() | 0xFF000000);
-            return;
-        }
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        mc.getTextureManager()
-            .bindTexture(image);
-        drawTexturedModalRect(x, y, 0, 0, 16, 16);
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        YuleUiItem.drawAspect(mc, aspect, x, y);
     }
 
     protected void drawSectionHeader(String text, int x, int y, int width) {
-        fontRendererObj.drawString(text, x, y, COLOR_GOLD);
-        int lineX = x + fontRendererObj.getStringWidth(text) + 6;
-        if (lineX < x + width) {
-            drawRect(lineX, y + 4, x + width, y + 5, 0x66D7B45A);
-        }
+        YuleUiDraw.sectionHeader(fontRendererObj, text, x, y, width);
     }
 
     protected void drawWrapped(String text, int x, int y, int width, int color) {
-        fontRendererObj.drawSplitString(text, x, y, width, color);
+        YuleUiDraw.wrapped(fontRendererObj, text, x, y, width, color);
+    }
+
+    protected void drawInset(int x, int y, int width, int height) {
+        YuleUiPanel.drawInset(x, y, width, height);
     }
 
     protected static String formatDuration(long millis) {
-        long totalSeconds = Math.max(0L, millis / 1000L);
-        long hours = totalSeconds / 3600L;
-        long minutes = (totalSeconds % 3600L) / 60L;
-        long seconds = totalSeconds % 60L;
-        if (hours > 0L) {
-            return String.format("%d:%02d:%02d", hours, minutes, seconds);
-        }
-        return String.format("%02d:%02d", minutes, seconds);
+        return YuleUiDraw.formatDuration(millis);
     }
 }

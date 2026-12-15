@@ -1,9 +1,9 @@
 # Third-party models and textures
 
 Thaumic Yule ships no hand-drawn models or textures. The files under `src/main/resources/assets/thaumicyule/models/`
-and `.../textures/models/` are converted copies of the sources listed here. The conversion scripts are
-`tools/models/convert_models.mjs` and `tools/models/generate_icons.mjs`; both are run manually and their outputs are
-committed. The build itself never downloads anything.
+and `.../textures/models/` are converted copies or scripted compositions of the sources listed here. The generation
+scripts are `tools/models/convert_models.mjs`, `tools/models/generate_tree.mjs` and `tools/models/generate_icons.mjs`;
+they are run manually and their outputs are committed. The build itself never downloads anything.
 
 ## Sources
 
@@ -14,7 +14,6 @@ the models may be used in maps/projects when the creator and page are credited):
 
 | Source file | Model | Creator | Source | Changes |
 | --- | --- | --- | --- | --- |
-| `175_christmas_tree` | Christmas Tree | Jannis | https://blockmodels.com/model/175/ | Converted to baked quads, texture atlas copied. |
 | `172_a_modern_wooden_table` | A Modern Wooden Table | Good | https://blockmodels.com/model/172/ | Converted to baked quads; vanilla textures resolved from Minecraft 26.4 assets. |
 | `133_candy_cane` | Candy Cane | Jannis | https://blockmodels.com/model/133/ | Converted, translated, scaled 1.4x for a decoration block. |
 | `141_gingerbreadhouse` | Gingerbreadhouse | Jannis | https://blockmodels.com/model/141/ | Converted to baked quads. |
@@ -40,27 +39,39 @@ kept at `tools/models/source/mighty_mail/LICENSE`. The mailbox model `mail_box.j
 for Frost's Magic Mailbox. Changes: converted to baked quads. The model file's original header credit is preserved in
 the source copy.
 
+### Generated Thaum-Yolka model
+
+The downloaded BlockModels Christmas Tree (Jannis, model 175) was a sparse branch sculpture that read as a broken
+pole when scaled into a giant tree, so it is no longer used or shipped. The current `yule_tree` model is built by
+`tools/models/generate_tree.mjs` as a layered octagonal fir with five overlapping branch tiers and a spruce trunk. It
+uses only the Mojang 26.4 `spruce_leaves.png` (tinted evergreen in the script, because 1.7.10 has no biome colour pass)
+and `spruce_log.png` textures. The cone heights, radii and ornament ring positions are kept in sync with
+`RenderYuleTree`.
+
 ### Mojang / Minecraft 26.4 assets
 
 Vanilla textures are taken from the workspace copy of the Minecraft 26.4 assets at
 `docs/MinecraftReference/_src264/assets/minecraft/textures/`. They include the plank/log/wool/glass/snow/quartz
-textures used by the converted table, snowman and Noel models, plus item icons for Frozen Star (nether star), Naughty
-Coal (coal), Archmage's Olivier (rabbit stew), Yuletide Cake (cake) and the Frozen Solstice Sapling item icon (spruce
-sapling). These textures remain Mojang assets.
+textures used by the converted table, snowman and Noel models, the spruce leaves/log textures used by the generated
+Thaum-Yolka model, plus item icons for Frozen Star (nether star), Naughty Coal (coal), Archmage's Olivier (rabbit
+stew), Yuletide Cake (cake) and the Frozen Solstice Sapling item icon (spruce sapling). These textures remain Mojang
+assets.
 
 ### Generated inventory icons
 
-The block item icons under `assets/thaumicyule/textures/blocks/` are 16x16 renders of the converted models, produced by
+The block item icons under `assets/thaumicyule/textures/blocks/` are 16x16 renders of the models, produced by
 `tools/models/generate_icons.mjs`. They are not hand-drawn; each icon is a downsampled software render of the
-corresponding downloaded model.
+corresponding model. Placeable blocks use their real 3D models in inventory slots through `YuleBlockItemRenderer`, while
+ordinary items keep 2D item textures.
 
 ## Updating a model
 
 1. Replace the source JSON/texture under `tools/models/source/` and update this file.
-2. Run `node tools/models/convert_models.mjs` from the mod repository root. It expects the workspace's
+2. Run `node tools/models/generate_tree.mjs` from the mod repository root (regenerates the Thaum-Yolka model).
+3. Run `node tools/models/convert_models.mjs`. It expects the workspace's
    `docs/MinecraftReference/_src264` and `mods/Neorism-1.7.10-GMRS` vanilla texture folders for legacy texture names.
-3. Run `node tools/models/generate_icons.mjs`.
-4. Run `./gradlew build` and commit the source, generated JSON, textures and scripts together.
+4. Run `node tools/models/generate_icons.mjs`.
+5. Run `./gradlew build` and commit the source, generated JSON, textures and scripts together.
 
 The compact model format is JSON with `bounds` in model pixels and a list of quads. Each quad stores a texture index,
 four vertex positions and four normalised UVs. `YuleModelRenderer` draws these quads directly and bakes a small

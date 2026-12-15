@@ -188,8 +188,11 @@ function renderIcon(modelName) {
     ];
   }
   function sample(tex, u, v) {
-    const x = Math.min(tex.w - 1, Math.max(0, Math.floor(u * tex.w)));
-    const y = Math.min(tex.h - 1, Math.max(0, Math.floor(v * tex.h)));
+    // The in-game renderer relies on GL_REPEAT for tiled textures; mirror that here.
+    const uu = u - Math.floor(u);
+    const vv = v - Math.floor(v);
+    const x = Math.min(tex.w - 1, Math.max(0, Math.floor(uu * tex.w)));
+    const y = Math.min(tex.h - 1, Math.max(0, Math.floor(vv * tex.h)));
     const o = (y * tex.w + x) * 4;
     return [tex.rgba[o], tex.rgba[o + 1], tex.rgba[o + 2], tex.rgba[o + 3]];
   }

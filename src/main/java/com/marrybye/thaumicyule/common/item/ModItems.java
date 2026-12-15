@@ -1,9 +1,7 @@
 package com.marrybye.thaumicyule.common.item;
 
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemFood;
-
-import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import net.minecraft.potion.Potion;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
@@ -26,29 +24,54 @@ public final class ModItems {
         naughtyCoal = new ItemNaughtyCoal();
         GameRegistry.registerItem(naughtyCoal, "naughty_coal");
 
-        magicMandarin = new ItemFood(3, 0.4F, false).setUnlocalizedName("magic_mandarin")
-            .setTextureName("thaumicyule:magic_mandarin")
-            .setCreativeTab(ModCreativeTabs.TAB);
+        magicMandarin = new ItemYuleFood(
+            "magic_mandarin",
+            3,
+            0.4F,
+            "tooltip.thaumicyule.magic_mandarin",
+            Potion.nightVision.id,
+            15,
+            0);
         GameRegistry.registerItem(magicMandarin, "magic_mandarin");
 
-        mulledWine = new ItemFood(5, 0.7F, false).setUnlocalizedName("mulled_wine")
-            .setTextureName("thaumicyule:mulled_wine")
-            .setCreativeTab(ModCreativeTabs.TAB);
+        mulledWine = new ItemYuleFood(
+            "mulled_wine",
+            5,
+            0.7F,
+            "tooltip.thaumicyule.mulled_wine",
+            Potion.fireResistance.id,
+            30,
+            0);
         GameRegistry.registerItem(mulledWine, "mulled_wine");
 
-        mageOlivier = new ItemFood(8, 1.0F, false).setUnlocalizedName("mage_olivier")
-            .setTextureName("thaumicyule:mage_olivier")
-            .setCreativeTab(ModCreativeTabs.TAB);
+        mageOlivier = new ItemYuleFood(
+            "mage_olivier",
+            8,
+            1.0F,
+            "tooltip.thaumicyule.mage_olivier",
+            Potion.field_76443_y.id,
+            2,
+            0);
         GameRegistry.registerItem(mageOlivier, "mage_olivier");
 
-        iceGingerbread = new ItemFood(4, 0.5F, false).setUnlocalizedName("ice_gingerbread")
-            .setTextureName("thaumicyule:ice_gingerbread")
-            .setCreativeTab(ModCreativeTabs.TAB);
+        iceGingerbread = new ItemYuleFood(
+            "ice_gingerbread",
+            4,
+            0.5F,
+            "tooltip.thaumicyule.ice_gingerbread",
+            Potion.moveSpeed.id,
+            20,
+            0);
         GameRegistry.registerItem(iceGingerbread, "ice_gingerbread");
 
-        yuleCake = new ItemFood(7, 0.9F, false).setUnlocalizedName("yule_cake")
-            .setTextureName("thaumicyule:yule_cake")
-            .setCreativeTab(ModCreativeTabs.TAB);
+        yuleCake = new ItemYuleFood(
+            "yule_cake",
+            7,
+            0.9F,
+            "tooltip.thaumicyule.yule_cake",
+            Potion.regeneration.id,
+            15,
+            0);
         GameRegistry.registerItem(yuleCake, "yule_cake");
     }
 }

@@ -4,6 +4,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 
 import com.marrybye.thaumicyule.Config;
+import com.marrybye.thaumicyule.client.ui.YuleUiButton;
+import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
@@ -43,13 +45,16 @@ public class GuiYuleTable extends GuiYuleBase {
         if (table == null) {
             return;
         }
-        YuleButton eat = getButton(EAT_BUTTON);
+        YuleUiButton eat = getButton(EAT_BUTTON);
         if (eat != null) {
-            eat.enabled = table.getServings() > 0;
+            eat.setEnabled(table.getServings() > 0);
         }
-        YuleButton clear = getButton(CLEAR_BUTTON);
+        if (table.getDishMask() == 0) {
+            clearRequested = false;
+        }
+        YuleUiButton clear = getButton(CLEAR_BUTTON);
         if (clear != null) {
-            clear.enabled = table.getDishMask() != 0 && table.getServings() <= 0 && !clearRequested;
+            clear.setEnabled(table.getDishMask() != 0 && table.getServings() <= 0 && !clearRequested);
         }
 
         drawDishList(table);
@@ -66,8 +71,7 @@ public class GuiYuleTable extends GuiYuleBase {
             if (present) {
                 placed++;
             }
-            drawRect(x, rowY, x + width, rowY + 22, present ? 0xFF234A3B : COLOR_PANEL_INNER);
-            drawRect(x, rowY, x + width, rowY + 1, present ? COLOR_GOLD : 0xFF33594A);
+            YuleUiPanel.drawRow(x, rowY, width, 22, present, false);
             ItemStack stack = YuleDishes.getDishStack(i);
             drawItem(stack, x + 4, rowY + 3);
             fontRendererObj.drawString(tr(YuleDishes.getNameKey(i)), x + 25, rowY + 2, COLOR_TEXT);
@@ -119,9 +123,9 @@ public class GuiYuleTable extends GuiYuleBase {
             sendAction(YuleActions.TABLE_EAT, 0);
         } else if (id == CLEAR_BUTTON) {
             clearRequested = true;
-            YuleButton button = getButton(CLEAR_BUTTON);
+            YuleUiButton button = getButton(CLEAR_BUTTON);
             if (button != null) {
-                button.enabled = false;
+                button.setEnabled(false);
             }
             sendAction(YuleActions.TABLE_CLEAR, 0);
         }

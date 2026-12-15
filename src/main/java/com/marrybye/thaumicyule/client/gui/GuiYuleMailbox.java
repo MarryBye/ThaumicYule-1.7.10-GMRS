@@ -6,6 +6,8 @@ import net.minecraft.tileentity.TileEntity;
 import org.lwjgl.opengl.GL11;
 
 import com.marrybye.thaumicyule.Config;
+import com.marrybye.thaumicyule.client.ui.YuleUiButton;
+import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.network.YuleActions;
@@ -45,9 +47,12 @@ public class GuiYuleMailbox extends GuiYuleBase {
             return;
         }
         boolean pending = mailbox.hasPendingGift();
-        YuleButton claim = getButton(CLAIM_BUTTON);
+        if (!pending) {
+            claimRequested = false;
+        }
+        YuleUiButton claim = getButton(CLAIM_BUTTON);
         if (claim != null) {
-            claim.enabled = pending && !claimRequested;
+            claim.setEnabled(pending && !claimRequested);
         }
 
         drawLeftColumn(mailbox);
@@ -65,7 +70,7 @@ public class GuiYuleMailbox extends GuiYuleBase {
         } else {
             icon = new ItemStack(ModBlocks.yuleDecor, 1, 8);
         }
-        drawPanelInset(x, y, 104, 44);
+        drawInset(x, y, 104, 44);
         drawItemScaled(icon, x + 34, y + 6, 2.0F);
 
         if (pending) {
@@ -134,7 +139,7 @@ public class GuiYuleMailbox extends GuiYuleBase {
             boolean unlocked = decorations >= thresholds[i];
             int rowColor = active ? COLOR_GOLD_LIGHT : (unlocked ? COLOR_TEXT : COLOR_MUTED);
             if (active) {
-                drawRect(x - 3, rowY - 2, x + width + 3, rowY + 11, 0x55D7B45A);
+                YuleUiPanel.drawRow(x - 3, rowY - 2, width + 6, 14, true, false);
             }
             drawRect(x, rowY + 1, x + 7, rowY + 8, 0xFF000000 | rarity.getColor());
             fontRendererObj.drawString(tr(rarity.getNameKey()), x + 13, rowY + 1, rowColor);
@@ -144,18 +149,13 @@ public class GuiYuleMailbox extends GuiYuleBase {
         drawWrapped(tr("gui.thaumicyule.mailbox.rollhint"), x, guiTop + 158, width, COLOR_MUTED);
     }
 
-    private void drawPanelInset(int x, int y, int width, int height) {
-        drawRect(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF33594A);
-        drawRect(x, y, x + width, y + height, COLOR_PANEL_INNER);
-    }
-
     @Override
     protected void onButton(int id) {
         if (id == CLAIM_BUTTON) {
             claimRequested = true;
-            YuleButton button = getButton(CLAIM_BUTTON);
+            YuleUiButton button = getButton(CLAIM_BUTTON);
             if (button != null) {
-                button.enabled = false;
+                button.setEnabled(false);
             }
             sendAction(YuleActions.CLAIM_MAILBOX, 0);
         }

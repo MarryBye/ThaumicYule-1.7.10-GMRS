@@ -61,8 +61,8 @@ const directTextures = {
   'mighty_mail:block/spruce_mail_box': 'mighty_mail/spruce_mail_box.png'
 };
 
+// The yule_tree model is generated separately by tools/models/generate_tree.mjs.
 const models = [
-  { out: 'yule_tree', file: 'blockmodels/175_christmas_tree.json', customTexture: 'blockmodels/175_christmas_tree.png' },
   { out: 'yule_mailbox', file: 'mighty_mail/mail_box.json', extraTextures: { texture: 'mighty_mail:block/spruce_mail_box' } },
   { out: 'yule_table', file: 'blockmodels/172_a_modern_wooden_table.json' },
   { out: 'yule_wreath', file: 'noel/wreath.json', bakeTranslate: [0, 0, 5.875] },

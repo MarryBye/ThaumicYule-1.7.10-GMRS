@@ -5,6 +5,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 
 import com.marrybye.thaumicyule.Config;
+import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleBlessing;
 import com.marrybye.thaumicyule.common.network.YuleActions;
@@ -158,13 +159,7 @@ public class GuiYuleTree extends GuiYuleBase {
             int rowY = guiTop + BLESSING_Y + i * BLESSING_STEP;
             boolean hovered = mouseX >= rowX && mouseX < rowX + width && mouseY >= rowY && mouseY < rowY + BLESSING_H;
             boolean isSelected = i == selected;
-            int border = isSelected ? COLOR_GOLD : (hovered ? 0xFFE7C16B : 0xFF33594A);
-            int fill = isSelected ? 0xFF4B2C20 : (hovered ? 0xFF284D3E : 0xFF1E3F33);
-            drawRect(rowX, rowY, rowX + width, rowY + BLESSING_H, border);
-            drawRect(rowX + 1, rowY + 1, rowX + width - 1, rowY + BLESSING_H - 1, fill);
-            if (isSelected) {
-                drawRect(rowX + 1, rowY + 1, rowX + 4, rowY + BLESSING_H - 1, COLOR_GOLD);
-            }
+            YuleUiPanel.drawRow(rowX, rowY, width, BLESSING_H, isSelected, hovered);
             YuleBlessing blessing = values[i];
             fontRendererObj
                 .drawString(tr(blessing.getNameKey()), rowX + 9, rowY + 2, isSelected ? COLOR_GOLD_LIGHT : COLOR_TEXT);

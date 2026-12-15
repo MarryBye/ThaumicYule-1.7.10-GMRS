@@ -3,6 +3,7 @@ package com.marrybye.thaumicyule.common.handler;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.client.gui.GuiYuleAlmanac;
 import com.marrybye.thaumicyule.client.gui.GuiYuleMailbox;
 import com.marrybye.thaumicyule.client.gui.GuiYuleTable;
 import com.marrybye.thaumicyule.client.gui.GuiYuleTree;
@@ -14,6 +15,7 @@ public class YuleGuiHandler implements IGuiHandler {
     public static final int GUI_TREE = 0;
     public static final int GUI_MAILBOX = 1;
     public static final int GUI_TABLE = 2;
+    public static final int GUI_ALMANAC = 3;
 
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
@@ -29,6 +31,8 @@ public class YuleGuiHandler implements IGuiHandler {
                 return new GuiYuleMailbox(x, y, z);
             case GUI_TABLE:
                 return new GuiYuleTable(x, y, z);
+            case GUI_ALMANAC:
+                return new GuiYuleAlmanac();
             default:
                 return null;
         }
