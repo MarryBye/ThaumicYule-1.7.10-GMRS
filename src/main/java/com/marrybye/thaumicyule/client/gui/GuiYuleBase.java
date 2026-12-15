@@ -92,15 +92,6 @@ public abstract class GuiYuleBase extends GuiScreen {
         return false;
     }
 
-    @Override
-    public void onGuiClosed() {
-        super.onGuiClosed();
-        // Restore the server-side inventory container after closing one of the plain GuiScreen screens.
-        if (mc != null && mc.thePlayer != null) {
-            mc.thePlayer.closeScreen();
-        }
-    }
-
     protected String tr(String key) {
         return StatCollector.translateToLocal(key);
     }
@@ -153,8 +144,10 @@ public abstract class GuiYuleBase extends GuiScreen {
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) {
-        if (keyCode == mc.gameSettings.keyBindInventory.getKeyCode()) {
-            mc.displayGuiScreen(null);
+        // Like GuiContainer: closeScreen sends the close-window packet so the server restores the inventory container,
+        // then displayGuiScreen(null) calls onGuiClosed once to drop this screen.
+        if (keyCode == 1 || keyCode == mc.gameSettings.keyBindInventory.getKeyCode()) {
+            mc.thePlayer.closeScreen();
             return;
         }
         super.keyTyped(typedChar, keyCode);
