@@ -13,22 +13,22 @@ public final class BlockYuleDecorFestive extends BlockYuleDecor {
         "yule_christmas_pudding", "yule_gift_station", "yule_music_box" };
 
     /** Model bounds in block units (minX, minY, minZ, maxX, maxY, maxZ), generated from the baked model bounds. */
-    public static final float[][] BOUNDS = { { 0.25F, 0.0F, 0.25F, 0.75F, 0.625F, 0.75F }, // giant_red_bauble
-        { 0.25F, 0.0F, 0.25F, 0.75F, 0.625F, 0.75F }, // giant_gold_bauble
-        { 0.25F, 0.0F, 0.25F, 0.75F, 0.625F, 0.75F }, // giant_blue_bauble
-        { 0.25F, 0.0F, 0.25F, 0.75F, 0.625F, 0.75F }, // giant_green_bauble
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.4725F, 0.8125F }, // red_bells
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.4725F, 0.8125F }, // gold_bells
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.4725F, 0.8125F }, // silver_bells
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.4725F, 0.8125F }, // green_bells
-        { 0.3438F, 0.0F, 0.4F, 0.6563F, 1.0F, 0.5938F }, // nutcracker
-        { 0.25F, 0.0F, 0.1719F, 0.75F, 0.625F, 0.8281F }, // holiday_elf
-        { 0.2188F, 0.0F, 0.2188F, 0.7813F, 0.4313F, 0.7813F }, // milk_and_cookies
-        { 0.0625F, 0.0F, 0.1875F, 0.9375F, 0.4493F, 0.8125F }, // log_cake
-        { 0.1019F, 0.0F, 0.0043F, 0.8981F, 0.5687F, 0.9605F }, // christmas_ham
-        { 0.1563F, 0.0F, 0.1563F, 0.8438F, 0.5033F, 0.8438F }, // christmas_pudding
+    public static final float[][] BOUNDS = { { 0.1625F, 0.0F, 0.1625F, 0.8375F, 0.8438F, 0.8375F }, // giant_red_bauble
+        { 0.1625F, 0.0F, 0.1625F, 0.8375F, 0.8438F, 0.8375F }, // giant_gold_bauble
+        { 0.1625F, 0.0F, 0.1625F, 0.8375F, 0.8438F, 0.8375F }, // giant_blue_bauble
+        { 0.1625F, 0.0F, 0.1625F, 0.8375F, 0.8438F, 0.8375F }, // giant_green_bauble
+        { 0.0938F, 0.0F, 0.0938F, 0.9063F, 0.6143F, 0.9063F }, // red_bells
+        { 0.0938F, 0.0F, 0.0938F, 0.9063F, 0.6143F, 0.9063F }, // gold_bells
+        { 0.0938F, 0.0F, 0.0938F, 0.9063F, 0.6143F, 0.9063F }, // silver_bells
+        { 0.0938F, 0.0F, 0.0938F, 0.9063F, 0.6143F, 0.9063F }, // green_bells
+        { 0.2344F, 0.0F, 0.33F, 0.7656F, 1.0F, 0.6594F }, // nutcracker
+        { 0.175F, 0.0F, 0.0734F, 0.825F, 0.8125F, 0.9266F }, // holiday_elf
+        { 0.0922F, 0.0F, 0.0922F, 0.9078F, 0.6253F, 0.9078F }, // milk_and_cookies
+        { 0.0406F, 0.0F, 0.125F, 0.9594F, 0.629F, 0.875F }, // log_cake
+        { 0.0712F, 0.0F, 0.0043F, 0.9287F, 0.7188F, 0.9605F }, // christmas_ham
+        { 0.0531F, 0.0F, 0.0531F, 0.9469F, 0.6543F, 0.9469F }, // christmas_pudding
         { 0.04F, 0.0F, 0.04F, 0.96F, 0.9787F, 0.96F }, // gift_station
-        { 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F }, // music_box
+        { 0.0399F, 0.0F, 0.0206F, 0.9601F, 0.9063F, 0.9794F }, // music_box
     };
 
     private static final int[] LIGHT = new int[NAMES.length];

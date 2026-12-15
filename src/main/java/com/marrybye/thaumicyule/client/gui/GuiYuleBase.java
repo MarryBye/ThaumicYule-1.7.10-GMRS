@@ -92,6 +92,15 @@ public abstract class GuiYuleBase extends GuiScreen {
         return false;
     }
 
+    @Override
+    public void onGuiClosed() {
+        super.onGuiClosed();
+        // Restore the server-side inventory container after closing one of the plain GuiScreen screens.
+        if (mc != null && mc.thePlayer != null) {
+            mc.thePlayer.closeScreen();
+        }
+    }
+
     protected String tr(String key) {
         return StatCollector.translateToLocal(key);
     }

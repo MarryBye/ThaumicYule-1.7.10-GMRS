@@ -15,10 +15,10 @@ the models may be used in maps/projects when the creator and page are credited):
 | Source file | Model | Creator | Source | Changes |
 | --- | --- | --- | --- | --- |
 | `172_a_modern_wooden_table` | A Modern Wooden Table | Good | https://blockmodels.com/model/172/ | Converted to baked quads; vanilla textures resolved from Minecraft 26.4 assets. |
-| `133_candy_cane` | Candy Cane | Jannis | https://blockmodels.com/model/133/ | Converted, translated, scaled 1.4x for a decoration block. |
-| `141_gingerbreadhouse` | Gingerbreadhouse | Jannis | https://blockmodels.com/model/141/ | Converted to baked quads. |
-| `134_fir_branch_with_candle` | Fir Branch with Candle | Jannis | https://blockmodels.com/model/134/ | Converted to baked quads, scaled 0.72x to fit one block. |
-| `150_sled` | Sled | Jannis | https://blockmodels.com/model/150/ | Converted to baked quads, scaled 0.52x and recentred to fit one block. |
+| `133_candy_cane` | Candy Cane | Jannis | https://blockmodels.com/model/133/ | Converted, translated, recentred and scaled non-uniformly to fill one decoration block. |
+| `141_gingerbreadhouse` | Gingerbreadhouse | Jannis | https://blockmodels.com/model/141/ | Converted to baked quads, scaled 1.25x vertically to fill the block. |
+| `134_fir_branch_with_candle` | Fir Branch with Candle | Jannis | https://blockmodels.com/model/134/ | Converted to baked quads, recentred and scaled non-uniformly (0.72x along its length) to fill one block. |
+| `150_sled` | Sled | Jannis | https://blockmodels.com/model/150/ | Converted to baked quads, recentred and scaled non-uniformly (0.52x along its length) so the sled fills its block without overlapping neighbours. |
 | `153_snowman` | Snowman | dragonmaster95 | https://blockmodels.com/model/153/ | Converted, recentred and scaled 0.72x to fit one block; vanilla textures resolved from Minecraft 26.4 assets. |
 
 ### Noel by YourMediocrePal (CC0 1.0)
@@ -36,9 +36,10 @@ Planning Table model `advent_calendar` and its `advent_calendar`/`advent_calenda
 for Mulled Wine and Icy Gingerbread, plus the base for Magic Mandarin. Changes: converted Minecraft JSON models to
 baked quads with standard 0..16 UV space normalized to texture coordinates (fixing non-16px textures such as the
 48x32 bauble sheets and 64x64 festive sheets); wall-mounted stocking, wreath and candle models were recentred or scaled
-for free-standing decoration blocks; the mistletoe, tea kettle and mini spruce were recentred or scaled to fit one
-block; the planning table stays a thin 1px wall-mounted calendar; the Magic Mandarin icon is the Noel sugar-plum icon
-with its hue shifted toward orange.
+for free-standing decoration blocks; the mistletoe, tea kettle, mini spruce, candle, stocking and baubles were
+recentred or scaled to fill one block; zero-thickness detail planes are reduced to one face to avoid coplanar
+Z-fighting; the planning table stays a thin 1px wall-mounted calendar; the Magic Mandarin icon is the Noel sugar-plum
+icon with its hue shifted toward orange.
 
 ### Happy Holidays by jumpcutfindo (MIT)
 
@@ -51,8 +52,10 @@ festive world decoration models and textures
 `gold_christmas_bells`, `silver_christmas_bells`, `green_christmas_bells`, `nutcracker_ornament`, `santa_elf_ornament`,
 `milk_and_cookies`, `log_cake`, `christmas_ham`, `christmas_pudding`, `gift_wrapping_station` and `music_box`. Changes:
 converted Minecraft JSON models to baked quads for repeating around the Thaum-Yolka and for free-standing decoration
-blocks; textures copied; the holiday elf was recentred, and the ham and gift station were scaled to fit one block. The
-garland light-string models are rendered unlit/emissive on the tree and the tree block emits light when one is hung.
+blocks; textures copied; models were recentred/scaled to fill their blocks; zero-thickness detail planes are reduced to
+one face to remove coplanar Z-fighting; the `music_box` full-block glass-case element (`bb_main`) was omitted so the
+music box mechanism itself is the decoration; the garland light-string models are rendered unlit/emissive on the tree
+and the tree block emits light when one is hung.
 
 ### MightyMail by MrCrayfish (MIT)
 
@@ -99,5 +102,8 @@ their real 3D models in inventory slots through `YuleBlockItemRenderer`, while o
 5. Run `./gradlew build` and commit the source, generated JSON, textures and scripts together.
 
 The compact model format is JSON with `bounds` in model pixels and a list of quads. Each quad stores a texture index,
-four vertex positions and four normalised UVs. `YuleModelRenderer` draws these quads directly and bakes a small
-directional brightness per quad so models remain readable in dark scenes.
+four vertex positions, four normalised UVs and a baked outward-face shade (`s`) so top faces are brighter and
+north/west sides and undersides are darker; `YuleModelRenderer` draws these quads directly with alpha blending and a
+soft bottom-to-top gradient. For zero-thickness plane elements the converter keeps only one face (rendering is
+double-sided with culling disabled), preventing coincident duplicate geometry and Z-fighting. The converter also
+supports inserting a `s` shade field on generated models such as the layered tree.

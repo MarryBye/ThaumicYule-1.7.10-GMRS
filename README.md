@@ -57,6 +57,11 @@ Frost's magic mailbox, and set a holiday table with four magical dishes.
   - Yule Fortune (level 9): better rarity for gifts spawned in the region.
 - **3D region display.** The planning-table screen has a "Show region in 3D" button that toggles a translucent gold
   box around the current region bounds in the world; open the table again to show or hide it.
+- **Models and lighting.** All decoration, ornament, table and tree models convert Blockbench UVs in the standard
+  0..16 space (fixing non-16px texture sheets), remove duplicate faces from zero-thickness planes to prevent Z-fighting,
+  and bake a per-face directional shade with a soft bottom-to-top gradient. Non-uniform scale options fill blocks with
+  small source models such as the sled, kettle, baubles and nutcracker; the music box uses its wooden mechanism
+  without the source model's full-block glass case.
 - **Frost's Magic Mailbox.** Once per real-time interval (60 minutes by default) it rolls one gift. The holiday mood
   level of the planning-table region covering the mailbox decides the rarity: Common, Rare (level 3), Epic (5) or
   Legendary (7). The gift waits in the mailbox until opened through its GUI; the timer keeps running while you are

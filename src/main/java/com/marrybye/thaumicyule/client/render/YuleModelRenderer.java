@@ -120,7 +120,8 @@ public final class YuleModelRenderer {
                         uvs[c * 2 + 1] = uv.get(1)
                             .getAsFloat();
                     }
-                    float shade = computeShade(vertices);
+                    float shade = q.has("s") ? q.get("s")
+                        .getAsFloat() : computeShade(vertices);
                     quads.add(new Quad(texture, vertices, uvs, shade));
                 }
                 BakedModel model = new BakedModel(name, textures, quads, bounds);
@@ -167,6 +168,8 @@ public final class YuleModelRenderer {
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_ALPHA_TEST);
         GL11.glAlphaFunc(GL11.GL_GREATER, 0.05F);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
@@ -195,6 +198,7 @@ public final class YuleModelRenderer {
             return;
         }
         int boundTexture = -1;
+        float height = Math.max(0.001F, model.maxY - model.minY);
         for (Quad quad : model.quads) {
             if (quad.texture != boundTexture) {
                 boundTexture = quad.texture;
@@ -204,14 +208,16 @@ public final class YuleModelRenderer {
                         .bindTexture(model.textures[boundTexture]);
                 }
             }
-            float shade = emissive ? 1.0F : quad.shade;
-            GL11.glColor4f(
-                Math.min(1.0F, shade * tintR),
-                Math.min(1.0F, shade * tintG),
-                Math.min(1.0F, shade * tintB),
-                1.0F);
             GL11.glBegin(GL11.GL_QUADS);
             for (int i = 0; i < 4; i++) {
+                float vy = quad.vertices[i * 3 + 1];
+                float gradient = 0.88F + 0.12F * Math.max(0.0F, Math.min(1.0F, (vy - model.minY) / height));
+                float shade = (emissive ? 1.0F : quad.shade) * (emissive ? 1.0F : gradient);
+                GL11.glColor4f(
+                    Math.min(1.0F, shade * tintR),
+                    Math.min(1.0F, shade * tintG),
+                    Math.min(1.0F, shade * tintB),
+                    1.0F);
                 GL11.glTexCoord2f(quad.uvs[i * 2], quad.uvs[i * 2 + 1]);
                 GL11.glVertex3f(quad.vertices[i * 3], quad.vertices[i * 3 + 1], quad.vertices[i * 3 + 2]);
             }

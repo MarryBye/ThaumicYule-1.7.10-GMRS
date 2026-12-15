@@ -36,7 +36,27 @@ function round(v) {
   return Math.round(v * 10000) / 10000;
 }
 
-function addQuad(texture, vertices, uvs) {
+const LIGHT_DIR = (() => {
+  const l = Math.hypot(0.35, 0.85, 0.35);
+  return [0.35 / l, 0.85 / l, 0.35 / l];
+})();
+
+function shadeForQuad(vertices, preferNormal) {
+  const a = [vertices[1][0] - vertices[0][0], vertices[1][1] - vertices[0][1], vertices[1][2] - vertices[0][2]];
+  const b = [vertices[3][0] - vertices[0][0], vertices[3][1] - vertices[0][1], vertices[3][2] - vertices[0][2]];
+  let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = Math.hypot(n[0], n[1], n[2]);
+  if (len < 1e-6) return 1;
+  n = n.map(v => v / len);
+  if (preferNormal && n[0] * preferNormal[0] + n[1] * preferNormal[1] + n[2] * preferNormal[2] < 0) {
+    n = n.map(v => -v);
+  }
+  const diffuse = Math.max(0, n[0] * LIGHT_DIR[0] + n[1] * LIGHT_DIR[1] + n[2] * LIGHT_DIR[2]);
+  const topBoost = Math.max(0, n[1]) * 0.04;
+  return Math.max(0, Math.min(1, 0.62 + 0.38 * diffuse + topBoost));
+}
+
+function addQuad(texture, vertices, uvs, preferNormal) {
   for (const p of vertices) {
     for (let i = 0; i < 3; i++) {
       bounds[i] = Math.min(bounds[i], p[i]);
@@ -46,7 +66,8 @@ function addQuad(texture, vertices, uvs) {
   quads.push({
     t: texture,
     v: vertices.map(p => p.map(round)),
-    uv: uvs.map(uv => uv.map(v => Math.round(v * 100000) / 100000))
+    uv: uvs.map(uv => uv.map(v => Math.round(v * 100000) / 100000)),
+    s: round(shadeForQuad(vertices, preferNormal))
   });
 }
 
@@ -62,10 +83,10 @@ const tx0 = CENTER - trunkHalf, tx1 = CENTER + trunkHalf;
 const tz0 = CENTER - trunkHalf, tz1 = CENTER + trunkHalf;
 const trunkY0 = 0, trunkY1 = 5;
 // texture 1 = spruce log
-addQuad(1, [[tx1, trunkY1, tz0], [tx0, trunkY1, tz0], [tx0, trunkY0, tz0], [tx1, trunkY0, tz0]], fullUv);
-addQuad(1, [[tx0, trunkY1, tz1], [tx1, trunkY1, tz1], [tx1, trunkY0, tz1], [tx0, trunkY0, tz1]], fullUv);
-addQuad(1, [[tx1, trunkY1, tz1], [tx1, trunkY1, tz0], [tx1, trunkY0, tz0], [tx1, trunkY0, tz1]], fullUv);
-addQuad(1, [[tx0, trunkY1, tz0], [tx0, trunkY1, tz1], [tx0, trunkY0, tz1], [tx0, trunkY0, tz0]], fullUv);
+addQuad(1, [[tx1, trunkY1, tz0], [tx0, trunkY1, tz0], [tx0, trunkY0, tz0], [tx1, trunkY0, tz0]], fullUv, [0, 0, -1]);
+addQuad(1, [[tx0, trunkY1, tz1], [tx1, trunkY1, tz1], [tx1, trunkY0, tz1], [tx0, trunkY0, tz1]], fullUv, [0, 0, 1]);
+addQuad(1, [[tx1, trunkY1, tz1], [tx1, trunkY1, tz0], [tx1, trunkY0, tz0], [tx1, trunkY0, tz1]], fullUv, [1, 0, 0]);
+addQuad(1, [[tx0, trunkY1, tz0], [tx0, trunkY1, tz1], [tx0, trunkY0, tz1], [tx0, trunkY0, tz0]], fullUv, [-1, 0, 0]);
 
 // Layered octagonal fir tiers. Each tier overlaps the next one, giving a stepped branch silhouette.
 const offset = Math.PI / SIDES;
@@ -77,7 +98,8 @@ for (const tier of TIERS) {
     const p10 = ringPoint(a1, tier.r0, tier.y0);
     const p11 = ringPoint(a1, tier.r1, tier.y1);
     const p01 = ringPoint(a0, tier.r1, tier.y1);
-    addQuad(0, [p00, p01, p11, p10], fullUv);
+    const midAngle = (a0 + a1) * 0.5;
+    addQuad(0, [p00, p01, p11, p10], fullUv, [Math.cos(midAngle), 0, Math.sin(midAngle)]);
   }
   // Underside ring so the tier reads as a solid branch layer when seen from below.
   const innerR = Math.max(0.45, tier.r0 * 0.22);
@@ -89,7 +111,7 @@ for (const tier of TIERS) {
     const outer1 = ringPoint(a1, tier.r0, tier.y0);
     const inner1 = ringPoint(a1, innerR, innerY);
     const inner0 = ringPoint(a0, innerR, innerY);
-    addQuad(0, [outer0, inner0, inner1, outer1], fullUv);
+    addQuad(0, [outer0, inner0, inner1, outer1], fullUv, [0, -1, 0]);
   }
 }
 

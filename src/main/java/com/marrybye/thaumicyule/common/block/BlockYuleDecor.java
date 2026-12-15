@@ -36,21 +36,21 @@ public class BlockYuleDecor extends BlockContainer {
 
     /** Model bounds in block units (minX, minY, minZ, maxX, maxY, maxZ), generated from the baked model bounds. */
     public static final float[][] BOUNDS = { { 0.0F, 0.0F, 0.3672F, 1.0F, 1.0F, 0.6328F }, // wreath
-        { 0.1874F, 0.0F, 0.4688F, 0.8266F, 0.8501F, 0.5313F }, // stocking
-        { 0.4063F, 0.0F, 0.4063F, 0.5938F, 0.8438F, 0.5938F }, // candle
-        { 0.4562F, 0.0F, 0.2887F, 0.5437F, 0.8237F, 0.7112F }, // candy_cane
-        { 0.0625F, 0.0F, 0.125F, 0.9375F, 0.6563F, 0.875F }, // gingerbread_house
-        { 0.3272F, 0.0F, 0.0082F, 0.7037F, 0.3936F, 0.95F }, // fir_candle
-        { 0.3212F, 0.0008F, 0.0125F, 0.6787F, 0.3296F, 0.9619F }, // sled
+        { 0.1248F, 0.0F, 0.4688F, 0.892F, 0.9522F, 0.5313F }, // stocking
+        { 0.375F, 0.0F, 0.375F, 0.625F, 0.9F, 0.625F }, // candle
+        { 0.3906F, 0.0F, 0.2811F, 0.6094F, 0.9414F, 0.7187F }, // candy_cane
+        { 0.0625F, 0.0F, 0.125F, 0.9375F, 0.8203F, 0.875F }, // gingerbread_house
+        { 0.152F, 0.0F, 0.0082F, 0.9102F, 0.82F, 0.95F }, // fir_candle
+        { 0.2078F, 0.0014F, 0.0125F, 0.7922F, 0.5704F, 0.9619F }, // sled
         { 0.1962F, 0.0011F, 0.2874F, 0.8042F, 0.9867F, 0.7126F }, // snowman
         { 0.125F, 0.0F, 0.125F, 0.875F, 1.0F, 0.875F }, // present
         { 0.1094F, 0.0002F, 0.1406F, 0.8594F, 1.0F, 0.8906F }, // mistletoe
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.5F, 0.8125F }, // red_gumdrop
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.5F, 0.8125F }, // green_gumdrop
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.5F, 0.8125F }, // blue_gumdrop
-        { 0.25F, 0.0F, 0.1791F, 0.75F, 0.4688F, 0.8208F }, // tea_kettle
-        { 0.3125F, 0.0F, 0.3125F, 0.6875F, 0.625F, 0.6875F }, // lantern
-        { 0.1911F, 0.0F, 0.3011F, 0.8087F, 0.8438F, 0.6989F }, // mini_spruce
+        { 0.1094F, 0.0F, 0.1094F, 0.8906F, 0.625F, 0.8906F }, // red_gumdrop
+        { 0.1094F, 0.0F, 0.1094F, 0.8906F, 0.625F, 0.8906F }, // green_gumdrop
+        { 0.1094F, 0.0F, 0.1094F, 0.8906F, 0.625F, 0.8906F }, // blue_gumdrop
+        { 0.1375F, 0.0F, 0.0346F, 0.8625F, 0.6797F, 0.9652F }, // tea_kettle
+        { 0.2375F, 0.0F, 0.2375F, 0.7625F, 0.875F, 0.7625F }, // lantern
+        { 0.1293F, 0.0F, 0.2415F, 0.8705F, 0.9703F, 0.7585F }, // mini_spruce
     };
 
     public static final int[] LIGHT = { 0, 0, 12, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0 };
