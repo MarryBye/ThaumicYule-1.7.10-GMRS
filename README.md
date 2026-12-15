@@ -8,10 +8,10 @@ mailbox, and set a holiday table with four magical dishes.
 ## Contents
 
 - **Holiday Planning Table.** A wall-mounted 3D calendar/board crafted from 3 paper, a book and a feather (shaped).
-  There is no holiday mood anywhere in the world until a planning table is placed. Placing it creates a 5x5 starting
-  region around the table; the mood stays inactive until a Thaum-Yolka is placed inside that region. Right-click the
-  table to open the region screen with the current tree level, holiday mood level, score breakdown, region size, gift
-  count/spawn interval, a 3D region toggle, tabbed Holiday Effects, Passive upgrades and question-mark help tooltips.
+  Placing it creates a starting 15x15 region (half-extent 7) around the table. Mood can be raised even without a tree
+  using snow, decorations and tables, but the top level cannot be reached without a tree. Right-click the table to open
+  the region screen with the current tree level, holiday mood level, score breakdown, region size, gift count/spawn
+  interval, a 3D region toggle, tabbed Holiday Effects, Passive upgrades and question-mark help tooltips.
 - **Thaum-Yolka.** The Frozen Solstice Sapling grows through six stages (tree levels 0-5; 2.5, 6, 10.5, 15.5, 21.5 and
   28 blocks). Each level has two steps:
   1. **Treats.** Gifts drop festive treats (three types: Baking, Sweets and Toys; three tiers each). Right-click the
@@ -20,42 +20,42 @@ mailbox, and set a holiday table with four magical dishes.
   2. **Essentia evolution.** Place ordinary Thaumcraft Warded Jars (not Void Jars) with the required essentia within
      the configured radius and press Evolve in the tree screen. Evolution drains the jars, plays an essentia suction
      animation and then grows the tree with fireworks, sound and a chat announcement. Only one tree (the strongest one)
-     counts for a planning-table region. The tree renders only ornaments placed by the player in its three slots; there
-     are no automatic tree ornaments, candles or topper.
-- **Tree screen.** A compact near-square container screen (320x280) with the tree level and height, mood points, three
+     counts for a planning-table region.
+- **Tree screen.** A compact near-square container screen (340x320) with the tree level and height, mood points, three
   treat bars, the Evolve button, essence aspect rows showing the aspect icon, name and available/required amounts,
-  the ornament mood points and three hangable slots (bauble, garland, tinsel) plus the player inventory. Aspect names
-  follow Thaumcraft discovery: an unknown aspect shows `???` and a hint to study it in the Thaumonomicon, and its name
-  appears only after discovery. Long explanations are shown through question-mark help badges and hover tooltips. At
-  tree level 0 the ornament slots are visibly locked with a padlock overlay and a tooltip explaining the required level.
-- **Tree ornament tiers.** Each of the three categories has five tiers; the ornament tier is the minimum tree level
-  required, and a higher-level tree can always wear lower-tier ornaments. Every next tier is crafted from 4 ornaments of
-  the previous tier plus a new resource. Mood points grow with the tier:
-  - Tier 1: 10 points - bauble red (glass + red dye), garland red (glowstone dust + string + redstone), tinsel red
-    (paper + string + red dye).
-  - Tier 2: 20 points - 4 tier-1 ornaments + gold ingot.
-  - Tier 3: 35 points - 4 tier-2 ornaments + diamond.
-  - Tier 4: 55 points - 4 tier-3 ornaments + emerald.
-  - Tier 5: 80 points - 4 tier-4 ornaments + diamond block (ice bauble, silver garland, silver tinsel) or emerald
-    block (emerald bauble).
-  Installed items render on the tree model; light garlands glow and make the tree emit light.
+  the ornament mood points and ten hangable slots (3 bauble, 3 garland, 3 tinsel, 1 topper) plus player inventory.
+  Aspect names follow Thaumcraft discovery: an unknown aspect shows `???`, and its name appears only after discovery;
+  the tooltip explains why `???` is shown and lists the aspect components when known. Long explanations are shown
+  through question-mark help badges and hover tooltips. Ornament slots show padlock overlays while locked.
+- **Tree ornaments.** Each of the three hanging categories has 3 slots — unlocked at tree levels 1, 2 and 3 — and the
+  tree has one topper slot unlocked at level 1. Every hanging category has 15 variants (3 colour variants for each of
+  5 tiers); the topper has 5 star tiers. The ornament tier is the minimum tree level required, and a higher-level tree
+  can always wear lower-tier ornaments; every next tier is crafted from 4 copies of the same colour variant plus a new
+  resource. Mood points per hanging slot are 5/10/15/20/25 by tier; topper points are 10/20/30/40/50. All filled slots
+  render their own decoration: variants are interleaved around rings covering the tree from stage 1 upward (two rings
+  at stage 1, three at stage 2, four at stage 3, all five at stage 4+), and the topper renders a glowing star at the
+  top. Light garlands and glowing toppers make the tree emit light.
 - **Holiday mood scoring.**
   | Source | Points | Cap / limit |
   | --- | --- | --- |
-  | Snow blocks and snow layers | +1 each | 20 counted (20 points max) |
-  | Decorations (both decoration blocks) | +2 each | 32 counted (64 points max) |
-  | Tree ornaments | 10 / 20 / 35 / 55 / 80 by tier | 3 slots (240 points max) |
-  | Holiday tables | +20 empty, +50 extra when set (70 set) | 4 tables (280 points max) |
-  | Thaum-Yolka | 25 + 55 x tree level | 1 tree (300 points at level 5) |
+  | Snow blocks and snow layers | +1 each | 6 counted per mood level (6..60 points) |
+  | Decorations (both decoration blocks) | +2 each | 6 counted per mood level (12..120 points) |
+  | Tree ornaments | 5/10/15/20/25 per hanging slot, 10/20/30/40/50 topper | 9 hanging slots + 1 topper (275 points max) |
+  | Holiday tables | +20 empty, +50 extra when set (70 set) | 4 tables fixed (280 points max) |
+  | Thaum-Yolka | 25 + 55 x tree level | 1 tree fixed (300 points at level 5) |
 
-  The maximum is 904 points. Mood levels 1-10 start at 0, 100, 210, 330, 460, 590, 710, 810, 875 and 900 points.
-  Snow is the smallest source and is capped so a snowy biome cannot max the region by itself; reaching high levels needs
-  the tree, high-tier ornaments, set tables, decorations and snow together.
-- **Holiday mood effects.** The square region starts at 5x5 blocks and grows by 2 blocks per mood level (5x5 at level 1,
-  23x23 at level 10; half-extent 2 + level - 1). The same half-extent is the buff range from the table. Gift capacity is
-  `2 + 2 x mood level` (4 at level 1, 22 at level 10; Bountiful Gifts adds 2) and the spawn attempt interval is
-  `max(40, 3600 - 180 x (level - 1))` ticks (180 s at level 1 down to 99 s at level 10; Bountiful Gifts is 20% faster).
-  Gifts spawn on surfaces, roofs and lit house floors inside the region and never in caves.
+  The maximum is 1035 points. Mood levels 1-10 start at 0, 100, 210, 330, 460, 590, 710, 810, 890 and 1000 points.
+  Snow and decoration caps grow with the current mood level. Without a tree the fixed-point maximum is 352 points
+  (level 4: 24 snow + 24 decorations + 4 set tables), so the top level is impossible without a tree; missing any other
+  category also keeps the score below 1000. Reaching level 10 needs the tree, high-tier ornaments, set tables,
+  decorations and snow together.
+- **Holiday mood effects.** The square region starts at 15x15 blocks (half-extent 7) and grows by 6 blocks of diameter
+  per mood level (half-extent 7 + 3 x (level - 1)): 15x15 at level 1, 39x39 at level 6 and 69x69 at level 10. The same
+  half-extent is the buff range from the table. Gift capacity is `3 x mood level` (3 at level 1, 30 at level 10;
+  Bountiful Gifts adds 2) and the spawn attempt interval is `max(40, 3600 - 180 x (level - 1))` ticks (180 s at level 1
+  down to 99 s at level 10; Bountiful Gifts is 20% faster). Gifts spawn only on the top surface (never underground);
+  with a tree they keep at least 15 blocks of horizontal clearance at level 4+ (smaller regions use the largest
+  feasible clearance: 7/10/13 blocks at levels 1-3), so they are spread out and must be searched for.
 - **Holiday Effects.** The planning-table screen has an Effects tab with a level-gated list of vanilla beneficial potion
   effects. No effects are available at mood levels 0-2. Unlocks: level 3 - Speed, Haste, Night Vision; level 4 -
   Regeneration, Fire Resistance; level 5 - Resistance, Jump Boost, Water Breathing (8 effects total); level 6 -
@@ -156,21 +156,28 @@ them and with Thaumcraft addons are planned in `docs/PLAN.md`.
 
 ### Holiday Planning Table
 
-Craft the wall-mounted Holiday Planning Table and place it on a solid wall. It creates the starting 5x5 region centred
-on the table; without a Thaum-Yolka inside the region the screen shows the region as inactive and no mood, buffs or
-gifts are produced. Once a tree is inside, mood starts updating every scan and right-clicking the table opens the
-region controls. Breaking the table removes the region; breaking the wall it hangs on drops the table.
+Craft the wall-mounted Holiday Planning Table and place it on a solid wall. It creates the starting 15x15 region
+centred on the table (half-extent 7, +3 half-extent per mood level). Snow, decorations and set tables can raise mood
+even without a tree, but the fixed-point maximum without a tree is level 4 (352 points), so the top level needs a tree.
+Right-clicking the table opens the region controls. Breaking the table removes the region; breaking the wall it hangs
+on drops the table.
 
 Tree and ornament craft recipes:
 
 - Frozen Solstice Sapling: spruce sapling + 2 snowballs + Frozen Star.
 - Holiday Planning Table: 3 paper + book + feather (shaped: `" P "`, `"PBP"`, `" F "`).
-- Ornaments: see the tier table in Contents; all higher tiers are shapeless `4 previous ornaments + resource`.
+- Hanging ornaments: 3 colour variants per tier (15 variants per category); the base tier is crafted from glass/dye
+  (bauble), glowstone/string/redstone (garland) or paper/string/dye (tinsel), and every next tier is shapeless
+  `4 previous-tier copies of the same colour variant + resource` (tier 2 gold ingot, tier 3 diamond, tier 4 emerald,
+  tier 5 diamond block).
+- Star toppers: 5 tiers (crimson, gold, azure, emerald, frost); tier 1 is Frozen Star + red dye, then each next tier is
+  previous topper + gold ingot / diamond / emerald / diamond block.
 
 #### World decorations
 
 All 32 world decorations are crafted at a normal crafting table; placement has no GUI. Each placed decoration adds
-+2 mood points in the region, up to 32 counted decorations.
++2 mood points in the region; 6 decorations count per mood level (up to 60 blocks = 120 points at level 10). Snow
++layers also count +1 each up to 6 blocks per mood level (60 points at level 10).
 
 - Mistletoe ball: spruce leaves + string + bone meal. Gumdrops (2 each): sugar + slime ball + red, green or lapis-blue
   dye. Spiced tea kettle: 4 iron ingots + bowl (shaped). Holiday lantern: 4 glass + torch (shaped). Miniature spruce:
@@ -211,9 +218,12 @@ and the tree grows with fireworks.
 | Lantern Fir to Starlit Fir | Fire 12, Energy 8 |
 | Starlit Fir to Grand Yule Tree | Magic 12, Aura 8, Greed 8 |
 
-The screen shows the tree level, height, treat bars, available/required essence, tree and ornament mood points, three
-ornament slots and the player inventory. At level 0 the ornament slots are locked with a padlock overlay and a hover
-tooltip; the question-mark badges explain treats, essence requirements by level, mood and ornament tiers. The tree's
+The screen shows the tree level, height, treat bars, available/required essence, tree and ornament mood points, ten
+ornament slots (3 bauble, 3 garland, 3 tinsel, 1 topper) and the player inventory. Slot 1 of each hanging category and
+the topper slot open at level 1; the second and third slots of each hanging category open at levels 2 and 3. Locked
+slots show a padlock overlay and a hover tooltip; the question-mark badges explain treats, essence requirements by
+level, mood and ornament tiers. Essence rows display an icon and the discovered aspect name (or `???` with a tooltip
+hint until studied in the Thaumonomicon); the tooltip also lists the aspect's components when known. The tree's
 selection/collision bounds follow its current level instead of staying at the sapling size.
 
 ### Holiday Effects and Passives
@@ -246,8 +256,9 @@ uncooked dishes. Eating a dish directly also grants a small effect: Night Vision
 
 `/yuletide` is available to every player and acts on the nearest object within 16 blocks:
 
-- `/yuletide kit` gives a debug kit with every block, all 32 decoration variants, all 16 ornament variants, all 9 treat
-  variants, 4 Winter Stars, Frost's Gift Finder, dishes and 64 Frozen Stars (overflow stacks drop at the player).
+- `/yuletide kit` gives a debug kit with every block, all 32 decoration variants, all 45 hanging ornament variants,
+  all 5 star toppers, all 9 treat variants, 4 Winter Stars, Frost's Gift Finder, dishes and 64 Frozen Stars (overflow
+  stacks drop at the player).
 - `/yuletide tree <0-5>` sets the tree level; `tree feed` completes the current level (treats and evolution);
   `tree info` prints the level, jars, tree/ornament mood points, treat bars and available/required aspects; `tree gift`
   places one extra random gift via the nearest planning table; `tree reset` returns it to level 0.

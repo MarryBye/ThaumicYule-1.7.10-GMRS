@@ -16,19 +16,24 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
 /**
- * Computes one planning-table region. A region exists from the moment the planning table is placed (base 5x5), but the
- * holiday mood stays inactive (level 0) until a Thaum-Yolka is placed inside it. The mood level expands the square
- * region, sets gift capacity/spawn speed and unlocks region passives.
+ * Computes one planning-table region. A region exists from the moment the planning table is placed; mood can be raised
+ * without a tree from snow, decorations and tables, but the top level cannot be reached without a tree. Snow and
+ * decoration caps grow with mood level, while tree count, table cap and region size rules stay fixed by level.
  */
 public final class YuleFestival {
 
     public static final int MAX_LEVEL = 10;
-    private static final int[] LEVEL_THRESHOLDS = { 0, 100, 210, 330, 460, 590, 710, 810, 875, 900 };
+    private static final int[] LEVEL_THRESHOLDS = { 0, 100, 210, 330, 460, 590, 710, 810, 890, 1000 };
 
-    /** Point budget: snow 20 + decorations 64 + ornaments 240 + tables 280 + tree 300 = 904 maximum. */
-    public static final int SNOW_CAP = 20;
+    /**
+     * Point budget at level 10: snow 60 (6/level, capped 6*level blocks) + decorations 120 (6/level blocks x2) +
+     * ornaments 275 (9 slots x25 + topper 50) + tables 280 (4 x (20 empty + 50 set)) + tree 300 = 1035 maximum.
+     * Without a tree the fixed-point maximum is 352 points (level 4), so the top level always needs a tree; missing
+     * any other category also keeps the score below 1000.
+     */
+    public static final int SNOW_CAP_PER_LEVEL = 6;
     public static final int SNOW_POINTS = 1;
-    public static final int DECORATION_CAP = 32;
+    public static final int DECORATION_CAP_PER_LEVEL = 6;
     public static final int DECORATION_POINTS = 2;
     public static final int TABLE_CAP = 4;
     public static final int TABLE_EMPTY_POINTS = 20;
@@ -47,9 +52,10 @@ public final class YuleFestival {
         public int pointsForCurrent;
         public int pointsForNext = -1;
         public int pointsToNext;
-        public int halfExtent = 2;
+        public int halfExtent = 7;
         public int regionMinY;
         public int regionMaxY;
+        public boolean treePresent;
         public int treeX;
         public int treeY;
         public int treeZ;
@@ -57,8 +63,10 @@ public final class YuleFestival {
         public int treePoints;
         public int ornamentPoints;
         public int decorationCount;
+        public int decorationCap;
         public int decorationPoints;
         public int snowCount;
+        public int snowCap;
         public int snowPoints;
         public int tableCount;
         public int setTableCount;
@@ -76,6 +84,14 @@ public final class YuleFestival {
 
     public static int getRegionSize(int level) {
         return getHalfExtent(level) * 2 + 1;
+    }
+
+    public static int getSnowCap(int level) {
+        return Math.max(0, level) * SNOW_CAP_PER_LEVEL;
+    }
+
+    public static int getDecorationCap(int level) {
+        return Math.max(0, level) * DECORATION_CAP_PER_LEVEL;
     }
 
     public static int getTreePoints(int stage) {
@@ -147,135 +163,155 @@ public final class YuleFestival {
     public static Snapshot compute(TileEntityYulePlanner planner) {
         Snapshot snap = new Snapshot();
         World world = planner.getWorldObj();
-        int scanLevel = Math.max(1, planner.getMoodLevel());
-        int scanHalf = getHalfExtent(scanLevel);
         int cx = planner.xCoord;
         int cy = planner.yCoord;
         int cz = planner.zCoord;
+        int maxHalf = getHalfExtent(MAX_LEVEL);
 
-        TileEntityYuleTree tree = findStrongestTree(world, cx, cy, cz, scanHalf);
-        int baseMinY = cy - 8;
-        int baseMaxY = cy + 16;
-        int minY = baseMinY;
-        int maxY = baseMaxY;
-        int treeHeight = 0;
-        if (tree != null) {
-            treeHeight = (int) Math.ceil(
-                TileEntityYuleTree.TREE_HEIGHTS[Math.max(0, Math.min(TileEntityYuleTree.MAX_STAGE, tree.getStage()))]);
-            minY = Math.min(cy, tree.yCoord) - 8;
-            maxY = Math.max(cy, tree.yCoord) + Math.max(16, treeHeight + 4);
+        List<TileEntityYuleTree> trees = findTrees(world, cx, cy, cz, maxHalf);
+        TileEntityYuleTree scanTree = strongestTree(trees, cx, cz, maxHalf);
+        int scanMinY;
+        int scanMaxY;
+        if (scanTree != null) {
+            scanMinY = Math.min(cy, scanTree.yCoord) - 8;
+            scanMaxY = Math.max(cy, scanTree.yCoord) + Math.max(16, treeHeight(scanTree) + 4);
+        } else {
+            scanMinY = cy - 8;
+            scanMaxY = cy + 16;
         }
-        snap.regionMinY = minY;
-        snap.regionMaxY = maxY;
 
-        int snow = 0;
-        int decorations = 0;
-        int gifts = 0;
-        int setTablesInRegion = 0;
-        int unsetTablesInRegion = 0;
+        int[] snowByDist = new int[maxHalf + 1];
+        int[] decorByDist = new int[maxHalf + 1];
+        int[] setTableByDist = new int[maxHalf + 1];
+        int[] unsetTableByDist = new int[maxHalf + 1];
+        int[] giftsByDist = new int[maxHalf + 1];
 
         if (world != null) {
-            for (int dx = -scanHalf; dx <= scanHalf; dx++) {
-                for (int dz = -scanHalf; dz <= scanHalf; dz++) {
+            for (int dx = -maxHalf; dx <= maxHalf; dx++) {
+                for (int dz = -maxHalf; dz <= maxHalf; dz++) {
                     int x = cx + dx;
                     int z = cz + dz;
                     if (!world.blockExists(x, cy, z)) {
                         continue;
                     }
-                    for (int y = minY; y <= maxY; y++) {
+                    int dist = Math.max(Math.abs(dx), Math.abs(dz));
+                    for (int y = scanMinY; y <= scanMaxY; y++) {
                         if (!world.blockExists(x, y, z)) {
                             continue;
                         }
                         Block block = world.getBlock(x, y, z);
                         if (block == Blocks.snow || block == Blocks.snow_layer) {
-                            if (snow < SNOW_CAP) {
-                                snow++;
-                            }
+                            snowByDist[dist]++;
                         } else if (ModBlocks.isYuleDecoration(block)) {
-                            if (decorations < DECORATION_CAP) {
-                                decorations++;
-                            }
+                            decorByDist[dist]++;
                         } else if (block == ModBlocks.yuleTable) {
                             TileEntity tile = world.getTileEntity(x, y, z);
                             if (tile instanceof TileEntityYuleTable && ((TileEntityYuleTable) tile).isSetTable()) {
-                                setTablesInRegion++;
+                                setTableByDist[dist]++;
                             } else {
-                                unsetTablesInRegion++;
+                                unsetTableByDist[dist]++;
                             }
                         } else if (block == ModBlocks.yuleGift) {
-                            gifts++;
+                            giftsByDist[dist]++;
                         }
                     }
                 }
             }
         }
 
-        int tables = Math.min(TABLE_CAP, setTablesInRegion + unsetTablesInRegion);
-        int setTables = Math.min(TABLE_CAP, setTablesInRegion);
+        int level = 1;
+        Snapshot result = null;
+        for (int iteration = 0; iteration < 12; iteration++) {
+            int half = getHalfExtent(level);
+            TileEntityYuleTree tree = strongestTree(trees, cx, cz, half);
+            int actualSnow = sumWithin(snowByDist, half);
+            int actualDecor = sumWithin(decorByDist, half);
+            int snowCap = getSnowCap(level);
+            int decorCap = getDecorationCap(level);
+            int snow = Math.min(actualSnow, snowCap);
+            int decor = Math.min(actualDecor, decorCap);
+            int setTablesActual = sumWithin(setTableByDist, half);
+            int unsetTablesActual = sumWithin(unsetTableByDist, half);
+            int tables = Math.min(TABLE_CAP, setTablesActual + unsetTablesActual);
+            int setTables = Math.min(TABLE_CAP, setTablesActual);
+            int tablePoints = tables * TABLE_EMPTY_POINTS + setTables * TABLE_SET_BONUS;
+            int gifts = sumWithin(giftsByDist, half);
+            int treePoints = tree != null ? getTreePoints(tree.getStage()) : 0;
+            int ornamentPoints = tree != null ? tree.getOrnamentMoodPoints() : 0;
+            int points = treePoints + ornamentPoints + snow * SNOW_POINTS + decor * DECORATION_POINTS + tablePoints;
+            int newLevel = getLevelForPoints(points);
 
-        snap.snowCount = snow;
-        snap.snowPoints = snow * SNOW_POINTS;
-        snap.decorationCount = decorations;
-        snap.decorationPoints = decorations * DECORATION_POINTS;
-        snap.tableCount = tables;
-        snap.setTableCount = setTables;
-        snap.tablePoints = tables * TABLE_EMPTY_POINTS + setTables * TABLE_SET_BONUS;
-        snap.giftsCount = gifts;
-
-        if (tree == null) {
-            snap.active = false;
-            snap.level = 0;
-            snap.points = 0;
-            snap.pointsForCurrent = 0;
-            snap.pointsForNext = getPointsForNextLevel(1);
-            snap.pointsToNext = 0;
-            snap.halfExtent = getHalfExtent(1);
-            snap.treeX = 0;
-            snap.treeY = 0;
-            snap.treeZ = 0;
-            snap.treeStage = 0;
-            snap.treePoints = 0;
-            snap.ornamentPoints = 0;
-            snap.giftsMax = 0;
-            snap.giftsRemaining = 0;
-            snap.giftIntervalTicks = 0;
-            return snap;
+            Snapshot candidate = new Snapshot();
+            candidate.active = true;
+            candidate.level = level;
+            candidate.points = points;
+            candidate.pointsForCurrent = getPointsForLevel(level);
+            candidate.pointsForNext = getPointsForNextLevel(level);
+            candidate.pointsToNext = pointsToNext(points);
+            candidate.halfExtent = half;
+            candidate.treePresent = tree != null;
+            candidate.treeX = tree != null ? tree.xCoord : 0;
+            candidate.treeY = tree != null ? tree.yCoord : 0;
+            candidate.treeZ = tree != null ? tree.zCoord : 0;
+            candidate.treeStage = tree != null ? Math.max(0, Math.min(TileEntityYuleTree.MAX_STAGE, tree.getStage()))
+                : 0;
+            candidate.treePoints = treePoints;
+            candidate.ornamentPoints = ornamentPoints;
+            candidate.decorationCount = decor;
+            candidate.decorationCap = decorCap;
+            candidate.decorationPoints = decor * DECORATION_POINTS;
+            candidate.snowCount = snow;
+            candidate.snowCap = snowCap;
+            candidate.snowPoints = snow * SNOW_POINTS;
+            candidate.tableCount = tables;
+            candidate.setTableCount = setTables;
+            candidate.tablePoints = tablePoints;
+            candidate.giftsCount = gifts;
+            if (tree != null) {
+                candidate.regionMinY = Math.min(cy, tree.yCoord) - 8;
+                candidate.regionMaxY = Math.max(cy, tree.yCoord) + Math.max(16, treeHeight(tree) + 4);
+            } else {
+                candidate.regionMinY = cy - 8;
+                candidate.regionMaxY = cy + 16;
+            }
+            boolean bounty = YulePassive.BOUNTY.isUnlocked(level)
+                && (planner.getPassiveMask() & YulePassive.BOUNTY.getBit()) != 0;
+            candidate.giftsMax = getGiftsMax(level, bounty);
+            candidate.giftsRemaining = Math.max(0, candidate.giftsMax - gifts);
+            candidate.giftIntervalTicks = getGiftIntervalTicks(level, bounty);
+            result = candidate;
+            if (newLevel == level) {
+                break;
+            }
+            level = newLevel;
         }
-
-        snap.active = true;
-        snap.treeX = tree.xCoord;
-        snap.treeY = tree.yCoord;
-        snap.treeZ = tree.zCoord;
-        snap.treeStage = Math.max(0, Math.min(TileEntityYuleTree.MAX_STAGE, tree.getStage()));
-        snap.treePoints = getTreePoints(snap.treeStage);
-        snap.ornamentPoints = tree.getOrnamentMoodPoints();
-        snap.points = snap.treePoints + snap.ornamentPoints
-            + snap.snowPoints
-            + snap.decorationPoints
-            + snap.tablePoints;
-        snap.level = getLevelForPoints(snap.points);
-        snap.pointsForCurrent = getPointsForLevel(snap.level);
-        snap.pointsForNext = getPointsForNextLevel(snap.level);
-        snap.pointsToNext = pointsToNext(snap.points);
-        snap.halfExtent = getHalfExtent(snap.level);
-        boolean bounty = YulePassive.BOUNTY.isUnlocked(snap.level)
-            && (planner.getPassiveMask() & YulePassive.BOUNTY.getBit()) != 0;
-        snap.giftsMax = getGiftsMax(snap.level, bounty);
-        snap.giftsRemaining = Math.max(0, snap.giftsMax - snap.giftsCount);
-        snap.giftIntervalTicks = getGiftIntervalTicks(snap.level, bounty);
-        return snap;
+        return result != null ? result : new Snapshot();
     }
 
-    private static TileEntityYuleTree findStrongestTree(World world, int cx, int cy, int cz, int halfExtent) {
-        if (world == null) {
-            return null;
+    private static int sumWithin(int[] byDist, int halfExtent) {
+        int sum = 0;
+        int max = Math.min(halfExtent, byDist.length - 1);
+        for (int i = 0; i <= max; i++) {
+            sum += byDist[i];
         }
-        TileEntityYuleTree best = null;
+        return sum;
+    }
+
+    private static int treeHeight(TileEntityYuleTree tree) {
+        return (int) Math.ceil(
+            TileEntityYuleTree.TREE_HEIGHTS[Math.max(0, Math.min(TileEntityYuleTree.MAX_STAGE, tree.getStage()))]);
+    }
+
+    private static List<TileEntityYuleTree> findTrees(World world, int cx, int cy, int cz, int halfExtent) {
+        List<TileEntityYuleTree> trees = new ArrayList<TileEntityYuleTree>();
+        if (world == null) {
+            return trees;
+        }
         List<Object> tiles;
         try {
             tiles = new ArrayList<Object>(world.loadedTileEntityList);
         } catch (RuntimeException e) {
-            return null;
+            return trees;
         }
         for (Object entry : tiles) {
             if (!(entry instanceof TileEntityYuleTree)) {
@@ -288,6 +324,19 @@ public final class YuleFestival {
             int dx = tree.xCoord - cx;
             int dz = tree.zCoord - cz;
             if (Math.abs(dx) > halfExtent || Math.abs(dz) > halfExtent || Math.abs(tree.yCoord - cy) > 24) {
+                continue;
+            }
+            trees.add(tree);
+        }
+        return trees;
+    }
+
+    private static TileEntityYuleTree strongestTree(List<TileEntityYuleTree> trees, int cx, int cz, int halfExtent) {
+        TileEntityYuleTree best = null;
+        for (TileEntityYuleTree tree : trees) {
+            int dx = tree.xCoord - cx;
+            int dz = tree.zCoord - cz;
+            if (Math.abs(dx) > halfExtent || Math.abs(dz) > halfExtent) {
                 continue;
             }
             if (best == null || tree.getStage() > best.getStage()

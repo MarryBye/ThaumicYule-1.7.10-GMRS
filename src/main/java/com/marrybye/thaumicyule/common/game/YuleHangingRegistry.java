@@ -12,186 +12,70 @@ import net.minecraft.item.ItemStack;
 import com.marrybye.thaumicyule.common.item.ModItems;
 
 /**
- * Catalog of all player-hung Thaum-Yolka decoration variants. Each category has five tiers; the tier is the minimum
- * tree stage and the mood points grow with it (10, 20, 35, 55, 80).
+ * Catalog of all player-hung Thaum-Yolka decoration variants. Every hanging category has 15 variants (3 colour
+ * variants for each of 5 tiers); the topper category has 5 star tiers. The tier is the minimum tree stage and the mood
+ * points grow with it. Each hanging category has three slots and the tree has one topper slot.
  */
 public final class YuleHangingRegistry {
+
+    private static final int HANGING_TIERS = 5;
+    private static final int VARIANTS_PER_TIER = 3;
+    private static final int HANGING_POINTS[] = { 5, 10, 15, 20, 25 };
+    private static final int TOPPER_POINTS[] = { 10, 20, 30, 40, 50 };
 
     private static final Map<YuleHangingCategory, List<YuleHangingVariant>> VARIANTS = new EnumMap<YuleHangingCategory, List<YuleHangingVariant>>(
         YuleHangingCategory.class);
 
     static {
-        List<YuleHangingVariant> baubles = new ArrayList<YuleHangingVariant>();
-        baubles.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.BAUBLE,
-                0,
-                "red",
-                "yule_bauble_red",
-                "yule_bauble_red",
-                1,
-                10,
-                false));
-        baubles.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.BAUBLE,
-                1,
-                "gold",
-                "yule_bauble_gold",
-                "yule_bauble_gold",
-                2,
-                20,
-                false));
-        baubles.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.BAUBLE,
-                2,
-                "blue",
-                "yule_bauble_blue",
-                "yule_bauble_blue",
-                3,
-                35,
-                false));
-        baubles.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.BAUBLE,
-                3,
-                "green",
-                "yule_bauble_green",
-                "yule_bauble_green",
-                4,
-                55,
-                false));
-        baubles.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.BAUBLE,
-                4,
-                "ice",
-                "yule_bauble_ice",
-                "yule_bauble_ice",
-                5,
-                80,
-                false));
-        baubles.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.BAUBLE,
-                5,
-                "emerald",
-                "yule_bauble_emerald",
-                "yule_bauble_emerald",
-                5,
-                80,
-                false));
-        VARIANTS.put(YuleHangingCategory.BAUBLE, Collections.unmodifiableList(baubles));
-
-        List<YuleHangingVariant> garlands = new ArrayList<YuleHangingVariant>();
-        garlands.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.GARLAND,
-                0,
-                "red",
-                "yule_lights_red",
-                "yule_lights_red",
-                1,
-                10,
-                true));
-        garlands.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.GARLAND,
-                1,
-                "gold",
-                "yule_lights_gold",
-                "yule_lights_gold",
-                2,
-                20,
-                true));
-        garlands.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.GARLAND,
-                2,
-                "blue",
-                "yule_lights_blue",
-                "yule_lights_blue",
-                3,
-                35,
-                true));
-        garlands.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.GARLAND,
-                3,
-                "green",
-                "yule_lights_green",
-                "yule_lights_green",
-                4,
-                55,
-                true));
-        garlands.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.GARLAND,
-                4,
-                "silver",
-                "yule_lights_silver",
-                "yule_lights_silver",
-                5,
-                80,
-                true));
-        VARIANTS.put(YuleHangingCategory.GARLAND, Collections.unmodifiableList(garlands));
-
-        List<YuleHangingVariant> tinsels = new ArrayList<YuleHangingVariant>();
-        tinsels.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.TINSEL,
-                0,
-                "red",
-                "yule_tinsel_red",
-                "yule_tinsel_red",
-                1,
-                10,
-                false));
-        tinsels.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.TINSEL,
-                1,
-                "gold",
-                "yule_tinsel_gold",
-                "yule_tinsel_gold",
-                2,
-                20,
-                false));
-        tinsels.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.TINSEL,
-                2,
-                "green",
-                "yule_tinsel_green",
-                "yule_tinsel_green",
-                3,
-                35,
-                false));
-        tinsels.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.TINSEL,
-                3,
-                "blue",
-                "yule_tinsel_blue",
-                "yule_tinsel_blue",
-                4,
-                55,
-                false));
-        tinsels.add(
-            new YuleHangingVariant(
-                YuleHangingCategory.TINSEL,
-                4,
-                "silver",
-                "yule_tinsel_silver",
-                "yule_tinsel_silver",
-                5,
-                80,
-                false));
-        VARIANTS.put(YuleHangingCategory.TINSEL, Collections.unmodifiableList(tinsels));
+        String[] baubleColors = { "red", "gold", "blue", "green", "purple", "orange", "aqua", "rose", "amber", "ice",
+            "crimson", "jade", "emerald", "prismatic", "midnight" };
+        String[] silverLineColors = { "red", "gold", "blue", "green", "purple", "orange", "aqua", "rose", "amber",
+            "silver", "crimson", "jade", "radiant", "prismatic", "midnight" };
+        VARIANTS.put(
+            YuleHangingCategory.BAUBLE,
+            buildHanging(YuleHangingCategory.BAUBLE, "yule_bauble_", baubleColors, false));
+        VARIANTS.put(
+            YuleHangingCategory.GARLAND,
+            buildHanging(YuleHangingCategory.GARLAND, "yule_lights_", silverLineColors, true));
+        VARIANTS.put(
+            YuleHangingCategory.TINSEL,
+            buildHanging(YuleHangingCategory.TINSEL, "yule_tinsel_", silverLineColors, false));
+        VARIANTS.put(YuleHangingCategory.TOPPER, buildToppers());
     }
 
     private YuleHangingRegistry() {}
+
+    private static List<YuleHangingVariant> buildHanging(YuleHangingCategory category, String modelPrefix,
+        String[] colors, boolean emissive) {
+        List<YuleHangingVariant> list = new ArrayList<YuleHangingVariant>();
+        for (int meta = 0; meta < HANGING_TIERS * VARIANTS_PER_TIER; meta++) {
+            int tier = meta / VARIANTS_PER_TIER + 1;
+            String color = colors[meta % colors.length];
+            String name = modelPrefix + color;
+            list.add(
+                new YuleHangingVariant(category, meta, color, name, name, tier, HANGING_POINTS[tier - 1], emissive));
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    private static List<YuleHangingVariant> buildToppers() {
+        String[] ids = { "crimson", "gold", "azure", "emerald", "frost" };
+        List<YuleHangingVariant> list = new ArrayList<YuleHangingVariant>();
+        for (int i = 0; i < ids.length; i++) {
+            String name = "yule_topper_" + ids[i];
+            list.add(
+                new YuleHangingVariant(
+                    YuleHangingCategory.TOPPER,
+                    i,
+                    ids[i],
+                    name,
+                    name,
+                    i + 1,
+                    TOPPER_POINTS[i],
+                    true));
+        }
+        return Collections.unmodifiableList(list);
+    }
 
     public static List<YuleHangingVariant> getVariants(YuleHangingCategory category) {
         return VARIANTS.get(category);
@@ -213,6 +97,8 @@ public final class YuleHangingRegistry {
                 return ModItems.yuleGarland;
             case TINSEL:
                 return ModItems.yuleTinsel;
+            case TOPPER:
+                return ModItems.yuleTopper;
             default:
                 return null;
         }
@@ -230,6 +116,9 @@ public final class YuleHangingRegistry {
         }
         if (item == ModItems.yuleTinsel) {
             return YuleHangingCategory.TINSEL;
+        }
+        if (item == ModItems.yuleTopper) {
+            return YuleHangingCategory.TOPPER;
         }
         return null;
     }

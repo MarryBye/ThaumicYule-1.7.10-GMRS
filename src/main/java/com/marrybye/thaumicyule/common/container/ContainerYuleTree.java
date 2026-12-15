@@ -8,17 +8,20 @@ import net.minecraft.item.ItemStack;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
 import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
 import com.marrybye.thaumicyule.common.game.YuleHangingVariant;
+import com.marrybye.thaumicyule.common.game.YuleTreeSlots;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
-/** Container for the Thaum-Yolka screen: three hanging slots plus the player inventory. */
+/**
+ * Container for the Thaum-Yolka screen: ten decoration slots (3 bauble, 3 garland, 3 tinsel, 1 topper) and inventory.
+ */
 public class ContainerYuleTree extends Container {
 
-    public static final int GUI_WIDTH = 320;
-    public static final int GUI_HEIGHT = 280;
-    public static final int ORNAMENT_SLOT_Y = 140;
-    public static final int[] ORNAMENT_SLOT_X = { 179, 229, 279 };
-    public static final int INV_X = 79;
-    public static final int INV_Y = 195;
+    public static final int GUI_WIDTH = 340;
+    public static final int GUI_HEIGHT = 320;
+    public static final int[] ORNAMENT_SLOT_X = { 220, 252, 284, 220, 252, 284, 220, 252, 284, 252 };
+    public static final int[] ORNAMENT_SLOT_Y = { 130, 130, 130, 150, 150, 150, 170, 170, 170, 190 };
+    public static final int INV_X = 89;
+    public static final int INV_Y = 227;
 
     private final TileEntityYuleTree tree;
     private final EntityPlayer player;
@@ -26,8 +29,8 @@ public class ContainerYuleTree extends Container {
     public ContainerYuleTree(EntityPlayer player, TileEntityYuleTree tree) {
         this.player = player;
         this.tree = tree;
-        for (int i = 0; i < YuleHangingCategory.values().length; i++) {
-            addSlotToContainer(new OrnamentSlot(tree, i, ORNAMENT_SLOT_X[i], ORNAMENT_SLOT_Y));
+        for (int slot = 0; slot < YuleTreeSlots.TOTAL_SLOTS; slot++) {
+            addSlotToContainer(new OrnamentSlot(tree, slot, ORNAMENT_SLOT_X[slot], ORNAMENT_SLOT_Y[slot]));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -47,15 +50,12 @@ public class ContainerYuleTree extends Container {
         return player;
     }
 
-    /** True when the tree level is too low for the first ornament tier of this category's slot. */
+    /** True when the tree level is below this slot's unlock level. */
     public boolean isOrnamentSlotLocked(int slotIndex) {
-        YuleHangingCategory[] categories = YuleHangingCategory.values();
-        if (tree == null || slotIndex < 0 || slotIndex >= categories.length) {
+        if (tree == null || slotIndex < 0 || slotIndex >= YuleTreeSlots.TOTAL_SLOTS) {
             return true;
         }
-        YuleHangingVariant first = YuleHangingRegistry.getVariants(categories[slotIndex])
-            .get(0);
-        return tree.getStage() < first.getTier();
+        return tree.getStage() < YuleTreeSlots.unlockLevel(slotIndex);
     }
 
     @Override
@@ -71,13 +71,13 @@ public class ContainerYuleTree extends Container {
         }
         ItemStack stack = slot.getStack();
         ItemStack copy = stack.copy();
-        if (index < YuleHangingCategory.values().length) {
-            if (!mergeItemStack(stack, YuleHangingCategory.values().length, inventorySlots.size(), true)) {
+        if (index < YuleTreeSlots.TOTAL_SLOTS) {
+            if (!mergeItemStack(stack, YuleTreeSlots.TOTAL_SLOTS, inventorySlots.size(), true)) {
                 return null;
             }
         } else {
             boolean moved = false;
-            for (int i = 0; i < YuleHangingCategory.values().length; i++) {
+            for (int i = 0; i < YuleTreeSlots.TOTAL_SLOTS; i++) {
                 Slot ornamentSlot = inventorySlots.get(i);
                 if (ornamentSlot.getHasStack() || !ornamentSlot.isItemValid(stack)) {
                     continue;
@@ -105,15 +105,20 @@ public class ContainerYuleTree extends Container {
 
         private final TileEntityYuleTree tree;
         private final YuleHangingCategory category;
+        private final int unlockLevel;
 
         OrnamentSlot(TileEntityYuleTree tree, int index, int x, int y) {
             super(tree, index, x, y);
             this.tree = tree;
-            this.category = YuleHangingCategory.values()[index];
+            this.category = YuleTreeSlots.categoryForSlot(index);
+            this.unlockLevel = YuleTreeSlots.unlockLevel(index);
         }
 
         @Override
         public boolean isItemValid(ItemStack stack) {
+            if (tree.getStage() < unlockLevel) {
+                return false;
+            }
             YuleHangingVariant variant = YuleHangingRegistry.byItemStack(stack);
             if (variant == null || variant.getCategory() != category) {
                 return false;

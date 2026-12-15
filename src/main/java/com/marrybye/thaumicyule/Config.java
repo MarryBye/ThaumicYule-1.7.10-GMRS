@@ -31,16 +31,16 @@ public final class Config {
     public static int treeBlessingRefreshTicks = 40;
 
     // Holiday mood regions anchored by planning tables
-    /** Half-extent of the starting planning-table region (2 = 5x5 blocks). */
-    public static int festivalBaseRadius = 2;
-    /** Additional region half-extent per holiday mood level. */
-    public static int festivalRadiusPerLevel = 1;
+    /** Half-extent of the starting planning-table region (7 = 15x15 blocks). */
+    public static int festivalBaseRadius = 7;
+    /** Additional region half-extent per holiday mood level (3 => +6 blocks of region diameter per level). */
+    public static int festivalRadiusPerLevel = 3;
     /** Ticks between region scans of tables, trees, ornaments, decorations, snow and gifts. */
     public static int festivalRefreshTicks = 100;
     /** Gifts that can exist in a mood region before the mood level bonus. */
-    public static int treeBaseGifts = 2;
-    /** Extra gift capacity per holiday mood level. */
-    public static int treeGiftsPerLevel = 2;
+    public static int treeBaseGifts = 0;
+    /** Extra gift capacity per holiday mood level (3 => three gifts per mood level). */
+    public static int treeGiftsPerLevel = 3;
     /** Ticks between attempts to place one more random surface gift at mood level 1. */
     public static int treeGiftIntervalTicks = 3600;
     /** Ticks removed from the gift interval per holiday mood level (faster spawns at high levels). */
@@ -97,25 +97,25 @@ public final class Config {
             "Ticks between blessing refreshes.");
 
         festivalBaseRadius = configuration.getInt(
-            "moodBaseHalfExtent",
+            "regionBaseHalfExtent",
             FESTIVAL,
             festivalBaseRadius,
             1,
-            8,
-            "Half-extent of the starting planning-table region (2 = 5x5 blocks).");
+            24,
+            "Half-extent of the starting planning-table region (7 = 15x15 blocks).");
         festivalRadiusPerLevel = configuration.getInt(
-            "radiusPerLevel",
+            "regionHalfExtentPerLevel",
             FESTIVAL,
             festivalRadiusPerLevel,
             0,
-            4,
-            "Additional region half-extent per holiday mood level.");
+            6,
+            "Additional region half-extent per holiday mood level (3 adds 6 blocks of diameter per level).");
         festivalRefreshTicks = configuration
             .getInt("refreshTicks", FESTIVAL, festivalRefreshTicks, 20, 600, "Ticks between mood region scans.");
         treeBaseGifts = configuration
-            .getInt("baseGifts", FESTIVAL, treeBaseGifts, 0, 10, "Base gift capacity in a mood region.");
+            .getInt("giftCapacityBase", FESTIVAL, treeBaseGifts, 0, 10, "Base gift capacity in a mood region.");
         treeGiftsPerLevel = configuration
-            .getInt("giftsPerLevel", FESTIVAL, treeGiftsPerLevel, 0, 5, "Extra gift capacity per holiday mood level.");
+            .getInt("giftCapacityPerLevel", FESTIVAL, treeGiftsPerLevel, 0, 6, "Gift capacity per holiday mood level.");
         treeGiftIntervalTicks = configuration.getInt(
             "giftSpawnIntervalTicks",
             FESTIVAL,

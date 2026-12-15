@@ -3,12 +3,11 @@ package com.marrybye.thaumicyule.client.gui;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 
-import org.lwjgl.opengl.GL11;
-
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.client.ui.YuleUiButton;
 import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
+import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
@@ -90,34 +89,30 @@ public class GuiYuleMailbox extends GuiYuleBase {
             drawCenteredString(fontRendererObj, tr("gui.thaumicyule.mailbox.next"), x + 52, guiTop + 88, COLOR_TEXT);
             long remaining = Math.max(0L, mailbox.getNextGiftAt() - System.currentTimeMillis());
             String time = formatDuration(remaining);
-            GL11.glPushMatrix();
-            GL11.glTranslatef(x + 52.0F - fontRendererObj.getStringWidth(time) * 0.75F, guiTop + 101.0F, 0.0F);
-            GL11.glScalef(1.5F, 1.5F, 1.0F);
-            fontRendererObj.drawString(time, 0, 0, COLOR_GOLD_LIGHT);
-            GL11.glPopMatrix();
+            drawCenteredString(fontRendererObj, time, x + 52, guiTop + 103, COLOR_GOLD_LIGHT);
         }
-        drawWrapped(tr("gui.thaumicyule.mailbox.realtime"), x, guiTop + 138, 104, COLOR_MUTED);
-        drawWrapped(
+        drawCenteredString(
+            fontRendererObj,
             trf("gui.thaumicyule.mailbox.interval", Config.mailboxIntervalMinutes),
-            x,
-            guiTop + 164,
-            104,
+            x + 52,
+            guiTop + 148,
             COLOR_MUTED);
+        drawWrapped(tr("gui.thaumicyule.mailbox.realtime"), x, guiTop + 162, 104, COLOR_MUTED);
     }
 
     private void drawDecorationColumn(TileEntityYuleMailbox mailbox, int mouseX, int mouseY) {
         int x = guiLeft + 136;
         int width = 152;
         int level = mailbox.getFestivalLevel();
+        if (mc != null && mc.theWorld != null) {
+            level = YuleFestival.findMoodLevelAt(mc.theWorld, tileX + 0.5D, tileY + 0.5D, tileZ + 0.5D);
+        }
         YuleMailboxRarity current = YuleMailboxRarity.fromFestivalLevel(level);
 
         drawSectionHeader(tr("gui.thaumicyule.mailbox.festival"), x, guiTop + 35, width - 14);
         java.util.List<String> helpLines = new java.util.ArrayList<String>();
         addTooltipWrapped(helpLines, tr("gui.thaumicyule.mailbox.rollhint"));
         addHelpIcon(mouseX, mouseY, 136 + width - 11, 33, helpLines);
-        String levelShort = trf("gui.thaumicyule.mailbox.level", level);
-        fontRendererObj
-            .drawString(levelShort, x + width - fontRendererObj.getStringWidth(levelShort), guiTop + 35, COLOR_MUTED);
 
         fontRendererObj.drawString(trf("gui.thaumicyule.mailbox.levelvalue", level), x, guiTop + 48, COLOR_TEXT);
 

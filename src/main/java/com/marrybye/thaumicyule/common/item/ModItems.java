@@ -19,6 +19,7 @@ public final class ModItems {
     public static Item yuleBauble;
     public static Item yuleGarland;
     public static Item yuleTinsel;
+    public static Item yuleTopper;
     public static Item yuleTreat;
     public static Item yuleStarTreat;
     public static Item giftFinder;
@@ -90,6 +91,9 @@ public final class ModItems {
 
         yuleTinsel = new ItemYuleHanging(YuleHangingCategory.TINSEL);
         GameRegistry.registerItem(yuleTinsel, "yule_tinsel");
+
+        yuleTopper = new ItemYuleHanging(YuleHangingCategory.TOPPER);
+        GameRegistry.registerItem(yuleTopper, "yule_topper");
 
         yuleTreat = new ItemYuleTreat();
         GameRegistry.registerItem(yuleTreat, "yule_treat");

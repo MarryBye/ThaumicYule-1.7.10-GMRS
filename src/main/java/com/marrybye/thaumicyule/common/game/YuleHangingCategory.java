@@ -5,7 +5,8 @@ public enum YuleHangingCategory {
 
     BAUBLE("bauble", "yule_bauble"),
     GARLAND("garland", "yule_garland"),
-    TINSEL("tinsel", "yule_tinsel");
+    TINSEL("tinsel", "yule_tinsel"),
+    TOPPER("topper", "yule_topper");
 
     private final String id;
     private final String itemName;

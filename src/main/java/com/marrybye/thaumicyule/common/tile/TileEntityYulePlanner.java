@@ -1,11 +1,11 @@
 package com.marrybye.thaumicyule.common.tile;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
@@ -17,9 +17,9 @@ import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.game.YulePassive;
 
 /**
- * Holiday Planning Table block entity. It anchors one holiday mood region: placed first without a tree the region is
- * 5x5 and inactive, and once a Thaum-Yolka is inside it the table scans the region, stores the mood snapshot synced to
- * clients, spawns gifts and applies the selected holiday effects and passive upgrades.
+ * Holiday Planning Table block entity. It anchors one holiday mood region; snow, decorations and tables can raise
+ * mood even without a tree, but the top level needs a tree. The table scans the region, stores the mood snapshot synced
+ * to clients, spawns gifts and applies the selected holiday effects and passive upgrades.
  */
 public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity implements IYuleSyncable {
 
@@ -36,6 +36,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     private int regionHalfExtent;
     private int regionMinY;
     private int regionMaxY;
+    private boolean treePresent;
     private int treeX;
     private int treeY;
     private int treeZ;
@@ -148,6 +149,10 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
 
     public int getRegionMaxY() {
         return regionMaxY > regionMinY ? regionMaxY : yCoord + 16;
+    }
+
+    public boolean hasTree() {
+        return treePresent;
     }
 
     public int getTreeX() {
@@ -265,6 +270,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             || regionHalfExtent != snap.halfExtent
             || regionMinY != snap.regionMinY
             || regionMaxY != snap.regionMaxY
+            || treePresent != snap.treePresent
             || treeX != snap.treeX
             || treeY != snap.treeY
             || treeZ != snap.treeZ
@@ -291,6 +297,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         regionHalfExtent = snap.halfExtent;
         regionMinY = snap.regionMinY;
         regionMaxY = snap.regionMaxY;
+        treePresent = snap.treePresent;
         treeX = snap.treeX;
         treeY = snap.treeY;
         treeZ = snap.treeZ;
@@ -409,7 +416,10 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
 
     private boolean tryPlaceGift() {
         int half = Math.max(1, getRegionHalfExtent());
-        for (int attempt = 0; attempt < 64; attempt++) {
+        // Full 15-block clearance from the tree at level 4+; smaller regions cannot fit a full 15-block ring around
+        // a centered tree, so they use the largest clearance that still leaves spawnable surface points.
+        int minTreeDistance = treePresent ? Math.min(15, Math.max(2, half)) : 0;
+        for (int attempt = 0; attempt < 96; attempt++) {
             int dx = worldObj.rand.nextInt(half * 2 + 1) - half;
             int dz = worldObj.rand.nextInt(half * 2 + 1) - half;
             if (dx == 0 && dz == 0) {
@@ -417,6 +427,13 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             }
             int gx = xCoord + dx;
             int gz = zCoord + dz;
+            if (treePresent) {
+                double tx = treeX + 0.5D - (gx + 0.5D);
+                double tz = treeZ + 0.5D - (gz + 0.5D);
+                if (tx * tx + tz * tz < (double) minTreeDistance * (double) minTreeDistance) {
+                    continue;
+                }
+            }
             if (!worldObj.blockExists(gx, yCoord, gz)) {
                 continue;
             }
@@ -437,6 +454,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         return false;
     }
 
+    /** Places gifts only on the top surface (highest solid block in the column or up to 4 blocks down for leaves). */
     private int findGiftY(int gx, int gz) {
         int top = worldObj.getTopSolidOrLiquidBlock(gx, gz);
         int maxHeight = worldObj.getHeight() - 2;
@@ -446,8 +464,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         if (top < 2) {
             return -1;
         }
-        int minY = Math.max(1, top - 10);
-        List<Integer> candidates = new ArrayList<Integer>();
+        int minY = Math.max(1, top - 4);
         for (int y = top; y >= minY; y--) {
             if (!worldObj.blockExists(gx, y, gz)) {
                 continue;
@@ -466,16 +483,9 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             if (!worldObj.isAirBlock(gx, placeY, gz) || !worldObj.isAirBlock(gx, placeY + 1, gz)) {
                 continue;
             }
-            boolean sky = worldObj.canBlockSeeTheSky(gx, placeY, gz);
-            boolean lit = worldObj.getBlockLightValue(gx, placeY, gz) >= 7;
-            if (sky || lit) {
-                candidates.add(placeY);
-            }
+            return placeY;
         }
-        if (candidates.isEmpty()) {
-            return -1;
-        }
-        return candidates.get(worldObj.rand.nextInt(candidates.size()));
+        return -1;
     }
 
     private boolean isBadGiftGround(Block block, int x, int y, int z) {
@@ -579,6 +589,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         regionHalfExtent = tag.getInteger("RegionHalfExtent");
         regionMinY = tag.getInteger("RegionMinY");
         regionMaxY = tag.getInteger("RegionMaxY");
+        treePresent = tag.getBoolean("TreePresent");
         treeX = tag.getInteger("TreeX");
         treeY = tag.getInteger("TreeY");
         treeZ = tag.getInteger("TreeZ");
@@ -616,6 +627,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         tag.setInteger("RegionHalfExtent", regionHalfExtent);
         tag.setInteger("RegionMinY", regionMinY);
         tag.setInteger("RegionMaxY", regionMaxY);
+        tag.setBoolean("TreePresent", treePresent);
         tag.setInteger("TreeX", treeX);
         tag.setInteger("TreeY", treeY);
         tag.setInteger("TreeZ", treeZ);
@@ -633,5 +645,17 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         tag.setInteger("GiftsMax", giftsMax);
         tag.setInteger("GiftsRemaining", giftsRemaining);
         tag.setInteger("GiftIntervalTicks", giftIntervalTicks);
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        NBTTagCompound tag = new NBTTagCompound();
+        writeToNBT(tag);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity packet) {
+        readFromNBT(packet.func_148857_g());
     }
 }

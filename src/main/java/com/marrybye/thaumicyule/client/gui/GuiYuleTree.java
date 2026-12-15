@@ -18,10 +18,9 @@ import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
 import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
 import com.marrybye.thaumicyule.common.container.ContainerYuleTree;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
-import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
-import com.marrybye.thaumicyule.common.game.YuleHangingVariant;
 import com.marrybye.thaumicyule.common.game.YuleTreatType;
 import com.marrybye.thaumicyule.common.game.YuleTreats;
+import com.marrybye.thaumicyule.common.game.YuleTreeSlots;
 import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
 import com.marrybye.thaumicyule.common.network.YuleActionMessage;
@@ -32,15 +31,16 @@ import thaumcraft.api.ThaumcraftApiHelper;
 import thaumcraft.api.aspects.Aspect;
 
 /**
- * Compact, near-square Thaum-Yolka screen: tree mood, three treat bars, evolve button, essence aspect rows, three
- * ornament slots and the player inventory. Long explanations live in hover tooltips and question-mark help badges.
+ * Compact, near-square Thaum-Yolka screen: tree mood, three treat bars, evolve button, essence aspect rows, ten
+ * ornament slots (3 bauble, 3 garland, 3 tinsel, 1 topper) and the player inventory. Long explanations live in hover
+ * tooltips and question-mark help badges.
  */
 public class GuiYuleTree extends GuiContainer {
 
     private static final int LEFT_X = 8;
     private static final int LEFT_W = 146;
     private static final int RIGHT_X = 162;
-    private static final int RIGHT_W = 150;
+    private static final int RIGHT_W = 170;
     private static final int EVOLVE_Y = 136;
     private static final int EVOLVE_H = 18;
 
@@ -84,7 +84,7 @@ public class GuiYuleTree extends GuiContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
         YuleUiPanel.drawChrome(guiLeft, guiTop, xSize, ySize);
-        YuleUiPanel.drawInset(guiLeft + 74, guiTop + 190, 172, 84);
+        YuleUiPanel.drawInset(guiLeft + 84, guiTop + 222, 172, 84);
         for (Object entry : container.inventorySlots) {
             if (!(entry instanceof Slot)) {
                 continue;
@@ -255,33 +255,33 @@ public class GuiYuleTree extends GuiContainer {
 
         YuleHangingCategory[] categories = YuleHangingCategory.values();
         for (int i = 0; i < categories.length; i++) {
-            int centerX = ContainerYuleTree.ORNAMENT_SLOT_X[i] + 8;
+            int slotIndex = YuleTreeSlots.slotIndex(categories[i], 0);
+            int rowY = ContainerYuleTree.ORNAMENT_SLOT_Y[slotIndex];
             String label = StatCollector.translateToLocal(categories[i].getLabelKey());
-            boolean locked = container.isOrnamentSlotLocked(i);
-            YuleUiDraw.centered(fontRendererObj, label, centerX, 128, locked ? YuleUiTheme.MUTED : YuleUiTheme.TEXT);
+            boolean locked = container.isOrnamentSlotLocked(slotIndex);
+            fontRendererObj.drawString(label, x, rowY + 4, locked ? YuleUiTheme.MUTED : YuleUiTheme.TEXT);
         }
     }
 
     private void drawSlotOverlaysAndTooltips(TileEntityYuleTree tree, int relMouseX, int relMouseY) {
-        YuleHangingCategory[] categories = YuleHangingCategory.values();
-        for (int i = 0; i < categories.length; i++) {
-            int sx = ContainerYuleTree.ORNAMENT_SLOT_X[i];
-            int sy = ContainerYuleTree.ORNAMENT_SLOT_Y;
-            boolean locked = container.isOrnamentSlotLocked(i);
+        for (int slotIndex = 0; slotIndex < YuleTreeSlots.TOTAL_SLOTS; slotIndex++) {
+            int sx = ContainerYuleTree.ORNAMENT_SLOT_X[slotIndex];
+            int sy = ContainerYuleTree.ORNAMENT_SLOT_Y[slotIndex];
+            boolean locked = container.isOrnamentSlotLocked(slotIndex);
             if (locked) {
                 YuleUiTooltip.drawLock(sx, sy);
             }
             if (YuleUiTooltip.isOver(relMouseX, relMouseY, sx - 1, sy - 1, 18, 18)) {
-                String label = StatCollector.translateToLocal(categories[i].getLabelKey());
+                YuleHangingCategory category = YuleTreeSlots.categoryForSlot(slotIndex);
+                String label = category == null ? "" : StatCollector.translateToLocal(category.getLabelKey());
                 if (locked) {
-                    YuleHangingVariant first = YuleHangingRegistry.getVariants(categories[i])
-                        .get(0);
                     List<String> lines = new ArrayList<String>();
                     lines.add("\u00A7c" + tr("gui.thaumicyule.tree.slot.locked"));
-                    lines.add("\u00A77" + trf("gui.thaumicyule.tree.slot.locked.desc", first.getTier()));
+                    lines.add(
+                        "\u00A77" + trf("gui.thaumicyule.tree.slot.locked.desc", YuleTreeSlots.unlockLevel(slotIndex)));
                     pendingTooltip = lines;
                 } else {
-                    ItemStack stack = tree.getOrnamentStack(categories[i]);
+                    ItemStack stack = tree.getOrnamentStack(slotIndex);
                     if (stack != null) {
                         pendingTooltip = itemTooltip(stack);
                     } else {
@@ -294,7 +294,7 @@ public class GuiYuleTree extends GuiContainer {
             }
         }
         // Inventory slots: standard item tooltips.
-        for (int i = categories.length; i < container.inventorySlots.size(); i++) {
+        for (int i = YuleTreeSlots.TOTAL_SLOTS; i < container.inventorySlots.size(); i++) {
             Object entry = container.inventorySlots.get(i);
             if (!(entry instanceof Slot)) {
                 continue;
@@ -450,6 +450,23 @@ public class GuiYuleTree extends GuiContainer {
         List<String> lines = new ArrayList<String>();
         if (isAspectKnown(aspect)) {
             lines.add("\u00A7e" + aspectName(aspect));
+            Aspect[] components = aspect.getComponents();
+            if (components != null && components.length > 0) {
+                StringBuilder parts = new StringBuilder();
+                for (int i = 0; i < components.length; i++) {
+                    if (i > 0) {
+                        parts.append(" + ");
+                    }
+                    parts.append(
+                        isAspectKnown(components[i]) ? primaryAspectName(components[i])
+                            : tr("gui.thaumicyule.tree.aspect.unknown"));
+                }
+                YuleUiTooltip.appendWrapped(
+                    lines,
+                    fontRendererObj,
+                    "\u00A77" + trf("gui.thaumicyule.tree.aspect.components", parts.toString()),
+                    220);
+            }
         } else {
             lines.add("\u00A77" + tr("gui.thaumicyule.tree.aspect.unknown"));
             YuleUiTooltip.appendWrapped(lines, fontRendererObj, tr("gui.thaumicyule.tree.aspect.unknown.hint"), 220);

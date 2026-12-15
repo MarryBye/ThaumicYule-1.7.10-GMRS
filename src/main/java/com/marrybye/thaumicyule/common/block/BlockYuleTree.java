@@ -154,7 +154,7 @@ public class BlockYuleTree extends BlockContainer {
             if (tree.getStage() >= 4) {
                 light = Math.max(light, 11);
             }
-            if (tree.hasGlowingGarland()) {
+            if (tree.hasGlowingOrnament()) {
                 light = Math.max(light, 13);
             }
             return light;

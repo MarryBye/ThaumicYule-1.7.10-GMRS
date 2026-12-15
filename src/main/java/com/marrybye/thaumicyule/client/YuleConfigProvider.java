@@ -75,18 +75,18 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.festivalBaseRadius.tooltip",
             () -> Config.festivalBaseRadius,
             value -> Config.festivalBaseRadius = value,
-            2,
+            7,
             1,
-            8);
+            24);
         builder.integer(
             festival,
             "config.thaumicyule.festivalRadiusPerLevel",
             "config.thaumicyule.festivalRadiusPerLevel.tooltip",
             () -> Config.festivalRadiusPerLevel,
             value -> Config.festivalRadiusPerLevel = value,
-            1,
+            3,
             0,
-            4);
+            6);
         builder.integer(
             festival,
             "config.thaumicyule.festivalRefreshTicks",
@@ -103,7 +103,7 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.treeBaseGifts.tooltip",
             () -> Config.treeBaseGifts,
             value -> Config.treeBaseGifts = value,
-            2,
+            0,
             0,
             10);
         builder.integer(
@@ -112,9 +112,9 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.treeGiftsPerLevel.tooltip",
             () -> Config.treeGiftsPerLevel,
             value -> Config.treeGiftsPerLevel = value,
-            2,
+            3,
             0,
-            5);
+            6);
         builder.integer(
             festival,
             "config.thaumicyule.treeGiftIntervalTicks",

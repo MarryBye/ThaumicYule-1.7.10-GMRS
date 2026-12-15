@@ -119,7 +119,7 @@ public class GuiYulePlanner extends GuiYuleBase {
         YuleUiDraw
             .sectionHeader(fontRendererObj, tr("gui.thaumicyule.planner.section.festival"), x, y + 35, LEFT_W - 14);
         addHelpIcon(mouseX, mouseY, LEFT_X + LEFT_W - 11, 34, buildMoodHelpTooltip());
-        boolean active = planner.isRegionActive() && planner.getMoodLevel() > 0;
+        boolean active = planner.isRegionActive();
         if (active) {
             fontRendererObj.drawString(
                 trf("gui.thaumicyule.planner.level", planner.getMoodLevel(), YuleFestival.MAX_LEVEL),
@@ -221,7 +221,10 @@ public class GuiYulePlanner extends GuiYuleBase {
             x,
             rowY + 45,
             LEFT_W,
-            trf("gui.thaumicyule.planner.row.decorations", planner.getDecorationCount(), YuleFestival.DECORATION_CAP),
+            trf(
+                "gui.thaumicyule.planner.row.decorations",
+                planner.getDecorationCount(),
+                YuleFestival.getDecorationCap(planner.getMoodLevel())),
             planner.getDecorationPoints(),
             mouseX,
             mouseY,
@@ -231,7 +234,10 @@ public class GuiYulePlanner extends GuiYuleBase {
             x,
             rowY + 60,
             LEFT_W,
-            trf("gui.thaumicyule.planner.row.snow", planner.getSnowCount(), YuleFestival.SNOW_CAP),
+            trf(
+                "gui.thaumicyule.planner.row.snow",
+                planner.getSnowCount(),
+                YuleFestival.getSnowCap(planner.getMoodLevel())),
             planner.getSnowPoints(),
             mouseX,
             mouseY,

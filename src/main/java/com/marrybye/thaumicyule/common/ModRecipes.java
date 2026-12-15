@@ -205,114 +205,63 @@ public final class ModRecipes {
             Items.egg,
             ModItems.magicMandarin);
 
-        // Hangable ornaments: five tiers per category, each next tier = 4 previous ornaments + a new resource.
-        // Baubles: red T1, gold T2, blue T3, green T4, ice and emerald T5.
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleBauble, 0),
-            new ItemStack(Blocks.glass),
-            new ItemStack(Items.dye, 1, 1));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleBauble, 1),
-            hanging(ModItems.yuleBauble, 0),
-            hanging(ModItems.yuleBauble, 0),
-            hanging(ModItems.yuleBauble, 0),
-            hanging(ModItems.yuleBauble, 0),
-            new ItemStack(Items.gold_ingot));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleBauble, 2),
-            hanging(ModItems.yuleBauble, 1),
-            hanging(ModItems.yuleBauble, 1),
-            hanging(ModItems.yuleBauble, 1),
-            hanging(ModItems.yuleBauble, 1),
-            new ItemStack(Items.diamond));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleBauble, 3),
-            hanging(ModItems.yuleBauble, 2),
-            hanging(ModItems.yuleBauble, 2),
-            hanging(ModItems.yuleBauble, 2),
-            hanging(ModItems.yuleBauble, 2),
-            new ItemStack(Items.emerald));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleBauble, 4),
-            hanging(ModItems.yuleBauble, 3),
-            hanging(ModItems.yuleBauble, 3),
-            hanging(ModItems.yuleBauble, 3),
-            hanging(ModItems.yuleBauble, 3),
-            new ItemStack(Blocks.diamond_block));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleBauble, 5),
-            hanging(ModItems.yuleBauble, 3),
-            hanging(ModItems.yuleBauble, 3),
-            hanging(ModItems.yuleBauble, 3),
-            hanging(ModItems.yuleBauble, 3),
-            new ItemStack(Blocks.emerald_block));
-
-        // Garlands: red T1, gold T2, blue T3, green T4, silver T5.
+        // Hangable ornaments: five tiers per category, three colour variants per tier. Each next tier is crafted from
+        // four copies of the same colour variant of the previous tier plus a new resource.
+        Item[] hangingItems = { ModItems.yuleBauble, ModItems.yuleGarland, ModItems.yuleTinsel };
+        ItemStack[] tierResources = { new ItemStack(Items.gold_ingot), new ItemStack(Items.diamond),
+            new ItemStack(Items.emerald), new ItemStack(Blocks.diamond_block) };
+        for (int category = 0; category < hangingItems.length; category++) {
+            Item item = hangingItems[category];
+            if (category == 0) {
+                GameRegistry
+                    .addShapelessRecipe(hanging(item, 0), new ItemStack(Blocks.glass), new ItemStack(Items.dye, 1, 1));
+                GameRegistry.addShapelessRecipe(
+                    hanging(item, 1),
+                    new ItemStack(Blocks.glass),
+                    new ItemStack(Items.gold_nugget));
+                GameRegistry
+                    .addShapelessRecipe(hanging(item, 2), new ItemStack(Blocks.glass), new ItemStack(Items.dye, 1, 4));
+            } else if (category == 1) {
+                GameRegistry.addShapelessRecipe(hanging(item, 0), Items.glowstone_dust, Items.string, Items.redstone);
+                GameRegistry
+                    .addShapelessRecipe(hanging(item, 1), Items.glowstone_dust, Items.string, Items.gold_nugget);
+                GameRegistry.addShapelessRecipe(
+                    hanging(item, 2),
+                    Items.glowstone_dust,
+                    Items.string,
+                    new ItemStack(Items.dye, 1, 4));
+            } else {
+                GameRegistry
+                    .addShapelessRecipe(hanging(item, 0), Items.paper, Items.string, new ItemStack(Items.dye, 1, 1));
+                GameRegistry
+                    .addShapelessRecipe(hanging(item, 1), Items.paper, Items.string, new ItemStack(Items.dye, 1, 11));
+                GameRegistry
+                    .addShapelessRecipe(hanging(item, 2), Items.paper, Items.string, new ItemStack(Items.dye, 1, 4));
+            }
+            for (int tier = 1; tier < 5; tier++) {
+                ItemStack resource = tierResources[tier - 1];
+                for (int col = 0; col < 3; col++) {
+                    int previousMeta = (tier - 1) * 3 + col;
+                    int meta = tier * 3 + col;
+                    GameRegistry.addShapelessRecipe(
+                        hanging(item, meta),
+                        hanging(item, previousMeta),
+                        hanging(item, previousMeta),
+                        hanging(item, previousMeta),
+                        hanging(item, previousMeta),
+                        resource);
+                }
+            }
+        }
+        // Star toppers: five tiers, each next star upgrades the previous star with a new resource.
         GameRegistry
-            .addShapelessRecipe(hanging(ModItems.yuleGarland, 0), Items.glowstone_dust, Items.string, Items.redstone);
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleGarland, 1),
-            hanging(ModItems.yuleGarland, 0),
-            hanging(ModItems.yuleGarland, 0),
-            hanging(ModItems.yuleGarland, 0),
-            hanging(ModItems.yuleGarland, 0),
-            new ItemStack(Items.gold_ingot));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleGarland, 2),
-            hanging(ModItems.yuleGarland, 1),
-            hanging(ModItems.yuleGarland, 1),
-            hanging(ModItems.yuleGarland, 1),
-            hanging(ModItems.yuleGarland, 1),
-            new ItemStack(Items.diamond));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleGarland, 3),
-            hanging(ModItems.yuleGarland, 2),
-            hanging(ModItems.yuleGarland, 2),
-            hanging(ModItems.yuleGarland, 2),
-            hanging(ModItems.yuleGarland, 2),
-            new ItemStack(Items.emerald));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleGarland, 4),
-            hanging(ModItems.yuleGarland, 3),
-            hanging(ModItems.yuleGarland, 3),
-            hanging(ModItems.yuleGarland, 3),
-            hanging(ModItems.yuleGarland, 3),
-            new ItemStack(Blocks.diamond_block));
-
-        // Tinsel: red T1, gold T2, green T3, blue T4, silver T5.
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleTinsel, 0),
-            Items.paper,
-            Items.string,
-            new ItemStack(Items.dye, 1, 1));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleTinsel, 1),
-            hanging(ModItems.yuleTinsel, 0),
-            hanging(ModItems.yuleTinsel, 0),
-            hanging(ModItems.yuleTinsel, 0),
-            hanging(ModItems.yuleTinsel, 0),
-            new ItemStack(Items.gold_ingot));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleTinsel, 2),
-            hanging(ModItems.yuleTinsel, 1),
-            hanging(ModItems.yuleTinsel, 1),
-            hanging(ModItems.yuleTinsel, 1),
-            hanging(ModItems.yuleTinsel, 1),
-            new ItemStack(Items.diamond));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleTinsel, 3),
-            hanging(ModItems.yuleTinsel, 2),
-            hanging(ModItems.yuleTinsel, 2),
-            hanging(ModItems.yuleTinsel, 2),
-            hanging(ModItems.yuleTinsel, 2),
-            new ItemStack(Items.emerald));
-        GameRegistry.addShapelessRecipe(
-            hanging(ModItems.yuleTinsel, 4),
-            hanging(ModItems.yuleTinsel, 3),
-            hanging(ModItems.yuleTinsel, 3),
-            hanging(ModItems.yuleTinsel, 3),
-            hanging(ModItems.yuleTinsel, 3),
-            new ItemStack(Blocks.diamond_block));
+            .addShapelessRecipe(hanging(ModItems.yuleTopper, 0), ModItems.frozenStar, new ItemStack(Items.dye, 1, 1));
+        for (int tier = 1; tier < 5; tier++) {
+            GameRegistry.addShapelessRecipe(
+                hanging(ModItems.yuleTopper, tier),
+                hanging(ModItems.yuleTopper, tier - 1),
+                tierResources[tier - 1]);
+        }
 
         // Planning table and Frost's gift finder.
         GameRegistry.addShapedRecipe(

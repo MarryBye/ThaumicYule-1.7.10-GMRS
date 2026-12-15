@@ -7,6 +7,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
@@ -19,6 +22,7 @@ import com.marrybye.thaumicyule.common.game.YuleHangingVariant;
 import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YuleTreatType;
 import com.marrybye.thaumicyule.common.game.YuleTreats;
+import com.marrybye.thaumicyule.common.game.YuleTreeSlots;
 import com.marrybye.thaumicyule.common.item.ModItems;
 
 import thaumcraft.api.aspects.Aspect;
@@ -29,7 +33,8 @@ import thaumcraft.common.tiles.TileJarFillableVoid;
  * The Thaum-Yolka. Stage 0 is a frozen sapling. Each level needs two steps: feed it treats dropped by gifts (three
  * treat bars, right-click with a treat), then place ordinary warded jars with the listed essentia around it and press
  * Evolve in its screen. Evolution drains the jars during a visible suction animation and then grows the tree with
- * fireworks. The tree keeps three ornament slots whose tier cannot exceed its stage.
+ * fireworks. The tree keeps ten decoration slots (three bauble, three garland, three tinsel and one topper); their
+ * unlock levels follow the tree stage and ornament tiers cannot exceed that stage.
  */
 public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IInventory {
 
@@ -51,7 +56,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     private int evolvingTicks;
     private int scanCooldown;
 
-    private final ItemStack[] ornaments = new ItemStack[YuleHangingCategory.values().length];
+    private final ItemStack[] ornaments = new ItemStack[YuleTreeSlots.TOTAL_SLOTS];
 
     public int getStage() {
         return stage;
@@ -119,31 +124,46 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         return YuleFestival.getTreePoints(stage);
     }
 
-    /** Mood points contributed by ornaments that fit the current tree level. */
+    /** Mood points contributed by all valid ornaments in the unlocked slots. */
     public int getOrnamentMoodPoints() {
         int points = 0;
-        for (int i = 0; i < ornaments.length; i++) {
-            YuleHangingVariant variant = YuleHangingRegistry.byItemStack(ornaments[i]);
-            if (variant != null && variant.getCategory() == YuleHangingCategory.values()[i]
-                && stage >= variant.getTier()) {
+        for (int slot = 0; slot < ornaments.length; slot++) {
+            YuleHangingVariant variant = getOrnamentVariant(slot);
+            if (variant != null) {
                 points += variant.getMoodPoints();
             }
         }
         return points;
     }
 
-    public ItemStack getOrnamentStack(YuleHangingCategory category) {
-        int index = category.ordinal();
-        return index >= 0 && index < ornaments.length ? ornaments[index] : null;
+    public ItemStack getOrnamentStack(int slotIndex) {
+        return slotIndex >= 0 && slotIndex < ornaments.length ? ornaments[slotIndex] : null;
     }
 
-    public YuleHangingVariant getOrnamentVariant(YuleHangingCategory category) {
-        return YuleHangingRegistry.byItemStack(getOrnamentStack(category));
+    /** Returns the valid variant in a slot, or null when the slot is locked, empty or holds an invalid item. */
+    public YuleHangingVariant getOrnamentVariant(int slotIndex) {
+        if (slotIndex < 0 || slotIndex >= ornaments.length) {
+            return null;
+        }
+        YuleHangingCategory category = YuleTreeSlots.categoryForSlot(slotIndex);
+        if (category == null || stage < YuleTreeSlots.unlockLevel(slotIndex)) {
+            return null;
+        }
+        YuleHangingVariant variant = YuleHangingRegistry.byItemStack(ornaments[slotIndex]);
+        if (variant == null || variant.getCategory() != category || stage < variant.getTier()) {
+            return null;
+        }
+        return variant;
     }
 
-    public boolean hasGlowingGarland() {
-        YuleHangingVariant garland = getOrnamentVariant(YuleHangingCategory.GARLAND);
-        return garland != null && garland.isEmissive() && stage >= garland.getTier();
+    public boolean hasGlowingOrnament() {
+        for (int slot = 0; slot < ornaments.length; slot++) {
+            YuleHangingVariant variant = getOrnamentVariant(slot);
+            if (variant != null && variant.isEmissive()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static int getRequiredAspectCount(int stage) {
@@ -645,12 +665,12 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
 
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
-        if (index < 0 || index >= ornaments.length) {
+        if (index < 0 || index >= ornaments.length || stage < YuleTreeSlots.unlockLevel(index)) {
             return false;
         }
-        YuleHangingCategory category = YuleHangingCategory.values()[index];
+        YuleHangingCategory category = YuleTreeSlots.categoryForSlot(index);
         YuleHangingVariant variant = YuleHangingRegistry.byItemStack(stack);
-        if (variant == null || variant.getCategory() != category) {
+        if (category == null || variant == null || variant.getCategory() != category) {
             return false;
         }
         return stage >= variant.getTier();
@@ -716,6 +736,18 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
                 tag.setTag("Ornament" + i, itemTag);
             }
         }
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        NBTTagCompound tag = new NBTTagCompound();
+        writeToNBT(tag);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity packet) {
+        readFromNBT(packet.func_148857_g());
     }
 
     @Override

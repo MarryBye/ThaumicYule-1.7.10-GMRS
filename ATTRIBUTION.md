@@ -91,6 +91,16 @@ textures, downloaded from
 remain Mojang assets. The Holiday Planning Table block icon is generated from the Noel advent-calendar model rather
 than a Mojang item texture.
 
+### Generated ornament colour variants and star toppers
+
+`tools/models/generate_ornament_assets.mjs` creates the extra tree ornament variants and star toppers. New colour
+variants (`purple`, `orange`, `aqua`, `rose`, `amber`, `crimson`, `jade`, `prismatic`, `midnight` for baubles plus
+`radiant` for garlands/tinsel) are generated as recoloured copies of the converted Noel/Happy Holidays red ornament
+base textures and reuse the existing converted model geometry. The five `yule_topper_*` models are simple crossed
+planes textured with recoloured copies of the Mojang 26.4 nether-star icon (`textures/items/treat_star.png`). All of
+these are generated outputs, not hand-drawn assets. The shared `generate_icons.mjs` script renders their 16x16
+inventory icons.
+
 ### Generated inventory icons
 
 The block item icons (including the 32 decoration icons and the Holiday Planning Table icon) under
