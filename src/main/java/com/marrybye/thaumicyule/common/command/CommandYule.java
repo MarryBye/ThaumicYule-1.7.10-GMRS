@@ -16,9 +16,11 @@ import com.marrybye.thaumicyule.common.block.BlockYuleDecor;
 import com.marrybye.thaumicyule.common.block.BlockYuleDecorFestive;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
+import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
 import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
 import com.marrybye.thaumicyule.common.game.YulePassive;
+import com.marrybye.thaumicyule.common.item.ItemYuleTreat;
 import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
@@ -91,24 +93,6 @@ public class CommandYule extends CommandBase {
             } else if ("reset".equalsIgnoreCase(sub)) {
                 tree.setStageForCommand(0);
                 sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.tree.stage", tree.getStage()));
-            } else if ("bless".equalsIgnoreCase(sub) && args.length >= 3) {
-                TileEntityYulePlanner planner = findNearest(player, TileEntityYulePlanner.class);
-                if (planner == null) {
-                    sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.notfound"));
-                    return;
-                }
-                try {
-                    int blessing = Integer.parseInt(args[2]);
-                    planner.setBlessing(blessing);
-                    sender.addChatMessage(
-                        new ChatComponentTranslation(
-                            "commands.thaumicyule.planner.bless",
-                            new ChatComponentTranslation(
-                                planner.getBlessing()
-                                    .getNameKey())));
-                } catch (NumberFormatException e) {
-                    sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.usage"));
-                }
             } else {
                 try {
                     int stage = Integer.parseInt(sub);
@@ -134,16 +118,43 @@ public class CommandYule extends CommandBase {
                 planner.refreshRegionNow();
                 int spawned = planner.spawnGiftBlocks(1);
                 sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.planner.gift", spawned));
-            } else if ("bless".equalsIgnoreCase(sub) && args.length >= 3) {
+            } else if ("effect".equalsIgnoreCase(sub) && args.length >= 3) {
                 try {
-                    int blessing = Integer.parseInt(args[2]);
-                    planner.setBlessing(blessing);
+                    int index = Integer.parseInt(args[2]);
+                    YuleEffect effect = YuleEffect.byIndex(index);
+                    if (effect == null) {
+                        sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.usage"));
+                        return;
+                    }
+                    planner.toggleEffect(index);
                     sender.addChatMessage(
                         new ChatComponentTranslation(
-                            "commands.thaumicyule.planner.bless",
-                            new ChatComponentTranslation(
-                                planner.getBlessing()
-                                    .getNameKey())));
+                            "commands.thaumicyule.planner.effect",
+                            new ChatComponentTranslation(effect.getNameKey()),
+                            planner.isEffectSelected(effect) ? "+" : "-"));
+                } catch (NumberFormatException e) {
+                    sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.usage"));
+                }
+            } else if ("level".equalsIgnoreCase(sub) && args.length >= 4) {
+                try {
+                    int index = Integer.parseInt(args[2]);
+                    YuleEffect effect = YuleEffect.byIndex(index);
+                    if (effect == null) {
+                        sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.usage"));
+                        return;
+                    }
+                    int delta = ("up".equalsIgnoreCase(args[3]) || "+".equals(args[3])) ? 1
+                        : ("down".equalsIgnoreCase(args[3]) || "-".equals(args[3])) ? -1 : 0;
+                    if (delta == 0) {
+                        sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.usage"));
+                        return;
+                    }
+                    planner.changeEffectLevel(index, delta);
+                    sender.addChatMessage(
+                        new ChatComponentTranslation(
+                            "commands.thaumicyule.planner.effect.level",
+                            new ChatComponentTranslation(effect.getNameKey()),
+                            planner.getEffectDisplayLevel(effect)));
                 } catch (NumberFormatException e) {
                     sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.usage"));
                 }
@@ -237,6 +248,15 @@ public class CommandYule extends CommandBase {
             sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.tree.awakened"));
             return;
         }
+        sender.addChatMessage(
+            new ChatComponentTranslation(
+                "commands.thaumicyule.tree.treats",
+                tree.getTreatProgress(0),
+                tree.getTreatRequirement(0),
+                tree.getTreatProgress(1),
+                tree.getTreatRequirement(1),
+                tree.getTreatProgress(2),
+                tree.getTreatRequirement(2)));
         int count = TileEntityYuleTree.getRequiredAspectCount(stage);
         for (int i = 0; i < count; i++) {
             Aspect aspect = TileEntityYuleTree.getRequiredAspect(stage, i);
@@ -249,7 +269,7 @@ public class CommandYule extends CommandBase {
                 new ChatComponentTranslation(
                     "commands.thaumicyule.tree.aspect",
                     name,
-                    tree.getFedAmount(aspect),
+                    tree.getAvailableAspect(i),
                     TileEntityYuleTree.getRequiredAmount(stage, i)));
         }
     }
@@ -279,10 +299,11 @@ public class CommandYule extends CommandBase {
                 planner.getSnowPoints()));
         sender.addChatMessage(
             new ChatComponentTranslation(
-                "commands.thaumicyule.planner.blessing",
-                new ChatComponentTranslation(
-                    planner.getBlessing()
-                        .getNameKey())));
+                "commands.thaumicyule.planner.effects",
+                planner.getSelectedEffectCount(),
+                planner.getMaxSelectedEffects(),
+                planner.getSpentEffectPoints(),
+                planner.getTotalEffectPoints()));
     }
 
     private static void sendMailboxInfo(ICommandSender sender, TileEntityYuleMailbox mailbox) {
@@ -338,6 +359,10 @@ public class CommandYule extends CommandBase {
         kit.add(new ItemStack(ModItems.mageOlivier, 8));
         kit.add(new ItemStack(ModItems.iceGingerbread, 8));
         kit.add(new ItemStack(ModItems.yuleCake, 8));
+        for (int i = 0; i < ItemYuleTreat.getVariantCount(); i++) {
+            kit.add(new ItemStack(ModItems.yuleTreat, 6, i));
+        }
+        kit.add(new ItemStack(ModItems.yuleStarTreat, 4));
         kit.add(new ItemStack(ModItems.giftFinder));
         for (YuleHangingCategory category : YuleHangingCategory.values()) {
             int count = YuleHangingRegistry.getVariantCount(category);
@@ -406,11 +431,11 @@ public class CommandYule extends CommandBase {
                 options.add("info");
                 options.add("gift");
                 options.add("reset");
-                options.add("bless");
             } else if ("planner".equalsIgnoreCase(args[0])) {
                 options.add("info");
                 options.add("gift");
-                options.add("bless");
+                options.add("effect");
+                options.add("level");
                 options.add("passive");
             } else if ("mailbox".equalsIgnoreCase(args[0])) {
                 options.add("ready");
@@ -421,16 +446,18 @@ public class CommandYule extends CommandBase {
                 options.add("clear");
                 options.add("info");
             }
-        } else if (args.length == 3 && ("tree".equalsIgnoreCase(args[0]) || "planner".equalsIgnoreCase(args[0]))
-            && "bless".equalsIgnoreCase(args[1])) {
-                options.add("0");
-                options.add("1");
-                options.add("2");
+        } else if (args.length == 3 && "planner".equalsIgnoreCase(args[0])
+            && ("effect".equalsIgnoreCase(args[1]) || "level".equalsIgnoreCase(args[1]))) {
+                for (int i = 0; i < YuleEffect.values().length; i++) {
+                    options.add(String.valueOf(i));
+                }
             } else if (args.length == 3 && "planner".equalsIgnoreCase(args[0]) && "passive".equalsIgnoreCase(args[1])) {
-                options.add("0");
-                options.add("1");
-                options.add("2");
-                options.add("3");
+                for (int i = 0; i < YulePassive.values().length; i++) {
+                    options.add(String.valueOf(i));
+                }
+            } else if (args.length == 4 && "planner".equalsIgnoreCase(args[0]) && "level".equalsIgnoreCase(args[1])) {
+                options.add("up");
+                options.add("down");
             }
         return options;
     }

@@ -64,7 +64,7 @@ public final class YuleUiPanel {
         YuleUiDraw.rect(x, y, x + width, y + height, YuleUiTheme.PANEL_INNER);
     }
 
-    /** Shared selectable/card row used by blessings, dishes and mailbox rarity tiers. */
+    /** Shared selectable/card row used by effects, passives, dishes and mailbox rarity tiers. */
     public static void drawRow(int x, int y, int width, int height, boolean selected, boolean hovered) {
         int border = selected ? YuleUiTheme.GOLD : (hovered ? YuleUiTheme.HOVER_BORDER : YuleUiTheme.BORDER);
         int fill = selected ? YuleUiTheme.SELECTED_FILL : (hovered ? YuleUiTheme.HOVER_FILL : YuleUiTheme.PANEL_INNER);

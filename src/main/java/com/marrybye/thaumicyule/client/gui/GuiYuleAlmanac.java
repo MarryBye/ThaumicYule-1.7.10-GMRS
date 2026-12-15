@@ -8,19 +8,19 @@ import com.marrybye.thaumicyule.client.ui.YuleUiItem;
 import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
 import com.marrybye.thaumicyule.client.ui.YuleUiTabs;
 import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
-import com.marrybye.thaumicyule.common.game.YuleBlessing;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
+import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
 import thaumcraft.api.aspects.Aspect;
 
-/** Holiday Almanac opened by right-clicking a Frozen Star: stages, blessings, mailbox rarity and table dishes. */
+/** Holiday Almanac opened by right-clicking a Frozen Star: stages, effects, mailbox rarity and table dishes. */
 public class GuiYuleAlmanac extends GuiYuleBase {
 
     private static final String[] TAB_KEYS = { "gui.thaumicyule.almanac.tab.tree",
-        "gui.thaumicyule.almanac.tab.blessings", "gui.thaumicyule.almanac.tab.mailbox",
+        "gui.thaumicyule.almanac.tab.effects", "gui.thaumicyule.almanac.tab.mailbox",
         "gui.thaumicyule.almanac.tab.table" };
     private YuleUiTabs tabs;
 
@@ -50,7 +50,7 @@ public class GuiYuleAlmanac extends GuiYuleBase {
         tabs.draw(fontRendererObj, mouseX, mouseY);
         switch (tabs.getSelected()) {
             case 1:
-                drawBlessingsTab();
+                drawEffectsTab();
                 break;
             case 2:
                 drawMailboxTab();
@@ -110,24 +110,39 @@ public class GuiYuleAlmanac extends GuiYuleBase {
         }
     }
 
-    private void drawBlessingsTab() {
+    private void drawEffectsTab() {
         int x = guiLeft + 14;
         int width = 272;
-        YuleBlessing[] values = YuleBlessing.values();
-        for (int i = 0; i < values.length; i++) {
-            YuleBlessing blessing = values[i];
-            int rowY = guiTop + 62 + i * 49;
-            YuleUiPanel.drawRow(x, rowY, width, 45, false, false);
-            fontRendererObj.drawString(tr(blessing.getNameKey()), x + 8, rowY + 5, YuleUiTheme.GOLD_LIGHT);
-            String maxText = trf(
-                "gui.thaumicyule.almanac.blessing.maxradius",
-                YuleFestival.getHalfExtent(YuleFestival.MAX_LEVEL));
+        YuleUiDraw.wrapped(
+            fontRendererObj,
+            trf("gui.thaumicyule.almanac.effects.summary", YuleFestival.MAX_LEVEL),
+            x,
+            guiTop + 58,
+            width,
+            YuleUiTheme.TEXT);
+        YuleEffect[] effects = YuleEffect.values();
+        int colWidth = 132;
+        for (int i = 0; i < effects.length; i++) {
+            YuleEffect effect = effects[i];
+            int col = i / 6;
+            int row = i % 6;
+            int rowX = x + col * 140;
+            int rowY = guiTop + 108 + row * 17;
+            YuleUiPanel.drawRow(rowX, rowY, colWidth, 15, false, false);
+            int color = 0xFF000000 | (effect.getPotion()
+                .getLiquidColor() & 0xFFFFFF);
+            YuleUiDraw.rect(rowX + 4, rowY + 4, rowX + 10, rowY + 10, color);
             fontRendererObj.drawString(
-                maxText,
-                x + width - 8 - fontRendererObj.getStringWidth(maxText),
-                rowY + 5,
+                fontRendererObj.trimStringToWidth(tr(effect.getNameKey()), 78),
+                rowX + 14,
+                rowY + 3,
+                YuleUiTheme.TEXT);
+            String unlock = trf("gui.thaumicyule.almanac.effects.level", effect.getUnlockLevel());
+            fontRendererObj.drawString(
+                unlock,
+                rowX + colWidth - 4 - fontRendererObj.getStringWidth(unlock),
+                rowY + 3,
                 YuleUiTheme.MUTED);
-            drawWrapped(tr(blessing.getDescriptionKey()), x + 8, rowY + 17, width - 16, YuleUiTheme.TEXT);
         }
     }
 

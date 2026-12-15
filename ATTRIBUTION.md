@@ -81,8 +81,15 @@ textures used by the converted table, snowman, Noel and Happy Holidays models (i
 wool, glass, torch, oak log/planks, red stained glass and lime terracotta for the tea kettle, lantern and miniature
 spruce), the spruce leaves/log textures used by the generated Thaum-Yolka model, plus item icons for Frozen Star
 (nether star), Naughty Coal (coal), Archmage's Olivier (rabbit stew), Yuletide Cake (cake), the Frozen Solstice Sapling
-item icon (spruce sapling) and Frost's Gift Finder (clock). These textures remain Mojang assets. The Holiday Planning
-Table block icon is generated from the Noel advent-calendar model rather than a Mojang item texture.
+item icon (spruce sapling) and Frost's Gift Finder (clock). The festive treat item icons are also Mojang 26.4 item
+textures, downloaded from
+`https://github.com/InventivetalentDev/minecraft-assets/tree/26.4/assets/minecraft/textures/item`: `cookie.png` as
+`treat_cookie.png`, `pumpkin_pie.png` as `treat_pumpkin_pie.png`, `cake.png` as `treat_cake.png`,
+`sweet_berries.png` as `treat_sweet_berries.png`, `glow_berries.png` as `treat_glow_berries.png`,
+`honey_bottle.png` as `treat_honey.png`, `snowball.png` as `treat_snowball.png`, `firework_star.png` as
+`treat_firework_star.png`, `bell.png` as `treat_bell.png` and `nether_star.png` as `treat_star.png`. These textures
+remain Mojang assets. The Holiday Planning Table block icon is generated from the Noel advent-calendar model rather
+than a Mojang item texture.
 
 ### Generated inventory icons
 

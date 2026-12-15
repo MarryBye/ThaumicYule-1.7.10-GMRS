@@ -1,5 +1,7 @@
 package com.marrybye.thaumicyule.common.tile;
 
+import java.util.List;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -9,6 +11,8 @@ import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
+import com.marrybye.thaumicyule.common.game.YulePassive;
+import com.marrybye.thaumicyule.common.game.YuleTreats;
 
 /**
  * Santa's magical mailbox. It rolls one gift per real-time interval; the Holiday Festival level covering the mailbox
@@ -47,7 +51,12 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
     }
 
     public long getIntervalMillis() {
-        return Math.max(1, Config.mailboxIntervalMinutes) * 60_000L;
+        long base = Math.max(1, Config.mailboxIntervalMinutes) * 60_000L;
+        if (worldObj != null && YuleFestival
+            .isPassiveAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YulePassive.QUICK_MAIL)) {
+            return Math.max(1_000L, Math.round(base * 0.85D));
+        }
+        return base;
     }
 
     @Override
@@ -111,9 +120,16 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         }
         ItemStack gift = pendingGift.copy();
         YuleMailboxRarity rarity = getPendingRarity();
-        player.inventory.addItemStackToInventory(gift);
-        if (gift.stackSize > 0) {
-            player.entityDropItem(gift, 0.5F);
+        give(player, gift);
+        boolean extraTreat = worldObj != null && YuleFestival
+            .isPassiveAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YulePassive.TREAT_BASKET);
+        boolean starLuck = worldObj != null
+            && YuleFestival.isPassiveAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YulePassive.STAR_LUCK);
+        if (worldObj != null) {
+            List<ItemStack> treats = YuleTreats.rollGiftTreats(worldObj.rand, rarity, extraTreat, starLuck);
+            for (ItemStack treat : treats) {
+                give(player, treat.copy());
+            }
         }
         player.addChatMessage(
             new ChatComponentTranslation(
@@ -127,6 +143,15 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         nextGiftAt = System.currentTimeMillis() + getIntervalMillis();
         sync();
         return true;
+    }
+
+    private static void give(EntityPlayer player, ItemStack stack) {
+        if (stack == null || stack.stackSize <= 0) {
+            return;
+        }
+        if (!player.inventory.addItemStackToInventory(stack)) {
+            player.entityDropItem(stack, 0.5F);
+        }
     }
 
     /** Admin command helper: make the next gift ready on the next tick. */

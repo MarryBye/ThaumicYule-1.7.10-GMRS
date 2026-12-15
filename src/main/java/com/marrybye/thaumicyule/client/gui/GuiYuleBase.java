@@ -12,6 +12,7 @@ import com.marrybye.thaumicyule.client.ui.YuleUiDraw;
 import com.marrybye.thaumicyule.client.ui.YuleUiItem;
 import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
 import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
+import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
 import com.marrybye.thaumicyule.common.network.YuleActionMessage;
 
@@ -42,6 +43,7 @@ public abstract class GuiYuleBase extends GuiScreen {
     protected int guiLeft;
     protected int guiTop;
     private final List<YuleUiButton> buttons = new ArrayList<YuleUiButton>();
+    protected List<String> pendingTooltip;
 
     /** For screens that are not bound to a tile entity (item guide screens). */
     protected GuiYuleBase() {
@@ -112,6 +114,7 @@ public abstract class GuiYuleBase extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        pendingTooltip = null;
         drawDefaultBackground();
         YuleUiPanel.drawChrome(guiLeft, guiTop, xSize, ySize);
         YuleUiPanel.drawSnow(guiLeft, guiTop, xSize, ySize);
@@ -123,6 +126,32 @@ public abstract class GuiYuleBase extends GuiScreen {
         fontRendererObj
             .drawString(tr("gui.thaumicyule.common.closehint"), guiLeft + 16, guiTop + ySize - 15, 0xFF8FA79B);
         super.drawScreen(mouseX, mouseY, partialTicks);
+        if (pendingTooltip != null && !pendingTooltip.isEmpty()) {
+            drawHoveringText(pendingTooltip, mouseX, mouseY, fontRendererObj);
+        }
+    }
+
+    /** Draws a small question-mark help badge and shows the tooltip lines while hovered. */
+    protected void addHelpIcon(int mouseX, int mouseY, int relX, int relY, List<String> lines) {
+        int sx = guiLeft + relX;
+        int sy = guiTop + relY;
+        boolean hovered = YuleUiTooltip
+            .isOver(mouseX, mouseY, sx, sy, YuleUiTooltip.HELP_SIZE, YuleUiTooltip.HELP_SIZE);
+        YuleUiTooltip.drawHelp(fontRendererObj, sx, sy, hovered);
+        if (hovered) {
+            pendingTooltip = lines;
+        }
+    }
+
+    /** Sets the pending hover tooltip when the mouse is over a relative screen rectangle. */
+    protected void hoverTooltip(int mouseX, int mouseY, int relX, int relY, int width, int height, List<String> lines) {
+        if (YuleUiTooltip.isOver(mouseX, mouseY, guiLeft + relX, guiTop + relY, width, height)) {
+            pendingTooltip = lines;
+        }
+    }
+
+    protected void addTooltipWrapped(List<String> lines, String text) {
+        YuleUiTooltip.appendWrapped(lines, fontRendererObj, text, 220);
     }
 
     @Override

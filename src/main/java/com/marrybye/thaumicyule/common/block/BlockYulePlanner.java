@@ -21,7 +21,7 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 
 /**
  * Holiday Planning Table: a wall-mounted 3D calendar/board. Placing it creates the 5x5 starting mood region; right
- * clicking opens the region screen where the global blessing, passive upgrades and 3D region display are controlled.
+ * clicking opens the region screen where holiday effects, passive upgrades and the 3D region display are controlled.
  */
 public class BlockYulePlanner extends BlockContainer {
 

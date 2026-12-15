@@ -12,7 +12,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -176,17 +175,16 @@ public class BlockYuleTree extends BlockContainer {
             if (tile instanceof TileEntityYuleTree) {
                 TileEntityYuleTree tree = (TileEntityYuleTree) tile;
                 ItemStack held = player.getCurrentEquippedItem();
-                if (held != null && held.getItem() == ModItems.frozenStar) {
-                    if (tree.applyStarSpark()) {
+                if (held != null
+                    && (held.getItem() == ModItems.yuleTreat || held.getItem() == ModItems.yuleStarTreat)) {
+                    if (tree.addTreat(held, player)) {
                         if (!player.capabilities.isCreativeMode) {
                             held.stackSize--;
                             if (held.stackSize <= 0) {
                                 player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
                             }
+                            player.inventory.markDirty();
                         }
-                        player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.tree.spark"));
-                    } else {
-                        player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.tree.awakened"));
                     }
                     return true;
                 }

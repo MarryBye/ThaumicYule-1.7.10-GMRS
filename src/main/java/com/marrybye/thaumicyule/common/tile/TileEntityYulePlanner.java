@@ -6,14 +6,12 @@ import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
-import com.marrybye.thaumicyule.common.game.YuleBlessing;
+import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.game.YulePassive;
@@ -21,11 +19,12 @@ import com.marrybye.thaumicyule.common.game.YulePassive;
 /**
  * Holiday Planning Table block entity. It anchors one holiday mood region: placed first without a tree the region is
  * 5x5 and inactive, and once a Thaum-Yolka is inside it the table scans the region, stores the mood snapshot synced to
- * clients, spawns gifts and applies the selected blessing/passives.
+ * clients, spawns gifts and applies the selected holiday effects and passive upgrades.
  */
 public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity implements IYuleSyncable {
 
-    private int blessing;
+    private int effectMask;
+    private final int[] effectLevels = new int[YuleEffect.values().length];
     private int passiveMask;
 
     private boolean regionActive;
@@ -59,20 +58,60 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     private int effectCooldown;
     private int giftCooldown;
 
-    public int getBlessingIndex() {
-        return blessing;
-    }
-
-    public YuleBlessing getBlessing() {
-        return YuleBlessing.byIndex(blessing);
-    }
-
     public int getPassiveMask() {
-        return passiveMask;
+        return passiveMask & YulePassive.ALL_BITS;
     }
 
     public boolean isPassiveEnabled(YulePassive passive) {
-        return passive != null && passive.isUnlocked(moodLevel) && (passiveMask & passive.getBit()) != 0;
+        return passive != null && passive.isUnlocked(moodLevel) && (getPassiveMask() & passive.getBit()) != 0;
+    }
+
+    public boolean isEffectSelected(YuleEffect effect) {
+        return effect != null && (effectMask & effect.getBit()) != 0;
+    }
+
+    public boolean isEffectSelected(int index) {
+        return isEffectSelected(YuleEffect.byIndex(index));
+    }
+
+    public int getEffectAmplifier(YuleEffect effect) {
+        if (effect == null) {
+            return 0;
+        }
+        return Math.max(0, Math.min(YuleEffect.MAX_LEVEL - 1, effectLevels[effect.getIndex()]));
+    }
+
+    /** Display level 1..4 for an effect (stored amplifier + 1). */
+    public int getEffectDisplayLevel(YuleEffect effect) {
+        return getEffectAmplifier(effect) + 1;
+    }
+
+    public int getSelectedEffectCount() {
+        return Integer.bitCount(effectMask);
+    }
+
+    public int getSpentEffectPoints() {
+        int spent = 0;
+        for (int level : effectLevels) {
+            spent += level;
+        }
+        return spent;
+    }
+
+    public int getTotalEffectPoints() {
+        return YuleEffect.getTotalPoints(moodLevel);
+    }
+
+    public int getAvailableEffectPoints() {
+        return Math.max(0, getTotalEffectPoints() - getSpentEffectPoints());
+    }
+
+    public int getMaxSelectedEffects() {
+        int base = YuleEffect.getBaseMaxSelected(moodLevel);
+        if (isPassiveEnabled(YulePassive.FOCUS)) {
+            base++;
+        }
+        return base;
     }
 
     public boolean isRegionActive() {
@@ -269,9 +308,62 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         giftsMax = snap.giftsMax;
         giftsRemaining = snap.giftsRemaining;
         giftIntervalTicks = snap.giftIntervalTicks;
+        if (enforceEffectLimits()) {
+            changed = true;
+        }
         if (changed) {
             sync();
         }
+    }
+
+    /** Drops selections and invested levels that are no longer allowed after a mood level change. */
+    private boolean enforceEffectLimits() {
+        boolean changed = false;
+        for (YuleEffect effect : YuleEffect.values()) {
+            if (effect.isUnlocked(moodLevel)) {
+                continue;
+            }
+            if (effectLevels[effect.getIndex()] != 0) {
+                effectLevels[effect.getIndex()] = 0;
+                changed = true;
+            }
+            if ((effectMask & effect.getBit()) != 0) {
+                effectMask &= ~effect.getBit();
+                changed = true;
+            }
+        }
+        int maxSelected = Math.max(0, YuleEffect.getBaseMaxSelected(moodLevel) + focusBonus());
+        int selected = Integer.bitCount(effectMask);
+        for (int i = YuleEffect.values().length - 1; i >= 0 && selected > maxSelected; i--) {
+            int bit = 1 << i;
+            if ((effectMask & bit) != 0) {
+                effectMask &= ~bit;
+                selected--;
+                changed = true;
+            }
+        }
+        int totalPoints = Math.max(0, moodLevel - 2);
+        int spent = getSpentEffectPoints();
+        while (spent > totalPoints) {
+            int reduced = -1;
+            for (int i = effectLevels.length - 1; i >= 0; i--) {
+                if (effectLevels[i] > 0) {
+                    effectLevels[i]--;
+                    reduced = i;
+                    spent--;
+                    changed = true;
+                    break;
+                }
+            }
+            if (reduced < 0) {
+                break;
+            }
+        }
+        return changed;
+    }
+
+    private int focusBonus() {
+        return YulePassive.FOCUS.isUnlocked(moodLevel) && (getPassiveMask() & YulePassive.FOCUS.getBit()) != 0 ? 1 : 0;
     }
 
     private void applyRegionEffects() {
@@ -279,9 +371,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             return;
         }
         int duration = Math.max(20, Config.treeBlessingRefreshTicks) + 40;
-        YuleBlessing active = getBlessing();
-        boolean frostlight = isPassiveEnabled(YulePassive.FROSTLIGHT);
-        boolean hearthward = isPassiveEnabled(YulePassive.HEARTHWARD);
         for (Object entry : worldObj.playerEntities) {
             if (!(entry instanceof EntityPlayer)) {
                 continue;
@@ -290,22 +379,12 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             if (!YuleFestival.isInsideRegion(this, player.posX, player.posY, player.posZ)) {
                 continue;
             }
-            active.apply(player, moodLevel, duration);
-            if (frostlight) {
-                applyPotion(player, Potion.nightVision, duration, 0);
-            }
-            if (hearthward) {
-                applyPotion(player, Potion.fireResistance, duration, 0);
+            for (YuleEffect effect : YuleEffect.values()) {
+                if (effect.isUnlocked(moodLevel) && isEffectSelected(effect)) {
+                    effect.apply(player, getEffectAmplifier(effect), duration);
+                }
             }
         }
-    }
-
-    private static void applyPotion(EntityPlayer player, Potion potion, int durationTicks, int amplifier) {
-        PotionEffect existing = player.getActivePotionEffect(potion);
-        if (existing != null && existing.getDuration() >= durationTicks && existing.getAmplifier() >= amplifier) {
-            return;
-        }
-        player.addPotionEffect(new PotionEffect(potion.id, durationTicks, amplifier, true));
     }
 
     public int spawnGiftBlocks(int count) {
@@ -414,19 +493,43 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         return block.isLeaves(worldObj, x, y, z);
     }
 
-    public void setBlessing(int index) {
-        YuleBlessing[] values = YuleBlessing.values();
-        int next = index % values.length;
-        if (next < 0) {
-            next += values.length;
+    public void toggleEffect(int index) {
+        YuleEffect effect = YuleEffect.byIndex(index);
+        if (effect == null || !effect.isUnlocked(moodLevel)) {
+            return;
         }
-        if (next != blessing) {
-            blessing = next;
-            effectCooldown = 0;
-            if (worldObj != null && !worldObj.isRemote) {
-                worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "random.orb", 0.7F, 1.4F);
+        int bit = effect.getBit();
+        if ((effectMask & bit) != 0) {
+            effectMask &= ~bit;
+        } else {
+            if (getSelectedEffectCount() >= getMaxSelectedEffects()) {
+                return;
             }
+            effectMask |= bit;
         }
+        effectCooldown = 0;
+        playClick();
+        sync();
+    }
+
+    public void changeEffectLevel(int index, int delta) {
+        YuleEffect effect = YuleEffect.byIndex(index);
+        if (effect == null || !effect.isUnlocked(moodLevel) || delta == 0) {
+            return;
+        }
+        int current = effectLevels[effect.getIndex()];
+        if (delta > 0) {
+            if (current >= YuleEffect.MAX_LEVEL - 1 || getAvailableEffectPoints() <= 0) {
+                return;
+            }
+            effectLevels[effect.getIndex()] = current + 1;
+        } else if (current > 0) {
+            effectLevels[effect.getIndex()] = current - 1;
+        } else {
+            return;
+        }
+        effectCooldown = 0;
+        playClick();
         sync();
     }
 
@@ -436,12 +539,20 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             return;
         }
         passiveMask ^= passive.getBit();
+        passiveMask &= YulePassive.ALL_BITS;
         effectCooldown = 0;
-        if (worldObj != null && !worldObj.isRemote) {
-            worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "random.click", 0.7F, 1.2F);
+        playClick();
+        if (passive == YulePassive.FOCUS) {
+            enforceEffectLimits();
         }
         refreshRegionNow();
         sync();
+    }
+
+    private void playClick() {
+        if (worldObj != null && !worldObj.isRemote) {
+            worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "random.click", 0.7F, 1.2F);
+        }
     }
 
     @Override
@@ -452,9 +563,13 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
-        blessing = YuleBlessing.byIndex(tag.getInteger("Blessing"))
-            .ordinal();
-        passiveMask = tag.getInteger("PassiveMask") & 0xF;
+        effectMask = tag.getInteger("EffectMask");
+        int[] storedLevels = tag.getIntArray("EffectLevels");
+        for (int i = 0; i < effectLevels.length; i++) {
+            int stored = storedLevels != null && i < storedLevels.length ? storedLevels[i] : 0;
+            effectLevels[i] = Math.max(0, Math.min(YuleEffect.MAX_LEVEL - 1, stored));
+        }
+        passiveMask = tag.getInteger("PassiveMask") & YulePassive.ALL_BITS;
         regionActive = tag.getBoolean("RegionActive");
         moodLevel = tag.getInteger("MoodLevel");
         moodPoints = tag.getInteger("MoodPoints");
@@ -489,7 +604,8 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
-        tag.setInteger("Blessing", blessing);
+        tag.setInteger("EffectMask", effectMask);
+        tag.setIntArray("EffectLevels", effectLevels);
         tag.setInteger("PassiveMask", passiveMask);
         tag.setBoolean("RegionActive", regionActive);
         tag.setInteger("MoodLevel", moodLevel);

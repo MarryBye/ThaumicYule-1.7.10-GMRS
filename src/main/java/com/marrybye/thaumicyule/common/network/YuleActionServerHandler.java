@@ -7,6 +7,7 @@ import net.minecraft.world.World;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
+import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -33,14 +34,29 @@ public class YuleActionServerHandler implements IMessageHandler<YuleActionMessag
         }
         TileEntity tile = world.getTileEntity(x, y, z);
         switch (message.getAction()) {
-            case YuleActions.SET_BLESSING:
+            case YuleActions.TOGGLE_EFFECT:
                 if (tile instanceof TileEntityYulePlanner) {
-                    ((TileEntityYulePlanner) tile).setBlessing(message.getValue());
+                    ((TileEntityYulePlanner) tile).toggleEffect(message.getValue());
+                }
+                break;
+            case YuleActions.EFFECT_LEVEL_UP:
+                if (tile instanceof TileEntityYulePlanner) {
+                    ((TileEntityYulePlanner) tile).changeEffectLevel(message.getValue(), 1);
+                }
+                break;
+            case YuleActions.EFFECT_LEVEL_DOWN:
+                if (tile instanceof TileEntityYulePlanner) {
+                    ((TileEntityYulePlanner) tile).changeEffectLevel(message.getValue(), -1);
                 }
                 break;
             case YuleActions.TOGGLE_PASSIVE:
                 if (tile instanceof TileEntityYulePlanner) {
                     ((TileEntityYulePlanner) tile).togglePassive(message.getValue());
+                }
+                break;
+            case YuleActions.TREE_EVOLVE:
+                if (tile instanceof TileEntityYuleTree) {
+                    ((TileEntityYuleTree) tile).requestEvolution(player);
                 }
                 break;
             case YuleActions.CLAIM_MAILBOX:

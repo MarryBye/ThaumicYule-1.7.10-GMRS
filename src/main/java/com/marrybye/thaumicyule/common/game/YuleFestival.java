@@ -356,6 +356,12 @@ public final class YuleFestival {
         return planner == null ? 0 : planner.getMoodLevel();
     }
 
+    /** Returns whether the strongest region covering the position has the given passive enabled. */
+    public static boolean isPassiveAt(World world, double x, double y, double z, YulePassive passive) {
+        TileEntityYulePlanner planner = findPlannerAt(world, x, y, z);
+        return planner != null && planner.isPassiveEnabled(passive);
+    }
+
     /** Weighted rarity roll for a gift spawned by a region tree; fortuneBonus is added to stage + mood score. */
     public static YuleMailboxRarity rollGiftRarity(Random rand, int treeStage, int moodLevel, int fortuneBonus) {
         int score = Math.max(1, treeStage + moodLevel + fortuneBonus);

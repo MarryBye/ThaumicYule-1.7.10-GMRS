@@ -4,9 +4,13 @@ package com.marrybye.thaumicyule.common.game;
 public enum YulePassive {
 
     BOUNTY(0, 3, "bounty"),
-    FROSTLIGHT(1, 5, "frostlight"),
-    HEARTHWARD(2, 7, "hearthward"),
-    FORTUNE(3, 9, "fortune");
+    QUICK_MAIL(1, 4, "quick_mail"),
+    FORTUNE(2, 5, "fortune"),
+    TREAT_BASKET(3, 6, "treat_basket"),
+    STAR_LUCK(4, 7, "star_luck"),
+    FOCUS(5, 9, "focus");
+
+    public static final int ALL_BITS = (1 << 6) - 1;
 
     private final int index;
     private final int unlockLevel;

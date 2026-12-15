@@ -12,25 +12,28 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 
 import com.marrybye.thaumicyule.Config;
-import com.marrybye.thaumicyule.ThaumicYule;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
 import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
 import com.marrybye.thaumicyule.common.game.YuleHangingVariant;
+import com.marrybye.thaumicyule.common.game.YuleTreatType;
+import com.marrybye.thaumicyule.common.game.YuleTreats;
+import com.marrybye.thaumicyule.common.item.ModItems;
 
 import thaumcraft.api.aspects.Aspect;
-import thaumcraft.api.aspects.AspectList;
 import thaumcraft.common.tiles.TileJarFillable;
 import thaumcraft.common.tiles.TileJarFillableVoid;
 
 /**
- * The Thaum-Yolka. Stage 0 is a frozen sapling; each stage is awakened by passively draining matching essentia from
- * Thaumcraft jars placed around the tree. The tree keeps three ornament slots whose tier cannot exceed its stage; the
- * planning table region reads the tree's mood contribution and applies region effects.
+ * The Thaum-Yolka. Stage 0 is a frozen sapling. Each level needs two steps: feed it treats dropped by gifts (three
+ * treat bars, right-click with a treat), then place ordinary warded jars with the listed essentia around it and press
+ * Evolve in its screen. Evolution drains the jars during a visible suction animation and then grows the tree with
+ * fireworks. The tree keeps three ornament slots whose tier cannot exceed its stage.
  */
 public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IInventory {
 
     public static final int MAX_STAGE = 5;
+    public static final int EVOLUTION_DURATION_TICKS = 80;
     public static final float[] TREE_HEIGHTS = { 2.5F, 6.0F, 10.5F, 15.5F, 21.5F, 28.0F };
 
     private static final Aspect[][] STAGE_ASPECTS = { { Aspect.COLD, Aspect.LIGHT }, { Aspect.TREE, Aspect.PLANT },
@@ -39,10 +42,13 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     private static final int[][] STAGE_AMOUNTS = { { 8, 8 }, { 12, 8 }, { 12, 8 }, { 12, 8 }, { 12, 8, 8 } };
 
     private int stage;
-    private final AspectList fed = new AspectList();
+    private final int[] treatProgress = new int[YuleTreatType.values().length];
     private int jarsFound;
     private int voidJarsFound;
-    private int feedCooldown;
+    /** Essentia available in nearby normal warded jars for the required aspects of the current stage. */
+    private final int[] availableAspects = new int[3];
+    private int evolvingTicks;
+    private int scanCooldown;
 
     private final ItemStack[] ornaments = new ItemStack[YuleHangingCategory.values().length];
 
@@ -59,8 +65,53 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         return voidJarsFound;
     }
 
-    public int getFedAmount(Aspect aspect) {
-        return fed.getAmount(aspect);
+    public int getAvailableAspect(int index) {
+        if (index < 0 || index >= availableAspects.length) {
+            return 0;
+        }
+        return availableAspects[index];
+    }
+
+    public int getTreatProgress(YuleTreatType type) {
+        if (stage >= MAX_STAGE) {
+            return 0;
+        }
+        return Math.min(treatProgress[type.ordinal()], getTreatRequirement(type));
+    }
+
+    public int getTreatProgress(int typeIndex) {
+        return getTreatProgress(YuleTreatType.byIndex(typeIndex));
+    }
+
+    public int getTreatRequirement(YuleTreatType type) {
+        if (stage >= MAX_STAGE) {
+            return 0;
+        }
+        return YuleTreats.getRequirement(stage, type);
+    }
+
+    public int getTreatRequirement(int typeIndex) {
+        return getTreatRequirement(YuleTreatType.byIndex(typeIndex));
+    }
+
+    public boolean isTreatsComplete() {
+        if (stage >= MAX_STAGE) {
+            return true;
+        }
+        for (YuleTreatType type : YuleTreatType.values()) {
+            if (getTreatProgress(type) < getTreatRequirement(type)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean isEvolving() {
+        return evolvingTicks > 0;
+    }
+
+    public int getEvolvingTicks() {
+        return evolvingTicks;
     }
 
     public int getTreeMoodPoints() {
@@ -109,16 +160,21 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         return STAGE_AMOUNTS[stage][index];
     }
 
-    public boolean isStageComplete() {
+    public boolean hasRequiredEssentia() {
         if (stage >= MAX_STAGE) {
             return true;
         }
-        for (int i = 0; i < STAGE_ASPECTS[stage].length; i++) {
-            if (fed.getAmount(STAGE_ASPECTS[stage][i]) < STAGE_AMOUNTS[stage][i]) {
+        int count = getRequiredAspectCount(stage);
+        for (int i = 0; i < count; i++) {
+            if (availableAspects[i] < getRequiredAmount(stage, i)) {
                 return false;
             }
         }
         return true;
+    }
+
+    public boolean canEvolveNow() {
+        return stage < MAX_STAGE && evolvingTicks <= 0 && isTreatsComplete() && hasRequiredEssentia();
     }
 
     @Override
@@ -131,86 +187,315 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         if (worldObj == null || worldObj.isRemote || !Config.enabled) {
             return;
         }
-        if (stage >= 0 && stage < MAX_STAGE) {
-            if (feedCooldown > 0) {
-                feedCooldown--;
+        if (evolvingTicks > 0) {
+            evolvingTicks--;
+            spawnEvolutionParticles();
+            if (evolvingTicks % 10 == 0) {
+                worldObj.playSoundEffect(
+                    xCoord + 0.5D,
+                    yCoord + 1.0D,
+                    zCoord + 0.5D,
+                    "random.orb",
+                    0.7F,
+                    0.6F + (EVOLUTION_DURATION_TICKS - evolvingTicks) * 0.005F);
             }
-            if (feedCooldown <= 0) {
-                feedCooldown = Math.max(5, Config.treeFeedIntervalTicks);
-                feedFromJars();
+            if (evolvingTicks <= 0) {
+                evolvingTicks = 0;
+                advanceStage();
             }
+            return;
+        }
+        if (scanCooldown > 0) {
+            scanCooldown--;
+        } else {
+            scanCooldown = Math.max(5, Config.treeFeedIntervalTicks);
+            scanJarsNow();
         }
     }
 
-    private void feedFromJars() {
-        if (stage >= MAX_STAGE) {
-            return;
-        }
+    private List<TileJarFillable> collectNormalJars(int[] voidCounter) {
         int radius = Math.max(2, Config.treeJarRadius);
         List<TileJarFillable> jars = new ArrayList<TileJarFillable>();
-        int voidJars = 0;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                for (int dy = -1; dy <= radius; dy++) {
-                    int tx = xCoord + dx;
-                    int ty = yCoord + dy;
-                    int tz = zCoord + dz;
-                    if (!worldObj.blockExists(tx, ty, tz)) {
-                        continue;
-                    }
-                    TileEntity tile = worldObj.getTileEntity(tx, ty, tz);
-                    if (tile instanceof TileJarFillable && !(tile instanceof TileJarFillableVoid)) {
-                        jars.add((TileJarFillable) tile);
-                    } else if (tile instanceof TileJarFillableVoid) {
-                        voidJars++;
+        int voidCount = 0;
+        if (worldObj != null) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    for (int dy = -1; dy <= radius; dy++) {
+                        int tx = xCoord + dx;
+                        int ty = yCoord + dy;
+                        int tz = zCoord + dz;
+                        if (!worldObj.blockExists(tx, ty, tz)) {
+                            continue;
+                        }
+                        TileEntity tile = worldObj.getTileEntity(tx, ty, tz);
+                        if (tile instanceof TileJarFillable && !(tile instanceof TileJarFillableVoid)) {
+                            jars.add((TileJarFillable) tile);
+                        } else if (tile instanceof TileJarFillableVoid) {
+                            voidCount++;
+                        }
                     }
                 }
             }
         }
-        boolean changed = false;
-        if (jarsFound != jars.size()) {
-            jarsFound = jars.size();
-            changed = true;
+        if (voidCounter != null && voidCounter.length > 0) {
+            voidCounter[0] = voidCount;
         }
-        if (voidJarsFound != voidJars) {
-            voidJarsFound = voidJars;
-            changed = true;
-        }
-        boolean progressed = false;
-        for (int i = 0; i < STAGE_ASPECTS[stage].length; i++) {
-            Aspect aspect = STAGE_ASPECTS[stage][i];
-            int required = STAGE_AMOUNTS[stage][i];
-            if (fed.getAmount(aspect) >= required) {
-                continue;
-            }
-            for (TileJarFillable jar : jars) {
-                if (jar.aspect == aspect && jar.amount > 0 && jar.takeFromContainer(aspect, 1)) {
-                    fed.add(aspect, 1);
-                    jar.markDirty();
-                    worldObj.markBlockForUpdate(jar.xCoord, jar.yCoord, jar.zCoord);
-                    progressed = true;
-                    break;
-                }
-            }
-        }
-        if (isStageComplete()) {
-            advanceStage();
+        return jars;
+    }
+
+    /** Refreshes jar counts and the essentia available for the current stage's evolution aspects. */
+    public void scanJarsNow() {
+        if (worldObj == null || worldObj.isRemote) {
             return;
         }
-        if (changed || progressed) {
-            if (Config.debugLogging && progressed) {
-                ThaumicYule.LOG
-                    .info("Yule tree at {}, {}, {} drained essentia (stage {})", xCoord, yCoord, zCoord, stage);
+        int oldJars = jarsFound;
+        int oldVoid = voidJarsFound;
+        int[] oldAvail = availableAspects.clone();
+        int[] voidCounter = new int[1];
+        List<TileJarFillable> jars = collectNormalJars(voidCounter);
+        jarsFound = jars.size();
+        voidJarsFound = voidCounter[0];
+        for (int i = 0; i < availableAspects.length; i++) {
+            availableAspects[i] = 0;
+        }
+        if (stage < MAX_STAGE) {
+            int count = getRequiredAspectCount(stage);
+            for (int i = 0; i < count && i < availableAspects.length; i++) {
+                Aspect aspect = getRequiredAspect(stage, i);
+                int total = 0;
+                for (TileJarFillable jar : jars) {
+                    if (jar.aspect == aspect && jar.amount > 0) {
+                        total += jar.amount;
+                    }
+                }
+                availableAspects[i] = total;
             }
+        }
+        boolean changed = oldJars != jarsFound || oldVoid != voidJarsFound;
+        for (int i = 0; i < availableAspects.length; i++) {
+            if (oldAvail[i] != availableAspects[i]) {
+                changed = true;
+            }
+        }
+        if (changed) {
             sync();
+        }
+    }
+
+    /** Right-clicking the tree with a treat feeds the matching treat bar or the rare all-bars Winter Star. */
+    public boolean addTreat(ItemStack stack, EntityPlayer player) {
+        if (worldObj == null || worldObj.isRemote || stack == null || stack.getItem() == null) {
+            return false;
+        }
+        if (stage >= MAX_STAGE) {
+            sendChat(player, "chat.thaumicyule.tree.awakened");
+            return false;
+        }
+        if (evolvingTicks > 0) {
+            sendChat(player, "chat.thaumicyule.tree.evolve.already");
+            return false;
+        }
+        if (stack.getItem() == ModItems.yuleTreat) {
+            int maxMeta = YuleTreatType.values().length * YuleTreats.TIER_COUNT - 1;
+            int meta = Math.max(0, Math.min(maxMeta, stack.getItemDamage()));
+            YuleTreatType type = YuleTreats.getType(meta);
+            int value = YuleTreats.getTierValue(YuleTreats.getTier(meta));
+            return addTreatValue(type, value, player);
+        }
+        if (stack.getItem() == ModItems.yuleStarTreat) {
+            return addStarTreat(player);
+        }
+        return false;
+    }
+
+    private boolean addTreatValue(YuleTreatType type, int value, EntityPlayer player) {
+        int requirement = getTreatRequirement(type);
+        int current = getTreatProgress(type);
+        if (requirement <= 0 || current >= requirement) {
+            sendChat(player, "chat.thaumicyule.tree.treat.full", new ChatComponentTranslation(type.getNameKey()));
+            return false;
+        }
+        int added = Math.min(requirement - current, Math.max(1, value));
+        treatProgress[type.ordinal()] = current + added;
+        playTreatFeedback();
+        sendChat(
+            player,
+            "chat.thaumicyule.tree.treat.added",
+            new ChatComponentTranslation(type.getNameKey()),
+            String.valueOf(getTreatProgress(type)),
+            String.valueOf(requirement));
+        sync();
+        return true;
+    }
+
+    private boolean addStarTreat(EntityPlayer player) {
+        boolean addedAny = false;
+        for (YuleTreatType type : YuleTreatType.values()) {
+            int requirement = getTreatRequirement(type);
+            int current = getTreatProgress(type);
+            if (requirement <= 0 || current >= requirement) {
+                continue;
+            }
+            int added = Math.min(requirement - current, YuleTreats.STAR_VALUE);
+            treatProgress[type.ordinal()] = current + added;
+            addedAny = true;
+        }
+        if (!addedAny) {
+            sendChat(player, "chat.thaumicyule.tree.treat.fullall");
+            return false;
+        }
+        playTreatFeedback();
+        sendChat(player, "chat.thaumicyule.tree.treat.star");
+        sync();
+        return true;
+    }
+
+    private void playTreatFeedback() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "random.orb", 0.7F, 1.4F);
+        float height = TREE_HEIGHTS[Math.max(0, Math.min(MAX_STAGE, stage))];
+        for (int i = 0; i < 10; i++) {
+            double angle = (Math.PI * 2.0D * i) / 10.0D;
+            double radius = 0.4D + height * 0.08D;
+            worldObj.spawnParticle(
+                "snowflake",
+                xCoord + 0.5D + Math.cos(angle) * radius,
+                yCoord + 0.8D + worldObj.rand.nextDouble() * Math.min(3.0D, height),
+                zCoord + 0.5D + Math.sin(angle) * radius,
+                0.0D,
+                0.03D,
+                0.0D);
+        }
+    }
+
+    /**
+     * Called when the player presses Evolve. Validates the full treat bars and required essentia, drains the matching
+     * aspects from normal warded jars once, then starts the suction animation; the tree grows when it finishes.
+     */
+    public boolean requestEvolution(EntityPlayer player) {
+        if (worldObj == null || worldObj.isRemote) {
+            return false;
+        }
+        if (stage >= MAX_STAGE) {
+            sendChat(player, "chat.thaumicyule.tree.awakened");
+            return false;
+        }
+        if (evolvingTicks > 0) {
+            sendChat(player, "chat.thaumicyule.tree.evolve.already");
+            return false;
+        }
+        if (!isTreatsComplete()) {
+            sendChat(player, "chat.thaumicyule.tree.evolve.notreats");
+            return false;
+        }
+        scanJarsNow();
+        if (!hasRequiredEssentia()) {
+            sendChat(player, "chat.thaumicyule.tree.evolve.noessence");
+            return false;
+        }
+        int[] voidCounter = new int[1];
+        List<TileJarFillable> jars = collectNormalJars(voidCounter);
+        if (!consumeRequiredEssentia(jars)) {
+            scanJarsNow();
+            sendChat(player, "chat.thaumicyule.tree.evolve.noessence");
+            return false;
+        }
+        for (int i = 0; i < treatProgress.length; i++) {
+            treatProgress[i] = 0;
+        }
+        evolvingTicks = EVOLUTION_DURATION_TICKS;
+        scanJarsNow();
+        worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "random.orb", 0.8F, 0.6F);
+        sendChat(player, "chat.thaumicyule.tree.evolve.start");
+        sync();
+        return true;
+    }
+
+    private boolean consumeRequiredEssentia(List<TileJarFillable> jars) {
+        int count = getRequiredAspectCount(stage);
+        for (int i = 0; i < count; i++) {
+            Aspect aspect = getRequiredAspect(stage, i);
+            int need = getRequiredAmount(stage, i);
+            for (TileJarFillable jar : jars) {
+                if (need <= 0) {
+                    break;
+                }
+                if (jar.aspect != aspect || jar.amount <= 0) {
+                    continue;
+                }
+                int take = Math.min(need, jar.amount);
+                if (jar.takeFromContainer(aspect, take)) {
+                    need -= take;
+                    jar.markDirty();
+                    worldObj.markBlockForUpdate(jar.xCoord, jar.yCoord, jar.zCoord);
+                }
+            }
+            if (need > 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void spawnEvolutionParticles() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        int[] voidCounter = new int[1];
+        List<TileJarFillable> jars = collectNormalJars(voidCounter);
+        double height = TREE_HEIGHTS[Math.max(0, Math.min(MAX_STAGE, stage))];
+        for (int n = 0; n < 2; n++) {
+            double sx;
+            double sy;
+            double sz;
+            if (!jars.isEmpty()) {
+                TileJarFillable jar = jars.get(worldObj.rand.nextInt(jars.size()));
+                sx = jar.xCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.55D;
+                sy = jar.yCoord + 0.7D + worldObj.rand.nextDouble() * 0.35D;
+                sz = jar.zCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.55D;
+            } else {
+                double angle = worldObj.rand.nextDouble() * Math.PI * 2.0D;
+                double radius = 2.0D + worldObj.rand.nextDouble() * 1.5D;
+                sx = xCoord + 0.5D + Math.cos(angle) * radius;
+                sy = yCoord + 0.4D + worldObj.rand.nextDouble();
+                sz = zCoord + 0.5D + Math.sin(angle) * radius;
+            }
+            double tx = xCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.3D;
+            double ty = yCoord + 1.0D + worldObj.rand.nextDouble() * Math.min(4.0D, height * 0.5D);
+            double tz = zCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.3D;
+            double dx = tx - sx;
+            double dy = ty - sy;
+            double dz = tz - sz;
+            worldObj.spawnParticle("portal", sx, sy, sz, dx * 0.045D, dy * 0.045D, dz * 0.045D);
+            if (n == 0) {
+                worldObj.spawnParticle("enchantmenttable", sx, sy, sz, dx * 0.035D, dy * 0.035D, dz * 0.035D);
+            }
+        }
+        if (worldObj.rand.nextInt(4) == 0) {
+            worldObj.spawnParticle(
+                "happyVillager",
+                xCoord + 0.5D,
+                yCoord + 1.0D + worldObj.rand.nextDouble() * height * 0.5D,
+                zCoord + 0.5D,
+                0.0D,
+                0.04D,
+                0.0D);
         }
     }
 
     private void advanceStage() {
         int oldStage = stage;
         stage = Math.min(MAX_STAGE, stage + 1);
-        fed.aspects.clear();
-        feedCooldown = Math.max(5, Config.treeFeedIntervalTicks);
+        for (int i = 0; i < treatProgress.length; i++) {
+            treatProgress[i] = 0;
+        }
+        for (int i = 0; i < availableAspects.length; i++) {
+            availableAspects[i] = 0;
+        }
+        evolvingTicks = 0;
+        scanCooldown = 0;
         if (oldStage != stage) {
             celebrateStageUp();
         }
@@ -221,8 +506,8 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "random.levelup", 1.0F, 0.8F);
         worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "fireworks.launch", 1.0F, 1.0F);
         float height = TREE_HEIGHTS[stage];
-        for (int i = 0; i < 36; i++) {
-            double angle = (Math.PI * 2.0D * i) / 36.0D;
+        for (int i = 0; i < 48; i++) {
+            double angle = (Math.PI * 2.0D * i) / 48.0D;
             double radius = 0.6D + Math.random() * Math.max(1.0D, height * 0.18D);
             double px = xCoord + 0.5D + Math.cos(angle) * radius;
             double pz = zCoord + 0.5D + Math.sin(angle) * radius;
@@ -244,68 +529,36 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         }
     }
 
-    /** Right-clicking the tree with a Frozen Star feeds one small holiday spark into the current stage. */
-    public boolean applyStarSpark() {
-        if (stage >= MAX_STAGE) {
-            return false;
-        }
-        boolean changed = false;
-        for (int i = 0; i < STAGE_ASPECTS[stage].length; i++) {
-            Aspect aspect = STAGE_ASPECTS[stage][i];
-            int missing = STAGE_AMOUNTS[stage][i] - fed.getAmount(aspect);
-            if (missing > 0) {
-                fed.add(aspect, Math.min(2, missing));
-                changed = true;
-            }
-        }
-        if (!changed) {
-            return false;
-        }
-        if (worldObj != null && !worldObj.isRemote) {
-            worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "random.orb", 0.8F, 1.5F);
-            float height = TREE_HEIGHTS[stage];
-            for (int i = 0; i < 18; i++) {
-                double angle = (Math.PI * 2.0D * i) / 18.0D;
-                double radius = 0.4D + height * 0.12D;
-                worldObj.spawnParticle(
-                    "happyVillager",
-                    xCoord + 0.5D + Math.cos(angle) * radius,
-                    yCoord + 1.0D + Math.random() * height * 0.6D,
-                    zCoord + 0.5D + Math.sin(angle) * radius,
-                    0.0D,
-                    0.04D,
-                    0.0D);
-            }
-        }
-        if (isStageComplete()) {
-            advanceStage();
-        } else {
-            sync();
-        }
-        return true;
-    }
-
-    /** Admin command helper: jump to a stage and refresh visuals and essentia state. */
+    /** Admin command helper: jump to a stage and refresh visuals and progression state. */
     public void setStageForCommand(int newStage) {
         stage = Math.max(0, Math.min(MAX_STAGE, newStage));
-        fed.aspects.clear();
-        feedCooldown = Math.max(5, Config.treeFeedIntervalTicks);
+        for (int i = 0; i < treatProgress.length; i++) {
+            treatProgress[i] = 0;
+        }
+        for (int i = 0; i < availableAspects.length; i++) {
+            availableAspects[i] = 0;
+        }
+        evolvingTicks = 0;
+        scanCooldown = 0;
         sync();
     }
 
-    /** Admin command helper: complete the current stage's essentia requirements. */
+    /** Admin command helper: complete the current stage immediately (treats and evolution) for testing. */
     public void completeCurrentStageForCommand() {
         if (stage >= MAX_STAGE) {
             return;
         }
-        for (int i = 0; i < STAGE_ASPECTS[stage].length; i++) {
-            Aspect aspect = STAGE_ASPECTS[stage][i];
-            int missing = STAGE_AMOUNTS[stage][i] - fed.getAmount(aspect);
-            if (missing > 0) {
-                fed.add(aspect, missing);
-            }
+        for (YuleTreatType type : YuleTreatType.values()) {
+            treatProgress[type.ordinal()] = getTreatRequirement(type);
         }
+        evolvingTicks = 0;
         advanceStage();
+    }
+
+    private void sendChat(EntityPlayer player, String key, Object... args) {
+        if (player != null) {
+            player.addChatMessage(new ChatComponentTranslation(key, args));
+        }
     }
 
     @Override
@@ -423,27 +676,36 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         stage = Math.max(0, Math.min(MAX_STAGE, tag.getInteger("Stage")));
-        fed.aspects.clear();
-        if (tag.hasKey("Fed")) {
-            fed.readFromNBT(tag, "Fed");
+        for (int i = 0; i < treatProgress.length; i++) {
+            int stored = tag.getInteger("Treat" + i);
+            treatProgress[i] = stage >= MAX_STAGE ? 0 : Math.max(0, Math.min(stored, getTreatRequirement(i)));
         }
         jarsFound = tag.getInteger("Jars");
         voidJarsFound = tag.getInteger("VoidJars");
-
+        for (int i = 0; i < availableAspects.length; i++) {
+            availableAspects[i] = Math.max(0, tag.getInteger("Avail" + i));
+        }
+        evolvingTicks = Math.max(0, Math.min(EVOLUTION_DURATION_TICKS, tag.getInteger("EvolvingTicks")));
         for (int i = 0; i < ornaments.length; i++) {
             String key = "Ornament" + i;
             ornaments[i] = tag.hasKey(key) ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag(key)) : null;
         }
-        feedCooldown = 0;
+        scanCooldown = 0;
     }
 
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("Stage", stage);
-        fed.writeToNBT(tag, "Fed");
+        for (int i = 0; i < treatProgress.length; i++) {
+            tag.setInteger("Treat" + i, treatProgress[i]);
+        }
         tag.setInteger("Jars", jarsFound);
         tag.setInteger("VoidJars", voidJarsFound);
+        for (int i = 0; i < availableAspects.length; i++) {
+            tag.setInteger("Avail" + i, availableAspects[i]);
+        }
+        tag.setInteger("EvolvingTicks", evolvingTicks);
         for (int i = 0; i < ornaments.length; i++) {
             if (ornaments[i] != null) {
                 NBTTagCompound itemTag = new NBTTagCompound();

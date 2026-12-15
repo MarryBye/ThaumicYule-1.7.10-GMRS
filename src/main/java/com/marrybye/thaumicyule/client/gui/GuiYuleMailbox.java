@@ -56,7 +56,7 @@ public class GuiYuleMailbox extends GuiYuleBase {
         }
 
         drawLeftColumn(mailbox);
-        drawDecorationColumn(mailbox);
+        drawDecorationColumn(mailbox, mouseX, mouseY);
     }
 
     private void drawLeftColumn(TileEntityYuleMailbox mailbox) {
@@ -105,13 +105,16 @@ public class GuiYuleMailbox extends GuiYuleBase {
             COLOR_MUTED);
     }
 
-    private void drawDecorationColumn(TileEntityYuleMailbox mailbox) {
+    private void drawDecorationColumn(TileEntityYuleMailbox mailbox, int mouseX, int mouseY) {
         int x = guiLeft + 136;
         int width = 152;
         int level = mailbox.getFestivalLevel();
         YuleMailboxRarity current = YuleMailboxRarity.fromFestivalLevel(level);
 
-        drawSectionHeader(tr("gui.thaumicyule.mailbox.festival"), x, guiTop + 35, width);
+        drawSectionHeader(tr("gui.thaumicyule.mailbox.festival"), x, guiTop + 35, width - 14);
+        java.util.List<String> helpLines = new java.util.ArrayList<String>();
+        addTooltipWrapped(helpLines, tr("gui.thaumicyule.mailbox.rollhint"));
+        addHelpIcon(mouseX, mouseY, 136 + width - 11, 33, helpLines);
         String levelShort = trf("gui.thaumicyule.mailbox.level", level);
         fontRendererObj
             .drawString(levelShort, x + width - fontRendererObj.getStringWidth(levelShort), guiTop + 35, COLOR_MUTED);
@@ -158,7 +161,6 @@ public class GuiYuleMailbox extends GuiYuleBase {
             String need = i == 0 ? "" : String.valueOf(thresholds[i]);
             fontRendererObj.drawString(need, x + width - fontRendererObj.getStringWidth(need), rowY + 1, rowColor);
         }
-        drawWrapped(tr("gui.thaumicyule.mailbox.rollhint"), x, guiTop + 158, width, COLOR_MUTED);
     }
 
     @Override

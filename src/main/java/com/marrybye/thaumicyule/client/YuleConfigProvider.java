@@ -121,7 +121,7 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.treeGiftIntervalTicks.tooltip",
             () -> Config.treeGiftIntervalTicks,
             value -> Config.treeGiftIntervalTicks = value,
-            1200,
+            3600,
             40,
             7200,
             20);
@@ -131,7 +131,7 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.treeGiftIntervalPerLevel.tooltip",
             () -> Config.treeGiftIntervalPerLevel,
             value -> Config.treeGiftIntervalPerLevel = value,
-            110,
+            180,
             0,
             600,
             10);

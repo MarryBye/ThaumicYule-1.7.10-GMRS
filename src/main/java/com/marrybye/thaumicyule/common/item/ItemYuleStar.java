@@ -12,7 +12,7 @@ import com.marrybye.thaumicyule.ThaumicYule;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
 
-/** Frozen Star, the holiday currency and crafting catalyst. Tinted icy blue at runtime. */
+/** Frozen Star, the holiday currency, almanac key and crafting catalyst. Tinted icy blue at runtime. */
 public class ItemYuleStar extends Item {
 
     public ItemYuleStar() {

@@ -58,7 +58,7 @@ public class GuiYuleTable extends GuiYuleBase {
         }
 
         drawDishList(table);
-        drawInfoColumn(table);
+        drawInfoColumn(table, mouseX, mouseY);
     }
 
     private void drawDishList(TileEntityYuleTable table) {
@@ -89,19 +89,22 @@ public class GuiYuleTable extends GuiYuleBase {
         }
     }
 
-    private void drawInfoColumn(TileEntityYuleTable table) {
+    private void drawInfoColumn(TileEntityYuleTable table, int mouseX, int mouseY) {
         int x = guiLeft + 172;
         int width = 114;
-        drawSectionHeader(tr("gui.thaumicyule.table.feast"), x, guiTop + 35, width);
-        drawWrapped(tr("gui.thaumicyule.table.feast.desc"), x, guiTop + 48, width, COLOR_TEXT);
-
-        int effectY = guiTop + 96;
-        drawEffectLine(x, effectY, "potion.regeneration");
-        drawEffectLine(x, effectY + 11, "potion.resistance");
-        drawEffectLine(x, effectY + 22, "potion.saturation");
+        drawSectionHeader(tr("gui.thaumicyule.table.feast"), x, guiTop + 35, width - 14);
         int duration = Math.max(10, Config.tableBuffDurationSeconds);
         String durationText = duration >= 60 ? trf("gui.thaumicyule.table.duration.min", duration / 60, duration % 60)
             : trf("gui.thaumicyule.table.duration.sec", duration);
+        java.util.List<String> helpLines = new java.util.ArrayList<String>();
+        addTooltipWrapped(helpLines, tr("gui.thaumicyule.table.feast.desc"));
+        helpLines.add("\u00A77" + trf("gui.thaumicyule.table.duration", durationText));
+        addHelpIcon(mouseX, mouseY, 172 + width - 11, 33, helpLines);
+
+        int effectY = guiTop + 52;
+        drawEffectLine(x, effectY, "potion.regeneration");
+        drawEffectLine(x, effectY + 11, "potion.resistance");
+        drawEffectLine(x, effectY + 22, "potion.saturation");
         fontRendererObj.drawString(trf("gui.thaumicyule.table.duration", durationText), x, effectY + 36, COLOR_MUTED);
         if (table.getServings() > 0) {
             fontRendererObj.drawString(

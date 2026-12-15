@@ -42,9 +42,9 @@ public final class Config {
     /** Extra gift capacity per holiday mood level. */
     public static int treeGiftsPerLevel = 2;
     /** Ticks between attempts to place one more random surface gift at mood level 1. */
-    public static int treeGiftIntervalTicks = 1200;
+    public static int treeGiftIntervalTicks = 3600;
     /** Ticks removed from the gift interval per holiday mood level (faster spawns at high levels). */
-    public static int treeGiftIntervalPerLevel = 110;
+    public static int treeGiftIntervalPerLevel = 180;
 
     // Mailbox
     /** Real-time interval between gifts, in minutes. */
@@ -117,14 +117,14 @@ public final class Config {
         treeGiftsPerLevel = configuration
             .getInt("giftsPerLevel", FESTIVAL, treeGiftsPerLevel, 0, 5, "Extra gift capacity per holiday mood level.");
         treeGiftIntervalTicks = configuration.getInt(
-            "giftBaseIntervalTicks",
+            "giftSpawnIntervalTicks",
             FESTIVAL,
             treeGiftIntervalTicks,
             40,
             7200,
             "Ticks between attempts to place a random surface gift at mood level 1.");
         treeGiftIntervalPerLevel = configuration.getInt(
-            "giftIntervalPerLevel",
+            "giftSpawnReductionPerLevel",
             FESTIVAL,
             treeGiftIntervalPerLevel,
             0,

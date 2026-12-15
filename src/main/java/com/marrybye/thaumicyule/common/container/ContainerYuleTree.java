@@ -13,12 +13,12 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 /** Container for the Thaum-Yolka screen: three hanging slots plus the player inventory. */
 public class ContainerYuleTree extends Container {
 
-    public static final int GUI_WIDTH = 360;
-    public static final int GUI_HEIGHT = 340;
+    public static final int GUI_WIDTH = 320;
+    public static final int GUI_HEIGHT = 280;
     public static final int ORNAMENT_SLOT_Y = 140;
-    public static final int[] ORNAMENT_SLOT_X = { 167, 235, 303 };
-    public static final int INV_X = 99;
-    public static final int INV_Y = 254;
+    public static final int[] ORNAMENT_SLOT_X = { 179, 229, 279 };
+    public static final int INV_X = 79;
+    public static final int INV_Y = 195;
 
     private final TileEntityYuleTree tree;
     private final EntityPlayer player;
@@ -45,6 +45,17 @@ public class ContainerYuleTree extends Container {
 
     public EntityPlayer getPlayer() {
         return player;
+    }
+
+    /** True when the tree level is too low for the first ornament tier of this category's slot. */
+    public boolean isOrnamentSlotLocked(int slotIndex) {
+        YuleHangingCategory[] categories = YuleHangingCategory.values();
+        if (tree == null || slotIndex < 0 || slotIndex >= categories.length) {
+            return true;
+        }
+        YuleHangingVariant first = YuleHangingRegistry.getVariants(categories[slotIndex])
+            .get(0);
+        return tree.getStage() < first.getTier();
     }
 
     @Override

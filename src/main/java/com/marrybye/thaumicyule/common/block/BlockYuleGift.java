@@ -1,5 +1,7 @@
 package com.marrybye.thaumicyule.common.block;
 
+import java.util.List;
+
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -11,10 +13,14 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
+import com.marrybye.thaumicyule.common.game.YulePassive;
+import com.marrybye.thaumicyule.common.game.YuleTreats;
 import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
+import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 
 /** A wrapped gift placed around a fully awakened tree. Right-click opens it once. */
 public class BlockYuleGift extends BlockContainer {
@@ -81,17 +87,23 @@ public class BlockYuleGift extends BlockContainer {
             }
             ItemStack reward = YuleLoot.roll(world.rand, rarity);
             ItemStack stars = new ItemStack(ModItems.frozenStar, 1 + world.rand.nextInt(2));
-            if (!player.inventory.addItemStackToInventory(reward)) {
-                player.entityDropItem(reward, 0.5F);
-            }
-            if (!player.inventory.addItemStackToInventory(stars)) {
-                player.entityDropItem(stars, 0.5F);
+            give(player, reward);
+            give(player, stars);
+            TileEntityYulePlanner planner = YuleFestival.findPlannerAt(world, x + 0.5D, y + 0.5D, z + 0.5D);
+            boolean extraTreat = planner != null && planner.isPassiveEnabled(YulePassive.TREAT_BASKET);
+            boolean starLuck = planner != null && planner.isPassiveEnabled(YulePassive.STAR_LUCK);
+            List<ItemStack> treats = YuleTreats.rollGiftTreats(world.rand, rarity, extraTreat, starLuck);
+            for (ItemStack treat : treats) {
+                give(player, treat.copy());
             }
             player.addChatMessage(
                 new ChatComponentTranslation(
                     "chat.thaumicyule.gift.opened",
                     new ChatComponentTranslation(rarity.getNameKey()),
                     reward.getDisplayName()));
+            if (!treats.isEmpty()) {
+                player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.gift.treats", treats.size()));
+            }
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.chestopen", 0.9F, 1.25F);
             for (int i = 0; i < 14; i++) {
                 world.spawnParticle(
@@ -106,5 +118,14 @@ public class BlockYuleGift extends BlockContainer {
             world.setBlockToAir(x, y, z);
         }
         return true;
+    }
+
+    private static void give(EntityPlayer player, ItemStack stack) {
+        if (stack == null || stack.stackSize <= 0) {
+            return;
+        }
+        if (!player.inventory.addItemStackToInventory(stack)) {
+            player.entityDropItem(stack, 0.5F);
+        }
     }
 }
