@@ -82,18 +82,18 @@ public class GuiYuleAlmanac extends GuiYuleBase {
         int x = guiLeft + 14;
         int width = 272;
         for (int stage = 0; stage <= TileEntityYuleTree.MAX_STAGE; stage++) {
-            int rowY = guiTop + 60 + stage * 24;
-            YuleUiPanel.drawRow(x, rowY, width, 22, false, false);
-            fontRendererObj.drawString(tr("gui.thaumicyule.tree.stage." + stage), x + 6, rowY + 2, YuleUiTheme.TEXT);
+            int rowY = guiTop + 52 + stage * 18;
+            YuleUiPanel.drawRow(x, rowY, width, 17, false, false);
+            fontRendererObj.drawString(tr("gui.thaumicyule.tree.stage." + stage), x + 6, rowY + 1, YuleUiTheme.TEXT);
             fontRendererObj.drawString(
                 trf("gui.thaumicyule.tree.height", (int) Math.ceil(TileEntityYuleTree.TREE_HEIGHTS[stage])),
                 x + 6,
-                rowY + 12,
+                rowY + 9,
                 YuleUiTheme.MUTED);
             if (stage >= TileEntityYuleTree.MAX_STAGE) {
                 String done = tr("gui.thaumicyule.almanac.tree.done");
                 fontRendererObj
-                    .drawString(done, x + width - 6 - fontRendererObj.getStringWidth(done), rowY + 7, YuleUiTheme.WARM);
+                    .drawString(done, x + width - 6 - fontRendererObj.getStringWidth(done), rowY + 4, YuleUiTheme.WARM);
                 continue;
             }
             int count = TileEntityYuleTree.getRequiredAspectCount(stage);
@@ -104,8 +104,8 @@ public class GuiYuleAlmanac extends GuiYuleBase {
                 Aspect aspect = TileEntityYuleTree.getRequiredAspect(stage, i);
                 int need = TileEntityYuleTree.getRequiredAmount(stage, i);
                 int ax = aspectX + i * slotWidth;
-                YuleUiItem.drawAspect(mc, aspect, ax, rowY + 3);
-                fontRendererObj.drawString(String.valueOf(need), ax + 19, rowY + 7, YuleUiTheme.GOLD_LIGHT);
+                YuleUiItem.drawAspect(mc, aspect, ax, rowY);
+                fontRendererObj.drawString(String.valueOf(need), ax + 19, rowY + 4, YuleUiTheme.GOLD_LIGHT);
             }
         }
     }
@@ -177,24 +177,41 @@ public class GuiYuleAlmanac extends GuiYuleBase {
     private void drawTableTab() {
         int x = guiLeft + 14;
         int width = 272;
+        int colWidth = 134;
+        int rowHeight = 23;
         for (int i = 0; i < YuleDishes.COUNT; i++) {
-            int rowY = guiTop + 60 + i * 24;
-            YuleUiPanel.drawRow(x, rowY, width, 22, false, false);
+            int col = i / 4;
+            int row = i % 4;
+            int rowX = x + col * (colWidth + 4);
+            int rowY = guiTop + 48 + row * (rowHeight + 1);
+            YuleUiPanel.drawRow(rowX, rowY, colWidth, rowHeight, false, false);
             ItemStack stack = YuleDishes.getDishStack(i);
-            drawItem(stack, x + 3, rowY + 3);
-            fontRendererObj.drawString(tr(YuleDishes.getNameKey(i)), x + 24, rowY + 2, YuleUiTheme.TEXT);
-            fontRendererObj.drawString(tr(YuleDishes.getEffectKey(i)), x + 24, rowY + 12, YuleUiTheme.MUTED);
+            drawItem(stack, rowX + 3, rowY + 3);
+            String count = "x" + YuleDishes.getRequirement(i);
+            int countWidth = fontRendererObj.getStringWidth(count);
+            String name = fontRendererObj
+                .trimStringToWidth(tr(YuleDishes.getNameKey(i)), colWidth - 25 - countWidth - 4);
+            fontRendererObj.drawString(name, rowX + 21, rowY + 2, YuleUiTheme.TEXT);
+            fontRendererObj.drawString(count, rowX + colWidth - 3 - countWidth, rowY + 2, YuleUiTheme.GOLD_LIGHT);
+            fontRendererObj.drawString(
+                fontRendererObj.trimStringToWidth(tr(YuleDishes.getEffectKey(i)), colWidth - 26),
+                rowX + 21,
+                rowY + 11,
+                YuleUiTheme.MUTED);
         }
-        int feastY = guiTop + 162;
+        int feastY = guiTop + 148;
         YuleUiDraw.sectionHeader(fontRendererObj, tr("gui.thaumicyule.table.feast"), x, feastY, width);
         drawWrapped(tr("gui.thaumicyule.table.feast.desc"), x, feastY + 12, width, YuleUiTheme.TEXT);
         int duration = Math.max(10, Config.tableBuffDurationSeconds);
         String durationText = duration >= 60 ? trf("gui.thaumicyule.table.duration.min", duration / 60, duration % 60)
             : trf("gui.thaumicyule.table.duration.sec", duration);
+        int cooldown = Math.max(1, Config.tableEatCooldownSeconds);
+        String cooldownText = cooldown >= 60 ? trf("gui.thaumicyule.table.duration.min", cooldown / 60, cooldown % 60)
+            : trf("gui.thaumicyule.table.duration.sec", cooldown);
         fontRendererObj.drawString(
-            trf("gui.thaumicyule.almanac.table.summary", Config.tableServings, durationText),
+            trf("gui.thaumicyule.almanac.table.summary", cooldownText, durationText),
             x,
-            feastY + 34,
+            feastY + 46,
             YuleUiTheme.MUTED);
     }
 }

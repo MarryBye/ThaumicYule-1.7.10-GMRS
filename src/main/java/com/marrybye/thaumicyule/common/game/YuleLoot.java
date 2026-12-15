@@ -25,7 +25,12 @@ public final class YuleLoot {
                     new ItemStack(Items.experience_bottle, 5 + rand.nextInt(4)),
                     new ItemStack(ModItems.magicMandarin, 3 + rand.nextInt(3)),
                     new ItemStack(ModItems.yuleBauble, 1, 0),
-                    new ItemStack(ModItems.yuleTinsel, 1, 0));
+                    new ItemStack(ModItems.yuleTinsel, 1, 0),
+                    new ItemStack(ModItems.yulePaint, 1, 2),
+                    new ItemStack(ModItems.yulePaint, 1, 3),
+                    new ItemStack(ModItems.yulePaint, 1, 5),
+                    new ItemStack(ModItems.yulePaint, 1, 6),
+                    new ItemStack(ModItems.yulePaint, 1, 7));
             case EPIC:
                 return pick(
                     rand,
@@ -37,7 +42,10 @@ public final class YuleLoot {
                     new ItemStack(Items.experience_bottle, 10 + rand.nextInt(7)),
                     new ItemStack(ModItems.yuleBauble, 1, 1 + rand.nextInt(2)),
                     new ItemStack(ModItems.yuleGarland, 1, rand.nextInt(2)),
-                    new ItemStack(ModItems.yuleTinsel, 1, 1 + rand.nextInt(2)));
+                    new ItemStack(ModItems.yuleTinsel, 1, 1 + rand.nextInt(2)),
+                    new ItemStack(ModItems.yulePaint, 1, 8),
+                    new ItemStack(ModItems.yulePaint, 1, 10),
+                    new ItemStack(ModItems.yulePaint, 1, 11));
             case LEGENDARY:
                 return pick(
                     rand,
@@ -50,6 +58,10 @@ public final class YuleLoot {
                     new ItemStack(ModItems.yuleBauble, 1, 3 + rand.nextInt(3)),
                     new ItemStack(ModItems.yuleGarland, 1, 2 + rand.nextInt(3)),
                     new ItemStack(ModItems.yuleTinsel, 1, 2 + rand.nextInt(3)),
+                    new ItemStack(ModItems.yulePaint, 1, 9),
+                    new ItemStack(ModItems.yulePaint, 1, 12),
+                    new ItemStack(ModItems.yulePaint, 1, 13),
+                    new ItemStack(ModItems.yulePaint, 1, 14),
                     new ItemStack(ModBlocks.yulePlanner, 1));
             case COMMON:
             default:
@@ -60,7 +72,10 @@ public final class YuleLoot {
                     new ItemStack(ModItems.naughtyCoal, 1 + rand.nextInt(2)),
                     new ItemStack(ModItems.magicMandarin, 1 + rand.nextInt(2)),
                     new ItemStack(ModItems.frozenStar, 1),
-                    new ItemStack(Items.apple, 2 + rand.nextInt(3)));
+                    new ItemStack(Items.apple, 2 + rand.nextInt(3)),
+                    new ItemStack(ModItems.yulePaint, 1, 0),
+                    new ItemStack(ModItems.yulePaint, 1, 1),
+                    new ItemStack(ModItems.yulePaint, 1, 4));
         }
     }
 

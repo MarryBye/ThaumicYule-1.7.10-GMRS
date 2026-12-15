@@ -6,6 +6,7 @@ import com.marrybye.thaumicyule.common.ModRecipes;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.command.CommandYule;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
+import com.marrybye.thaumicyule.common.handler.YuleProtectionHandler;
 import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
 
@@ -26,12 +27,24 @@ public class CommonProxy {
 
     public void init(FMLInitializationEvent event) {
         NetworkRegistry.INSTANCE.registerGuiHandler(ThaumicYule.instance, new YuleGuiHandler());
+        cpw.mods.fml.common.registry.EntityRegistry.registerModEntity(
+            com.marrybye.thaumicyule.common.entity.EntityYuleSeat.class,
+            "yule_seat",
+            0,
+            ThaumicYule.instance,
+            64,
+            1,
+            false);
         ModRecipes.init();
-        // Event bus hook kept for future gameplay handlers that are not tile-entity driven.
+        // Event bus hooks for handlers that are not tile-entity driven.
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(new YuleProtectionHandler());
     }
 
     public void postInit(FMLPostInitializationEvent event) {}
+
+    /** Client-only hook for block-event visuals and music-box playback. */
+    public void onYuleBlockEvent(net.minecraft.world.World world, int x, int y, int z, int eventId, int eventParam) {}
 
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandYule());

@@ -16,10 +16,15 @@ public final class ModItems {
     public static Item mageOlivier;
     public static Item iceGingerbread;
     public static Item yuleCake;
+    public static Item yuleGoose;
+    public static Item glazedHam;
+    public static Item starCookies;
+    public static Item snowberryPunch;
     public static Item yuleBauble;
     public static Item yuleGarland;
     public static Item yuleTinsel;
     public static Item yuleTopper;
+    public static Item yulePaint;
     public static Item yuleTreat;
     public static Item yuleStarTreat;
     public static Item giftFinder;
@@ -83,6 +88,46 @@ public final class ModItems {
             0);
         GameRegistry.registerItem(yuleCake, "yule_cake");
 
+        yuleGoose = new ItemYuleFood(
+            "yule_goose",
+            10,
+            1.2F,
+            "tooltip.thaumicyule.yule_goose",
+            Potion.resistance.id,
+            25,
+            0);
+        GameRegistry.registerItem(yuleGoose, "yule_goose");
+
+        glazedHam = new ItemYuleFood(
+            "glazed_ham",
+            9,
+            1.0F,
+            "tooltip.thaumicyule.glazed_ham",
+            Potion.damageBoost.id,
+            25,
+            0);
+        GameRegistry.registerItem(glazedHam, "glazed_ham");
+
+        starCookies = new ItemYuleFood(
+            "star_cookies",
+            5,
+            0.6F,
+            "tooltip.thaumicyule.star_cookies",
+            Potion.digSpeed.id,
+            20,
+            0);
+        GameRegistry.registerItem(starCookies, "star_cookies");
+
+        snowberryPunch = new ItemYuleFood(
+            "snowberry_punch",
+            4,
+            0.5F,
+            "tooltip.thaumicyule.snowberry_punch",
+            Potion.moveSpeed.id,
+            20,
+            0);
+        GameRegistry.registerItem(snowberryPunch, "snowberry_punch");
+
         yuleBauble = new ItemYuleHanging(YuleHangingCategory.BAUBLE);
         GameRegistry.registerItem(yuleBauble, "yule_bauble");
 
@@ -94,6 +139,9 @@ public final class ModItems {
 
         yuleTopper = new ItemYuleHanging(YuleHangingCategory.TOPPER);
         GameRegistry.registerItem(yuleTopper, "yule_topper");
+
+        yulePaint = new ItemYulePaint();
+        GameRegistry.registerItem(yulePaint, "yule_paint");
 
         yuleTreat = new ItemYuleTreat();
         GameRegistry.registerItem(yuleTreat, "yule_treat");

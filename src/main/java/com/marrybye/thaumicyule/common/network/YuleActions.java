@@ -11,6 +11,8 @@ public final class YuleActions {
     public static final int CLAIM_MAILBOX = 5;
     public static final int TABLE_EAT = 6;
     public static final int TABLE_CLEAR = 7;
+    public static final int TOGGLE_PRIVATE = 8;
+    public static final int TOGGLE_ACCESS = 9;
 
     private YuleActions() {}
 }

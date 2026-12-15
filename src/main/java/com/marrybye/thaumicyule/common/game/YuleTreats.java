@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
 import com.marrybye.thaumicyule.common.item.ModItems;
@@ -19,9 +20,9 @@ public final class YuleTreats {
     public static final int STAR_VALUE = 2;
     private static final int[] TIER_VALUES = { 1, 2, 4 };
 
-    /** Per tree stage 0..4, for each treat type in {@link YuleTreatType} order. */
+    /** Per tree stage 0..7, for each treat type in {@link YuleTreatType} order. */
     private static final int[][] TREE_REQUIREMENTS = { { 6, 4, 4 }, { 10, 8, 6 }, { 16, 12, 10 }, { 24, 18, 14 },
-        { 32, 24, 20 } };
+        { 32, 24, 20 }, { 40, 30, 26 }, { 50, 38, 32 }, { 64, 48, 40 } };
 
     private YuleTreats() {}
 
@@ -76,6 +77,16 @@ public final class YuleTreats {
             drops.add(new ItemStack(ModItems.yuleStarTreat, 1));
         }
         return drops;
+    }
+
+    /** Gives one item stack to the player, dropping it at their feet when the inventory is full. */
+    public static void giveToPlayer(EntityPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.stackSize <= 0) {
+            return;
+        }
+        if (!player.inventory.addItemStackToInventory(stack)) {
+            player.entityDropItem(stack, 0.5F);
+        }
     }
 
     private static int pickTier(Random rand, YuleMailboxRarity rarity) {

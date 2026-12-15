@@ -7,6 +7,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.configui.api.ConfigUiRegistry;
 import com.marrybye.thaumicyule.client.YuleConfigProvider;
+import com.marrybye.thaumicyule.client.render.RenderYuleCrate;
 import com.marrybye.thaumicyule.client.render.RenderYuleDecor;
 import com.marrybye.thaumicyule.client.render.RenderYuleMailbox;
 import com.marrybye.thaumicyule.client.render.RenderYulePlanner;
@@ -15,6 +16,7 @@ import com.marrybye.thaumicyule.client.render.RenderYuleTree;
 import com.marrybye.thaumicyule.client.render.YuleBlockItemRenderer;
 import com.marrybye.thaumicyule.client.render.YuleRegionRenderer;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
+import com.marrybye.thaumicyule.common.tile.TileEntityYuleCrate;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
@@ -34,6 +36,13 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void onYuleBlockEvent(net.minecraft.world.World world, int x, int y, int z, int eventId, int eventParam) {
+        if (eventId == com.marrybye.thaumicyule.common.game.YuleAnim.MUSIC_BOX) {
+            com.marrybye.thaumicyule.client.audio.YuleSoundClient.playMusicBox(x, y, z, eventParam);
+        }
+    }
+
+    @Override
     public void init(FMLInitializationEvent event) {
         super.init(event);
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleTree.class, new RenderYuleTree());
@@ -41,11 +50,19 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYulePlanner.class, new RenderYulePlanner());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleTable.class, new RenderYuleTable());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleDecor.class, new RenderYuleDecor());
+        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleCrate.class, new RenderYuleCrate());
+        cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+            com.marrybye.thaumicyule.common.entity.EntityYuleSeat.class,
+            new com.marrybye.thaumicyule.client.render.RenderYuleSeat());
         MinecraftForge.EVENT_BUS.register(new YuleRegionRenderer());
+        cpw.mods.fml.common.FMLCommonHandler.instance()
+            .bus()
+            .register(new com.marrybye.thaumicyule.client.audio.YuleClientSoundTicker());
 
         YuleBlockItemRenderer blockRenderer = new YuleBlockItemRenderer();
         Block[] blockItems = { ModBlocks.yuleTree, ModBlocks.yuleMailbox, ModBlocks.yulePlanner, ModBlocks.yuleTable,
-            ModBlocks.yuleGift, ModBlocks.yuleDecor, ModBlocks.yuleDecorFestive };
+            ModBlocks.yuleGift, ModBlocks.yuleDecor, ModBlocks.yuleDecorFestive, ModBlocks.yuleDecorCozy,
+            ModBlocks.yuleDecorExtra, ModBlocks.yuleFurniture, ModBlocks.yuleCrate };
         for (Block block : blockItems) {
             MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(block), blockRenderer);
         }

@@ -3,6 +3,7 @@ package com.marrybye.thaumicyule.client.gui;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 
 import com.marrybye.thaumicyule.client.render.YuleRegionRenderer;
@@ -43,8 +44,15 @@ public class GuiYulePlanner extends GuiYuleBase {
     private static final int PASSIVE_ROW_STEP = 20;
     private static final int PASSIVE_ROW_H = 17;
 
+    private static final int ACCESS_MODE_Y = 55;
+    private static final int ACCESS_ROW_Y = 104;
+    private static final int ACCESS_ROW_H = 17;
+    private static final int ACCESS_ROWS = 8;
+    private static final int ACCESS_PAGE_Y = 243;
+
     private YuleUiTabs tabs;
     private int tabIndex;
+    private int accessPage;
 
     public GuiYulePlanner(int x, int y, int z) {
         super(x, y, z);
@@ -61,12 +69,13 @@ public class GuiYulePlanner extends GuiYuleBase {
     public void initGui() {
         super.initGui();
         tabs = new YuleUiTabs(
-            new String[] { "gui.thaumicyule.planner.tab.effects", "gui.thaumicyule.planner.tab.passives" },
+            new String[] { "gui.thaumicyule.planner.tab.effects", "gui.thaumicyule.planner.tab.passives",
+                "gui.thaumicyule.planner.tab.access" },
             guiLeft + RIGHT_X,
             guiTop + 34,
             RIGHT_W,
             16,
-            4);
+            3);
         tabs.setSelected(tabIndex);
     }
 
@@ -187,7 +196,7 @@ public class GuiYulePlanner extends GuiYuleBase {
             x,
             rowY,
             LEFT_W,
-            tr("gui.thaumicyule.planner.row.tree"),
+            trf("gui.thaumicyule.planner.row.tree", planner.getTreeStage(), TileEntityYuleTree.MAX_STAGE),
             planner.getTreePoints(),
             mouseX,
             mouseY,
@@ -197,7 +206,10 @@ public class GuiYulePlanner extends GuiYuleBase {
             x,
             rowY + 15,
             LEFT_W,
-            tr("gui.thaumicyule.planner.row.ornaments"),
+            trf(
+                "gui.thaumicyule.planner.row.ornaments",
+                planner.getOrnamentCount(),
+                com.marrybye.thaumicyule.common.game.YuleTreeSlots.TOPPER_SLOT + 1),
             planner.getOrnamentPoints(),
             mouseX,
             mouseY,
@@ -207,11 +219,7 @@ public class GuiYulePlanner extends GuiYuleBase {
             x,
             rowY + 30,
             LEFT_W,
-            trf(
-                "gui.thaumicyule.planner.row.tables",
-                planner.getTableCount(),
-                YuleFestival.TABLE_CAP,
-                planner.getSetTableCount()),
+            trf("gui.thaumicyule.planner.row.tables", planner.getTableCount(), planner.getTableCap()),
             planner.getTablePoints(),
             mouseX,
             mouseY,
@@ -271,8 +279,10 @@ public class GuiYulePlanner extends GuiYuleBase {
         }
         if (tabs == null || tabs.getSelected() == 0) {
             drawEffectsTab(planner, mouseX, mouseY);
-        } else {
+        } else if (tabs.getSelected() == 1) {
             drawPassivesTab(planner, mouseX, mouseY);
+        } else {
+            drawAccessTab(planner, mouseX, mouseY);
         }
     }
 
@@ -421,6 +431,181 @@ public class GuiYulePlanner extends GuiYuleBase {
         }
     }
 
+    private void drawAccessTab(TileEntityYulePlanner planner, int mouseX, int mouseY) {
+        int x = guiLeft + RIGHT_X;
+        int y = guiTop;
+        int relMouseX = mouseX - guiLeft;
+        int relMouseY = mouseY - guiTop;
+        EntityPlayer player = mc != null ? mc.thePlayer : null;
+        boolean canManage = planner.canManageAccess(player);
+        boolean privateMode = planner.isPrivateAccess();
+
+        boolean modeHovered = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, ACCESS_MODE_Y, RIGHT_W, 16);
+        int modeY = y + ACCESS_MODE_Y;
+        YuleUiPanel.drawRow(x, modeY, RIGHT_W, 16, privateMode, modeHovered && canManage);
+        int boxX = x + 5;
+        int boxY = modeY + 4;
+        YuleUiDraw.rect(boxX, boxY, boxX + 8, boxY + 8, canManage ? YuleUiTheme.GOLD : YuleUiTheme.BORDER);
+        YuleUiDraw.rect(boxX + 1, boxY + 1, boxX + 7, boxY + 7, YuleUiTheme.BAR_BG);
+        if (privateMode) {
+            YuleUiDraw.rect(boxX + 2, boxY + 2, boxX + 6, boxY + 6, YuleUiTheme.SUCCESS);
+        }
+        String modeText = trf(
+            "gui.thaumicyule.planner.access.mode",
+            tr(privateMode ? "gui.thaumicyule.planner.access.private" : "gui.thaumicyule.planner.access.public"));
+        fontRendererObj.drawString(
+            fontRendererObj.trimStringToWidth(modeText, RIGHT_W - 21),
+            x + 17,
+            modeY + 4,
+            privateMode ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.TEXT);
+
+        String owner = planner.getOwner();
+        fontRendererObj.drawString(
+            trf("gui.thaumicyule.planner.access.owner", owner.isEmpty() ? "-" : owner),
+            x,
+            y + 75,
+            YuleUiTheme.MUTED);
+
+        YuleUiDraw
+            .sectionHeader(fontRendererObj, tr("gui.thaumicyule.planner.access.players"), x, y + 89, RIGHT_W - 14);
+        addHelpIcon(mouseX, mouseY, RIGHT_X + RIGHT_W - 11, 88, buildAccessHelpTooltip());
+
+        List<String> candidates = planner.getCandidatePlayers();
+        int pageCount = Math.max(1, (candidates.size() + ACCESS_ROWS - 1) / ACCESS_ROWS);
+        if (accessPage >= pageCount) {
+            accessPage = pageCount - 1;
+        }
+        if (accessPage < 0) {
+            accessPage = 0;
+        }
+        if (candidates.isEmpty()) {
+            YuleUiDraw.wrapped(
+                fontRendererObj,
+                tr("gui.thaumicyule.planner.access.noplayers"),
+                x,
+                y + ACCESS_ROW_Y,
+                RIGHT_W,
+                YuleUiTheme.MUTED);
+        }
+        for (int row = 0; row < ACCESS_ROWS; row++) {
+            int index = accessPage * ACCESS_ROWS + row;
+            if (index >= candidates.size()) {
+                break;
+            }
+            String name = candidates.get(index);
+            boolean ownerRow = planner.isOwnerName(name);
+            boolean allowed = ownerRow || planner.isAllowedPlayerName(name);
+            int rowY = ACCESS_ROW_Y + row * ACCESS_ROW_H;
+            int sy = y + rowY;
+            boolean hovered = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, rowY, RIGHT_W, ACCESS_ROW_H - 1);
+            YuleUiPanel.drawRow(x, sy, RIGHT_W, ACCESS_ROW_H - 1, allowed, hovered && canManage && !ownerRow);
+            int cbX = x + 5;
+            int cbY = sy + 4;
+            YuleUiDraw.rect(cbX, cbY, cbX + 7, cbY + 7, allowed ? YuleUiTheme.GOLD : YuleUiTheme.BORDER);
+            YuleUiDraw.rect(cbX + 1, cbY + 1, cbX + 6, cbY + 6, YuleUiTheme.BAR_BG);
+            if (allowed) {
+                YuleUiDraw.rect(cbX + 2, cbY + 2, cbX + 5, cbY + 5, YuleUiTheme.SUCCESS);
+            }
+            String ownerTag = ownerRow ? tr("gui.thaumicyule.planner.access.owner_tag") : "";
+            int tagWidth = ownerRow ? fontRendererObj.getStringWidth(ownerTag) + 4 : 0;
+            String trimmed = fontRendererObj.trimStringToWidth(name, RIGHT_W - 28 - tagWidth);
+            fontRendererObj.drawString(
+                trimmed,
+                x + 17,
+                sy + 4,
+                ownerRow ? YuleUiTheme.GOLD_LIGHT : (allowed ? YuleUiTheme.TEXT : YuleUiTheme.MUTED));
+            if (ownerRow) {
+                fontRendererObj.drawString(
+                    ownerTag,
+                    x + RIGHT_W - 4 - fontRendererObj.getStringWidth(ownerTag),
+                    sy + 4,
+                    YuleUiTheme.GOLD);
+            }
+            if (hovered && !canManage) {
+                pendingTooltip = buildAccessHelpTooltip();
+            }
+        }
+        if (modeHovered) {
+            pendingTooltip = buildAccessHelpTooltip();
+        }
+        if (pageCount > 1) {
+            boolean prevHover = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, ACCESS_PAGE_Y, ARROW_W, 11);
+            boolean nextHover = YuleUiTooltip
+                .isOver(relMouseX, relMouseY, RIGHT_X + RIGHT_W - ARROW_W, ACCESS_PAGE_Y, ARROW_W, 11);
+            drawArrowButton(x, y + ACCESS_PAGE_Y, "<", accessPage > 0, prevHover && accessPage > 0);
+            drawArrowButton(
+                x + RIGHT_W - ARROW_W,
+                y + ACCESS_PAGE_Y,
+                ">",
+                accessPage < pageCount - 1,
+                nextHover && accessPage < pageCount - 1);
+            YuleUiDraw.centered(
+                fontRendererObj,
+                (accessPage + 1) + "/" + pageCount,
+                x + RIGHT_W / 2,
+                y + ACCESS_PAGE_Y + 2,
+                YuleUiTheme.TEXT);
+        }
+        int hintY = pageCount > 1 ? ACCESS_PAGE_Y + 14 : ACCESS_PAGE_Y;
+        String hintKey = !canManage ? "gui.thaumicyule.planner.access.notowner"
+            : (privateMode ? "gui.thaumicyule.planner.access.private_hint"
+                : "gui.thaumicyule.planner.access.public_hint");
+        YuleUiDraw.wrapped(fontRendererObj, tr(hintKey), x, y + hintY, RIGHT_W, YuleUiTheme.MUTED);
+    }
+
+    private List<String> buildAccessHelpTooltip() {
+        List<String> lines = new ArrayList<String>();
+        lines.add("\u00A7e" + tr("gui.thaumicyule.planner.tab.access"));
+        addTooltipWrapped(lines, tr("gui.thaumicyule.planner.access.help"));
+        return lines;
+    }
+
+    private boolean handleAccessClick(TileEntityYulePlanner planner, int relX, int relY) {
+        EntityPlayer player = mc != null ? mc.thePlayer : null;
+        boolean canManage = planner.canManageAccess(player);
+        List<String> candidates = planner.getCandidatePlayers();
+        int pageCount = Math.max(1, (candidates.size() + ACCESS_ROWS - 1) / ACCESS_ROWS);
+        if (YuleUiTooltip.isOver(relX, relY, RIGHT_X, ACCESS_MODE_Y, RIGHT_W, 16)) {
+            if (canManage) {
+                playClick();
+                sendAction(YuleActions.TOGGLE_PRIVATE, 0);
+            }
+            return true;
+        }
+        if (pageCount > 1) {
+            if (YuleUiTooltip.isOver(relX, relY, RIGHT_X, ACCESS_PAGE_Y, ARROW_W, 11)) {
+                if (accessPage > 0) {
+                    accessPage--;
+                    playClick();
+                }
+                return true;
+            }
+            if (YuleUiTooltip.isOver(relX, relY, RIGHT_X + RIGHT_W - ARROW_W, ACCESS_PAGE_Y, ARROW_W, 11)) {
+                if (accessPage < pageCount - 1) {
+                    accessPage++;
+                    playClick();
+                }
+                return true;
+            }
+        }
+        for (int row = 0; row < ACCESS_ROWS; row++) {
+            int rowY = ACCESS_ROW_Y + row * ACCESS_ROW_H;
+            if (!YuleUiTooltip.isOver(relX, relY, RIGHT_X, rowY, RIGHT_W, ACCESS_ROW_H - 1)) {
+                continue;
+            }
+            int index = accessPage * ACCESS_ROWS + row;
+            if (index < candidates.size() && canManage) {
+                String name = candidates.get(index);
+                if (!planner.isOwnerName(name)) {
+                    playClick();
+                    sendAction(YuleActions.TOGGLE_ACCESS, 0, name);
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
     private List<String> buildMoodHelpTooltip() {
         List<String> lines = new ArrayList<String>();
         lines.add("\u00A7e" + tr("gui.thaumicyule.planner.section.festival"));
@@ -531,7 +716,7 @@ public class GuiYulePlanner extends GuiYuleBase {
                 sendAction(action, i);
                 return true;
             }
-        } else {
+        } else if (tabs != null && tabs.getSelected() == 1) {
             YulePassive[] passives = YulePassive.values();
             for (int i = 0; i < passives.length; i++) {
                 int rowY = PASSIVE_ROW_Y + i * PASSIVE_ROW_STEP;
@@ -543,6 +728,8 @@ public class GuiYulePlanner extends GuiYuleBase {
                     return true;
                 }
             }
+        } else {
+            return handleAccessClick(planner, relX, relY);
         }
         return false;
     }

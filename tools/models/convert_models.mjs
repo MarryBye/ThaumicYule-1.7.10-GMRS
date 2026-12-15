@@ -81,7 +81,6 @@ const directTextures = {
 const models = [
   { out: 'yule_mailbox', file: 'mighty_mail/mail_box.json', extraTextures: { texture: 'mighty_mail:block/spruce_mail_box' }, bakeScale: 0.8, bakePivot: [8, 0, 8] },
   { out: 'yule_planner', file: 'noel/advent_calendar.json' },
-  { out: 'yule_table', file: 'blockmodels/172_a_modern_wooden_table.json' },
   { out: 'yule_wreath', file: 'noel/wreath.json', bakeTranslate: [0, 0, 5.875] },
   { out: 'yule_stocking', file: 'noel/model_stocking.json', bakeTranslate: [0, -2.55, -7.5], bakeScaleXYZ: [1.2, 1.12, 1.0], bakePivot: [8, 0, 8] },
   { out: 'yule_present', file: 'noel/present.json' },
@@ -91,6 +90,8 @@ const models = [
   { out: 'yule_fir_candle', file: 'blockmodels/134_fir_branch_with_candle.json', customTexture: 'blockmodels/134_fir_branch_with_candle.png', bakeScaleXYZ: [1.45, 1.5, 0.72], bakePivot: [8, 0, 8] },
   { out: 'yule_sled', file: 'blockmodels/150_sled.json', customTexture: 'blockmodels/150_sled.png', bakeTranslate: [0, 0.1, 0], bakeScaleXYZ: [0.85, 0.9, 0.52], bakePivot: [8, 0, 8] },
   { out: 'yule_snowman', file: 'blockmodels/153_snowman.json', bakeTranslate: [-1.125, 0, 1.125], bakeScale: 0.72, bakePivot: [8, 0, 8] },
+  { out: 'yule_snowman_body', file: 'blockmodels/153_snowman.json', bakeTranslate: [-1.125, 0, 1.125], bakeScale: 0.72, bakePivot: [8, 0, 8], skipElements: [27, 28, 29, 30, 31, 32, 33, 34] },
+  { out: 'yule_snowman_arm', file: 'blockmodels/153_snowman.json', bakeTranslate: [-1.125, 0, 1.125], bakeScale: 0.72, bakePivot: [8, 0, 8], onlyElements: [27, 28, 29, 30, 31, 32, 33, 34] },
   // Extra world decorations for yule_decor metadata 9..15 (Noel CC0).
   { out: 'yule_mistletoe', file: 'noel/mistletoe_floor.json', bakeTranslate: [0, -0.33, 0] },
   { out: 'yule_gumdrop_red', file: 'noel/red_gumdrop_floor.json', bakeScale: 1.25, bakePivot: [8, 0, 8] },
@@ -109,6 +110,8 @@ const models = [
   { out: 'yule_bells_silver', file: 'happy_holidays/silver_christmas_bells.json', bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_bells_green', file: 'happy_holidays/green_christmas_bells.json', bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_nutcracker', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8] },
+  { out: 'yule_nutcracker_body', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8], skipElements: [5] },
+  { out: 'yule_nutcracker_arm', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8], onlyElements: [5] },
   { out: 'yule_holiday_elf', file: 'happy_holidays/santa_elf_ornament.json', bakeTranslate: [0, 0, 1.25], bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_milk_and_cookies', file: 'happy_holidays/milk_and_cookies.json', bakeScale: 1.45, bakePivot: [8, 0, 8] },
   { out: 'yule_log_cake', file: 'happy_holidays/log_cake.json', bakeScaleXYZ: [1.05, 1.4, 1.2], bakePivot: [8, 0, 8] },
@@ -116,6 +119,8 @@ const models = [
   { out: 'yule_christmas_pudding', file: 'happy_holidays/christmas_pudding.json', bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_gift_station', file: 'happy_holidays/gift_wrapping_station.json', bakeScale: 0.92, bakePivot: [8, 0, 8] },
   { out: 'yule_music_box', file: 'happy_holidays/music_box.json', skipNames: ['bb_main'], bakeTranslate: [-0.88, -3, 0], bakeScaleXYZ: [1.07, 1.45, 0.96], bakePivot: [8, 0, 8] },
+  { out: 'yule_music_box_body', file: 'happy_holidays/music_box.json', skipNames: ['bb_main', 'bone1', 'bone2', 'bone3', 'bone4', 'bone5'], bakeTranslate: [-0.88, -3, 0], bakeScaleXYZ: [1.07, 1.45, 0.96], bakePivot: [8, 0, 8] },
+  { out: 'yule_music_box_keys', file: 'happy_holidays/music_box.json', onlyNames: ['bone1', 'bone2', 'bone3', 'bone4', 'bone5'], bakeTranslate: [-0.88, -3, 0], bakeScaleXYZ: [1.07, 1.45, 0.96], bakePivot: [8, 0, 8] },
   // Hangable ornaments for the tree GUI: Noel CC0 baubles and Happy Holidays MIT garlands/tinsel.
   { out: 'yule_bauble_red', file: 'noel/ornament_red_floor.json' },
   { out: 'yule_bauble_gold', file: 'noel/ornament_gold_floor.json' },
@@ -284,7 +289,9 @@ function convert(spec) {
     const element = elements[elementIndex];
     if (!element.from || !element.to) continue;
     if (spec.skipElements && spec.skipElements.includes(elementIndex)) continue;
+    if (spec.onlyElements && !spec.onlyElements.includes(elementIndex)) continue;
     if (spec.skipNames && element.name && spec.skipNames.includes(element.name)) continue;
+    if (spec.onlyNames && !(element.name && spec.onlyNames.includes(element.name))) continue;
     const faces = faceCorners(element.from, element.to);
     const rotation = element.rotation;
     const origin = rotation && rotation.origin ? rotation.origin : [0, 0, 0];

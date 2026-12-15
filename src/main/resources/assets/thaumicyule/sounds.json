@@ -1,0 +1,122 @@
+{
+  "music_box.jingle": {
+    "category": "record",
+    "sounds": [
+      { "name": "thaumicyule:music_box/jingle" }
+    ]
+  },
+  "music_box.deck": {
+    "category": "record",
+    "sounds": [
+      { "name": "thaumicyule:music_box/deck" }
+    ]
+  },
+  "music_box.silent": {
+    "category": "record",
+    "sounds": [
+      { "name": "thaumicyule:music_box/silent" }
+    ]
+  },
+  "fx.jingle_bells": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/jingle_bells" }
+    ]
+  },
+  "fx.sparkle": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/sparkle" }
+    ]
+  },
+  "fx.bell_ring": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/bell_ring" }
+    ]
+  },
+  "fx.nutcracker_clack": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/nutcracker_clack" }
+    ]
+  },
+  "fx.snow_globe_shake": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/snow_globe_shake" }
+    ]
+  },
+  "fx.kettle_whistle": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/kettle_whistle" }
+    ]
+  },
+  "fx.music_box_click": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/music_box_click" }
+    ]
+  },
+  "fx.ornament_chime": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/ornament_chime" }
+    ]
+  },
+  "fx.tree_levelup": {
+    "category": "record",
+    "sounds": [
+      { "name": "thaumicyule:fx/tree_levelup" }
+    ]
+  },
+  "fx.festival_levelup": {
+    "category": "record",
+    "sounds": [
+      { "name": "thaumicyule:fx/festival_levelup" }
+    ]
+  },
+  "fx.mailbox_open": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/mailbox_open" }
+    ]
+  },
+  "fx.gift_open": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/gift_open" }
+    ]
+  },
+  "fx.table_ready": {
+    "category": "record",
+    "sounds": [
+      { "name": "thaumicyule:fx/table_ready" }
+    ]
+  },
+  "fx.feast_blessing": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/feast_blessing" }
+    ]
+  },
+  "fx.wrap_rustle": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/wrap_rustle" }
+    ]
+  },
+  "fx.fire_stoke": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/fire_stoke" }
+    ]
+  },
+  "fx.planner_open": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:fx/planner_open" }
+    ]
+  }
+}

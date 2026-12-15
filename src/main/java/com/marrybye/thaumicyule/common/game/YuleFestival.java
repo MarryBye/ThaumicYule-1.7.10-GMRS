@@ -23,22 +23,26 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 public final class YuleFestival {
 
     public static final int MAX_LEVEL = 10;
-    private static final int[] LEVEL_THRESHOLDS = { 0, 100, 210, 330, 460, 590, 710, 810, 890, 1000 };
+    /** Level 10 at 1700 points: close to the old 1596 setup, but only reachable with active tables and full decor. */
+    private static final int[] LEVEL_THRESHOLDS = { 0, 150, 320, 540, 780, 1000, 1200, 1400, 1560, 1700 };
 
     /**
-     * Point budget at level 10: snow 60 (6/level, capped 6*level blocks) + decorations 120 (6/level blocks x2) +
-     * ornaments 275 (9 slots x25 + topper 50) + tables 280 (4 x (20 empty + 50 set)) + tree 300 = 1035 maximum.
-     * Without a tree the fixed-point maximum is 352 points (level 4), so the top level always needs a tree; missing
-     * any other category also keeps the score below 1000.
+     * Point budget: snow 54 x 3 = 162 + decorations 54 x 5 = 270 + ornaments 660 (9 slots x 60 + topper 120) +
+     * active tables 5 x 50 = 250 + tree level 8 480 (40 + 8 x 55) = 1822 maximum. Level 10 is at 1700, still below
+     * the 1572 / 1552 / 1660 ceilings for missing tables / decorations / snow and far below the ornament and tree
+     * limits, so every category stays mandatory while the old 42 snow + 42 decor + 4 active tables setup lands
+     * almost exactly at the top level.
      */
     public static final int SNOW_CAP_PER_LEVEL = 6;
-    public static final int SNOW_POINTS = 1;
+    public static final int SNOW_POINTS = 3;
     public static final int DECORATION_CAP_PER_LEVEL = 6;
-    public static final int DECORATION_POINTS = 2;
-    public static final int TABLE_CAP = 4;
-    public static final int TABLE_EMPTY_POINTS = 20;
-    public static final int TABLE_SET_BONUS = 50;
-    public static final int TREE_BASE_POINTS = 25;
+    public static final int DECORATION_POINTS = 5;
+    /** Snow and decoration caps plateau here so the fully maxed level-10 region is reachable from level 9. */
+    public static final int CAP_PLATEAU_LEVEL = 9;
+    public static final int TABLE_MAX_CAP = 5;
+    /** Only active 2x2 tables count; one active table is worth 50 mood points. */
+    public static final int TABLE_ACTIVE_POINTS = 50;
+    public static final int TREE_BASE_POINTS = 40;
     public static final int TREE_POINTS_PER_STAGE = 55;
     public static final int BOUNTY_GIFT_BONUS = 2;
 
@@ -61,6 +65,7 @@ public final class YuleFestival {
         public int treeZ;
         public int treeStage;
         public int treePoints;
+        public int ornamentCount;
         public int ornamentPoints;
         public int decorationCount;
         public int decorationCap;
@@ -69,7 +74,7 @@ public final class YuleFestival {
         public int snowCap;
         public int snowPoints;
         public int tableCount;
-        public int setTableCount;
+        public int tableCap;
         public int tablePoints;
         public int giftsCount;
         public int giftsMax;
@@ -87,11 +92,16 @@ public final class YuleFestival {
     }
 
     public static int getSnowCap(int level) {
-        return Math.max(0, level) * SNOW_CAP_PER_LEVEL;
+        return Math.max(0, Math.min(CAP_PLATEAU_LEVEL, level)) * SNOW_CAP_PER_LEVEL;
     }
 
     public static int getDecorationCap(int level) {
-        return Math.max(0, level) * DECORATION_CAP_PER_LEVEL;
+        return Math.max(0, Math.min(CAP_PLATEAU_LEVEL, level)) * DECORATION_CAP_PER_LEVEL;
+    }
+
+    /** Table cap scales with mood level: 1 table at level 1, 4 around level 4 and up to 5 from level 5 on. */
+    public static int getTableCap(int level) {
+        return Math.max(1, Math.min(TABLE_MAX_CAP, level));
     }
 
     public static int getTreePoints(int stage) {
@@ -182,8 +192,7 @@ public final class YuleFestival {
 
         int[] snowByDist = new int[maxHalf + 1];
         int[] decorByDist = new int[maxHalf + 1];
-        int[] setTableByDist = new int[maxHalf + 1];
-        int[] unsetTableByDist = new int[maxHalf + 1];
+        int[] activeTableByDist = new int[maxHalf + 1];
         int[] giftsByDist = new int[maxHalf + 1];
 
         if (world != null) {
@@ -206,10 +215,11 @@ public final class YuleFestival {
                             decorByDist[dist]++;
                         } else if (block == ModBlocks.yuleTable) {
                             TileEntity tile = world.getTileEntity(x, y, z);
-                            if (tile instanceof TileEntityYuleTable && ((TileEntityYuleTable) tile).isSetTable()) {
-                                setTableByDist[dist]++;
-                            } else {
-                                unsetTableByDist[dist]++;
+                            if (tile instanceof TileEntityYuleTable) {
+                                TileEntityYuleTable table = (TileEntityYuleTable) tile;
+                                if (table.isOriginTile() && table.isActive()) {
+                                    activeTableByDist[dist]++;
+                                }
                             }
                         } else if (block == ModBlocks.yuleGift) {
                             giftsByDist[dist]++;
@@ -230,11 +240,10 @@ public final class YuleFestival {
             int decorCap = getDecorationCap(level);
             int snow = Math.min(actualSnow, snowCap);
             int decor = Math.min(actualDecor, decorCap);
-            int setTablesActual = sumWithin(setTableByDist, half);
-            int unsetTablesActual = sumWithin(unsetTableByDist, half);
-            int tables = Math.min(TABLE_CAP, setTablesActual + unsetTablesActual);
-            int setTables = Math.min(TABLE_CAP, setTablesActual);
-            int tablePoints = tables * TABLE_EMPTY_POINTS + setTables * TABLE_SET_BONUS;
+            int tableCap = getTableCap(level);
+            int activeTablesActual = sumWithin(activeTableByDist, half);
+            int tables = Math.min(tableCap, activeTablesActual);
+            int tablePoints = tables * TABLE_ACTIVE_POINTS;
             int gifts = sumWithin(giftsByDist, half);
             int treePoints = tree != null ? getTreePoints(tree.getStage()) : 0;
             int ornamentPoints = tree != null ? tree.getOrnamentMoodPoints() : 0;
@@ -256,6 +265,7 @@ public final class YuleFestival {
             candidate.treeStage = tree != null ? Math.max(0, Math.min(TileEntityYuleTree.MAX_STAGE, tree.getStage()))
                 : 0;
             candidate.treePoints = treePoints;
+            candidate.ornamentCount = tree != null ? tree.getOrnamentCount() : 0;
             candidate.ornamentPoints = ornamentPoints;
             candidate.decorationCount = decor;
             candidate.decorationCap = decorCap;
@@ -264,7 +274,7 @@ public final class YuleFestival {
             candidate.snowCap = snowCap;
             candidate.snowPoints = snow * SNOW_POINTS;
             candidate.tableCount = tables;
-            candidate.setTableCount = setTables;
+            candidate.tableCap = tableCap;
             candidate.tablePoints = tablePoints;
             candidate.giftsCount = gifts;
             if (tree != null) {

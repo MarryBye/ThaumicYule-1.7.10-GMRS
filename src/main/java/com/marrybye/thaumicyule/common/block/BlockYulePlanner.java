@@ -16,6 +16,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import com.marrybye.thaumicyule.ThaumicYule;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 
@@ -155,7 +156,12 @@ public class BlockYulePlanner extends BlockContainer {
         super.onBlockPlacedBy(world, x, y, z, placer, stack);
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof TileEntityYulePlanner) {
-            ((TileEntityYulePlanner) tile).refreshRegionNow();
+            TileEntityYulePlanner planner = (TileEntityYulePlanner) tile;
+            if (placer instanceof EntityPlayer) {
+                planner.setOwner(placer.getCommandSenderName());
+            }
+            planner.refreshRegionNow();
+            planner.sync();
         }
     }
 
@@ -206,11 +212,37 @@ public class BlockYulePlanner extends BlockContainer {
             TileEntity tile = world.getTileEntity(x, y, z);
             if (tile instanceof TileEntityYulePlanner) {
                 TileEntityYulePlanner planner = (TileEntityYulePlanner) tile;
+                planner.ensureOwner(player);
+                if (!planner.canPlayerAccess(player)) {
+                    YuleAccess.sendDenied(player);
+                    return true;
+                }
                 planner.refreshRegionNow();
                 planner.sync();
             }
+            world.addBlockEvent(x, y, z, this, com.marrybye.thaumicyule.common.game.YuleAnim.BOUNCE, 0);
+            com.marrybye.thaumicyule.common.game.YuleSounds.playAt(
+                world,
+                x + 0.5D,
+                y + 0.5D,
+                z + 0.5D,
+                com.marrybye.thaumicyule.common.game.YuleSounds.PLANNER_OPEN,
+                0.75F,
+                1.0F);
             player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_PLANNER, world, x, y, z);
         }
         return true;
+    }
+
+    @Override
+    public boolean onBlockEventReceived(World world, int x, int y, int z, int eventId, int eventParam) {
+        if (world.isRemote) {
+            TileEntity tile = world.getTileEntity(x, y, z);
+            if (tile instanceof TileEntityYulePlanner) {
+                ((TileEntityYulePlanner) tile).triggerAnimation(eventId, eventParam);
+            }
+            return true;
+        }
+        return false;
     }
 }

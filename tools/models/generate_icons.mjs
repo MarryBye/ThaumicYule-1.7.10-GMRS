@@ -55,6 +55,27 @@ const jobs = [
   ['yule_christmas_pudding', 'decor_christmas_pudding.png', 'blocks'],
   ['yule_gift_station', 'decor_gift_station.png', 'blocks'],
   ['yule_music_box', 'decor_music_box.png', 'blocks'],
+  ['yule_fireplace_brick', 'decor_fireplace_brick.png', 'blocks'],
+  ['yule_fireplace_stone', 'decor_fireplace_stone.png', 'blocks'],
+  ['yule_stocking_red', 'decor_stocking_red.png', 'blocks'],
+  ['yule_stocking_green', 'decor_stocking_green.png', 'blocks'],
+  ['yule_stocking_blue', 'decor_stocking_blue.png', 'blocks'],
+  ['yule_stocking_gold', 'decor_stocking_gold.png', 'blocks'],
+  ['yule_stocking_white', 'decor_stocking_white.png', 'blocks'],
+  ['yule_present_red', 'decor_present_red.png', 'blocks'],
+  ['yule_present_green', 'decor_present_green.png', 'blocks'],
+  ['yule_present_blue', 'decor_present_blue.png', 'blocks'],
+  ['yule_firewood', 'decor_firewood.png', 'blocks'],
+  ['yule_snow_globe', 'decor_snow_globe.png', 'blocks'],
+  ['yule_candle_cluster', 'decor_candle_cluster.png', 'blocks'],
+  ['yule_fir_branch', 'decor_fir_branch.png', 'blocks'],
+  ['yule_ribbon_red', 'decor_ribbon_red.png', 'blocks'],
+  ['yule_ribbon_gold', 'decor_ribbon_gold.png', 'blocks'],
+  ['yule_bench', 'decor_bench.png', 'blocks'],
+  ['yule_table_cozy', 'decor_table_cozy.png', 'blocks'],
+  ['yule_holiday_bed', 'decor_holiday_bed.png', 'blocks'],
+  ['yule_cushion_red', 'decor_cushion_red.png', 'blocks'],
+  ['yule_cushion_gold', 'decor_cushion_gold.png', 'blocks'],
   ['yule_bauble_red', 'yule_bauble_red.png', 'items'],
   ['yule_bauble_gold', 'yule_bauble_gold.png', 'items'],
   ['yule_bauble_blue', 'yule_bauble_blue.png', 'items'],
@@ -80,6 +101,9 @@ const jobs = [
   ['yule_bauble_jade', 'yule_bauble_jade.png', 'items'],
   ['yule_bauble_prismatic', 'yule_bauble_prismatic.png', 'items'],
   ['yule_bauble_midnight', 'yule_bauble_midnight.png', 'items'],
+  ['yule_candle_ornament_red', 'yule_candle_ornament_red.png', 'items'],
+  ['yule_candle_ornament_gold', 'yule_candle_ornament_gold.png', 'items'],
+  ['yule_candle_ornament_green', 'yule_candle_ornament_green.png', 'items'],
   ['yule_lights_purple', 'yule_lights_purple.png', 'items'],
   ['yule_lights_orange', 'yule_lights_orange.png', 'items'],
   ['yule_lights_aqua', 'yule_lights_aqua.png', 'items'],
@@ -104,7 +128,32 @@ const jobs = [
   ['yule_topper_gold', 'yule_topper_gold.png', 'items'],
   ['yule_topper_azure', 'yule_topper_azure.png', 'items'],
   ['yule_topper_emerald', 'yule_topper_emerald.png', 'items'],
-  ['yule_topper_frost', 'yule_topper_frost.png', 'items']
+  ['yule_topper_frost', 'yule_topper_frost.png', 'items'],
+  ['dish_mulled_wine', 'mulled_wine.png', 'items'],
+  ['dish_mage_olivier', 'mage_olivier.png', 'items'],
+  ['dish_ice_gingerbread', 'ice_gingerbread.png', 'items'],
+  ['dish_yule_cake', 'yule_cake.png', 'items'],
+  ['dish_yule_goose', 'yule_goose.png', 'items'],
+  ['dish_glazed_ham', 'glazed_ham.png', 'items'],
+  ['dish_star_cookies', 'star_cookies.png', 'items'],
+  ['dish_snowberry_punch', 'snowberry_punch.png', 'items'],
+  ['yule_chair_oak', 'furniture_chair_oak.png', 'blocks'],
+  ['yule_chair_spruce', 'furniture_chair_spruce.png', 'blocks'],
+  ['yule_chair_dark_oak', 'furniture_chair_dark_oak.png', 'blocks'],
+  ['yule_stool_oak', 'furniture_stool_oak.png', 'blocks'],
+  ['yule_stool_spruce', 'furniture_stool_spruce.png', 'blocks'],
+  ['yule_stool_dark_oak', 'furniture_stool_dark_oak.png', 'blocks'],
+  ['yule_furniture_table_oak', 'furniture_table_oak.png', 'blocks'],
+  ['yule_furniture_table_spruce', 'furniture_table_spruce.png', 'blocks'],
+  ['yule_furniture_table_dark_oak', 'furniture_table_dark_oak.png', 'blocks'],
+  ['yule_crate_oak', 'furniture_crate_oak.png', 'blocks'],
+  ['yule_crate_spruce', 'furniture_crate_spruce.png', 'blocks'],
+  ['yule_crate_dark_oak', 'furniture_crate_dark_oak.png', 'blocks'],
+  ['yule_sled_big', 'decor_sled.png', 'blocks'],
+  ['yule_snowman_big', 'decor_snowman.png', 'blocks'],
+  ['yule_firewood_big', 'decor_firewood.png', 'blocks'],
+  ['yule_gingerbread_house_big', 'decor_gingerbread_house.png', 'blocks'],
+  ['yule_mini_spruce_big', 'decor_mini_spruce.png', 'blocks']
 ];
 
 function decodePng(file) {
@@ -321,32 +370,79 @@ function renderIcon(modelName) {
     rasterTri(p[0], p[2], p[3], uv[0], uv[2], uv[3], shade, tex);
   }
 
-  // Box-filter 64x64 to 16x16.
+  // Crisp 16x16 pixel-art downsample: hard alpha silhouette and clean colour clusters instead of a soft box blur.
   const out = new Uint8Array(OUT * OUT * 4);
+  const cell = SIZE / OUT;
   for (let y = 0; y < OUT; y++) {
     for (let x = 0; x < OUT; x++) {
-      let r = 0, g = 0, b = 0, a = 0, n = 0;
-      for (let sy = 0; sy < SIZE / OUT; sy++) {
-        for (let sx = 0; sx < SIZE / OUT; sx++) {
-          const si = ((y * (SIZE / OUT) + sy) * SIZE + (x * (SIZE / OUT) + sx)) * 4;
-          const sa = color[si + 3] / 255;
-          r += Math.sqrt(color[si] / 255) ** 2 * sa;
-          g += Math.sqrt(color[si + 1] / 255) ** 2 * sa;
-          b += Math.sqrt(color[si + 2] / 255) ** 2 * sa;
-          a += sa;
-          n++;
+      let r = 0, g = 0, b = 0, opaque = 0;
+      for (let sy = 0; sy < cell; sy++) {
+        for (let sx = 0; sx < cell; sx++) {
+          const si = ((y * cell + sy) * SIZE + (x * cell + sx)) * 4;
+          if (color[si + 3] < 128) continue;
+          r += Math.sqrt(color[si] / 255) ** 2;
+          g += Math.sqrt(color[si + 1] / 255) ** 2;
+          b += Math.sqrt(color[si + 2] / 255) ** 2;
+          opaque++;
         }
       }
       const di = (y * OUT + x) * 4;
-      if (a > 0) {
-        out[di] = Math.round(Math.min(1, Math.sqrt(r / a)) * 255);
-        out[di + 1] = Math.round(Math.min(1, Math.sqrt(g / a)) * 255);
-        out[di + 2] = Math.round(Math.min(1, Math.sqrt(b / a)) * 255);
-        out[di + 3] = Math.round((a / n) * 255);
+      if (opaque >= 4) {
+        out[di] = Math.round(Math.min(1, Math.sqrt(r / opaque)) * 255);
+        out[di + 1] = Math.round(Math.min(1, Math.sqrt(g / opaque)) * 255);
+        out[di + 2] = Math.round(Math.min(1, Math.sqrt(b / opaque)) * 255);
+        out[di + 3] = 255;
       }
     }
   }
   return out;
+}
+
+// Crisp 16x16 JAPPA-style Thaum-Yolka inventory icon with layered fir rows, a glowing cube topper and baubles.
+function makeTreeIcon() {
+  const size = 16;
+  const buf = new Uint8Array(size * size * 4);
+  const set = (x, y, c, a = 255) => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    const o = (y * size + x) * 4;
+    buf[o] = c[0]; buf[o + 1] = c[1]; buf[o + 2] = c[2]; buf[o + 3] = a;
+  };
+  const rows = [
+    [2, 7, 8], [3, 6, 9], [4, 6, 9], [5, 5, 10], [6, 4, 11], [7, 4, 11],
+    [8, 3, 12], [9, 2, 13], [10, 2, 13], [11, 1, 14], [12, 1, 14]
+  ];
+  for (const [y, x0, x1] of rows) {
+    for (let x = x0; x <= x1; x++) {
+      const rel = (x - x0) / Math.max(1, x1 - x0);
+      let c;
+      if (x === x0 || x === x1) c = [44, 86, 58];
+      else if (rel < 0.35) c = [140, 196, 104];
+      else if (rel < 0.68) c = [94, 158, 90];
+      else c = [64, 120, 78];
+      if ((x * 7 + y * 13) % 11 === 0) c = [Math.min(255, c[0] + 18), Math.min(255, c[1] + 20), Math.min(255, c[2] + 12)];
+      set(x, y, c);
+    }
+  }
+  // Trunk.
+  for (let y = 13; y <= 14; y++) {
+    set(7, y, [112, 74, 42]);
+    set(8, y, [78, 48, 28]);
+  }
+  set(7, 14, [88, 56, 32]);
+  set(8, 14, [60, 38, 22]);
+  // Glowing cube topper.
+  for (let y = 0; y <= 1; y++) {
+    for (let x = 7; x <= 8; x++) {
+      set(x, y, x === 7 && y === 0 ? [255, 248, 198] : y === 0 ? [255, 228, 126] : x === 7 ? [244, 194, 76] : [196, 140, 48]);
+    }
+  }
+  // Bauble pixels and glints.
+  set(5, 6, [214, 58, 64]); set(6, 6, [246, 128, 120]);
+  set(10, 8, [246, 200, 82]); set(11, 8, [196, 146, 52]);
+  set(4, 10, [74, 126, 228]); set(5, 10, [132, 180, 246]);
+  set(11, 11, [210, 56, 62]); set(12, 11, [246, 128, 120]);
+  set(8, 4, [246, 214, 128]);
+  return encodePng(buf, size, size);
 }
 
 fs.mkdirSync(blockIconDir, { recursive: true });
@@ -362,4 +458,5 @@ for (const [model, icon, destination] of jobs) {
     console.error(`Icon ${icon} from ${model} failed: ${e.message}`);
   }
 }
-console.log(`Generated ${count}/${jobs.length} model icons`);
+fs.writeFileSync(path.join(blockIconDir, 'yule_tree.png'), makeTreeIcon());
+console.log(`Generated ${count}/${jobs.length} model icons and the pixel-art tree icon`);

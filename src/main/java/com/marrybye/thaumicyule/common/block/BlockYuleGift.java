@@ -13,11 +13,13 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YulePassive;
+import com.marrybye.thaumicyule.common.game.YuleSounds;
 import com.marrybye.thaumicyule.common.game.YuleTreats;
 import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
@@ -75,6 +77,10 @@ public class BlockYuleGift extends BlockContainer {
             return false;
         }
         if (!world.isRemote) {
+            if (!YuleAccess.canAccessGift(world, x, y, z, player)) {
+                YuleAccess.sendDenied(player);
+                return true;
+            }
             YuleMailboxRarity rarity = null;
             TileEntity tile = world.getTileEntity(x, y, z);
             if (tile instanceof TileEntityYuleDecor) {
@@ -106,6 +112,7 @@ public class BlockYuleGift extends BlockContainer {
                 player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.gift.treats", treats.size()));
             }
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.chestopen", 0.9F, 1.25F);
+            YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, YuleSounds.GIFT_OPEN, 0.95F, 1.0F);
             for (int i = 0; i < 14; i++) {
                 YuleParticles.spawn(
                     world,

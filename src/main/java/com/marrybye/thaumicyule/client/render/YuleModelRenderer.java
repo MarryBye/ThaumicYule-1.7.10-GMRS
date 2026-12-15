@@ -193,6 +193,15 @@ public final class YuleModelRenderer {
 
     /** Draws a model, optionally ignoring the baked directional shade for light-emitting garlands. */
     public static void drawModel(String name, float tintR, float tintG, float tintB, boolean emissive) {
+        drawModel(name, tintR, tintG, tintB, emissive, null);
+    }
+
+    /**
+     * Draws a model with an optional override for texture slot 0 (used by tree foliage paints while the trunk keeps its
+     * normal log texture).
+     */
+    public static void drawModel(String name, float tintR, float tintG, float tintB, boolean emissive,
+        ResourceLocation textureZeroOverride) {
         BakedModel model = getModel(name);
         if (model.quads.isEmpty()) {
             return;
@@ -203,9 +212,11 @@ public final class YuleModelRenderer {
             if (quad.texture != boundTexture) {
                 boundTexture = quad.texture;
                 if (boundTexture >= 0 && boundTexture < model.textures.length) {
+                    ResourceLocation texture = boundTexture == 0 && textureZeroOverride != null ? textureZeroOverride
+                        : model.textures[boundTexture];
                     Minecraft.getMinecraft()
                         .getTextureManager()
-                        .bindTexture(model.textures[boundTexture]);
+                        .bindTexture(texture);
                 }
             }
             GL11.glBegin(GL11.GL_QUADS);

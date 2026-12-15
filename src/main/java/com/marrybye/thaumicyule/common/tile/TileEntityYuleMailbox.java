@@ -1,25 +1,26 @@
 package com.marrybye.thaumicyule.common.tile;
 
-import java.util.List;
-
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
-import net.minecraft.util.ChatComponentTranslation;
 
 import com.marrybye.thaumicyule.Config;
+import com.marrybye.thaumicyule.common.block.ModBlocks;
+import com.marrybye.thaumicyule.common.game.YuleAccess;
+import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
-import com.marrybye.thaumicyule.common.game.YuleLoot;
+import com.marrybye.thaumicyule.common.game.YuleMailManager;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
+import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YulePassive;
-import com.marrybye.thaumicyule.common.game.YuleTreats;
+import com.marrybye.thaumicyule.common.game.YuleSounds;
 
 /**
- * Santa's magical mailbox. It rolls one gift per real-time interval; the Holiday Festival level covering the mailbox
- * decides the gift rarity. The gift is stored until a player opens the mailbox GUI.
+ * Santa's magical mailbox. All mailboxes in one holiday region share a single real-time timer and pending gift through
+ * {@link YuleMailManager}; this tile mirrors the shared snapshot for its screen and commands.
  */
 public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity implements IYuleSyncable {
 
@@ -28,6 +29,37 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
     private ItemStack pendingGift;
     private int festivalLevel;
     private int festivalCooldown;
+    private int animType;
+    private int animParam;
+    private int animTicks;
+    private int clientTickCounter;
+
+    public void triggerAnimation(int type, int param) {
+        animType = type;
+        animParam = param;
+        animTicks = YuleAnim.durationTicks(type, param);
+    }
+
+    public int getAnimType() {
+        return animType;
+    }
+
+    public int getAnimParam() {
+        return animParam;
+    }
+
+    public int getAnimTicks() {
+        return animTicks;
+    }
+
+    public float getAnimProgress(float partialTicks) {
+        if (animTicks <= 0) {
+            return -1.0F;
+        }
+        int total = Math.max(1, YuleAnim.durationTicks(animType, animParam));
+        float elapsed = total - animTicks + partialTicks;
+        return Math.max(0.0F, Math.min(1.0F, elapsed / (float) total));
+    }
 
     public ItemStack getPendingGift() {
         return pendingGift;
@@ -53,6 +85,13 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         return nextGiftAt;
     }
 
+    public String getSharedGroupKey() {
+        if (worldObj == null) {
+            return "G";
+        }
+        return YuleMailManager.groupKey(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
+    }
+
     public long getIntervalMillis() {
         long base = Math.max(1, Config.mailboxIntervalMinutes) * 60_000L;
         if (worldObj != null && YuleFestival
@@ -69,19 +108,52 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
 
     @Override
     public void updateEntity() {
-        if (worldObj == null || worldObj.isRemote) {
+        if (worldObj == null) {
             return;
         }
-        long now = System.currentTimeMillis();
-        boolean changed = false;
-        if (nextGiftAt <= 0L) {
-            nextGiftAt = now + getIntervalMillis();
-            changed = true;
+        if (worldObj.isRemote) {
+            if (animTicks > 0) {
+                if (animType == YuleAnim.MAILBOX_OPEN && animTicks % 3 == 0) {
+                    worldObj.spawnParticle(
+                        "magicCrit",
+                        xCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.5D,
+                        yCoord + 0.95D + worldObj.rand.nextDouble() * 0.3D,
+                        zCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.5D,
+                        (worldObj.rand.nextDouble() - 0.5D) * 0.03D,
+                        0.03D,
+                        (worldObj.rand.nextDouble() - 0.5D) * 0.03D);
+                } else if (animType == YuleAnim.MAILBOX_CLAIM && animTicks % 2 == 0) {
+                    double angle = worldObj.rand.nextDouble() * Math.PI * 2.0D;
+                    worldObj.spawnParticle(
+                        animTicks % 4 == 0 ? "fireworksSpark" : "happyVillager",
+                        xCoord + 0.5D + Math.cos(angle) * (0.25D + worldObj.rand.nextDouble() * 0.35D),
+                        yCoord + 0.5D + worldObj.rand.nextDouble() * 0.7D,
+                        zCoord + 0.5D + Math.sin(angle) * (0.25D + worldObj.rand.nextDouble() * 0.35D),
+                        0.0D,
+                        0.04D,
+                        0.0D);
+                }
+                animTicks--;
+            }
+            clientTickCounter++;
+            if (hasPendingGift() && clientTickCounter % 28 == 0) {
+                worldObj.spawnParticle(
+                    clientTickCounter % 56 == 0 ? "fireworksSpark" : "magicCrit",
+                    xCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.4D,
+                    yCoord + 1.55D + worldObj.rand.nextDouble() * 0.25D,
+                    zCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.4D,
+                    0.0D,
+                    0.02D,
+                    0.0D);
+            }
+            return;
         }
+        String key = getSharedGroupKey();
+        boolean hadPending = pendingGift != null;
+        boolean changed = YuleMailManager.tickShared(worldObj, key, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
         if (festivalCooldown > 0) {
             festivalCooldown--;
-        }
-        if (festivalCooldown <= 0) {
+        } else {
             festivalCooldown = 40;
             int found = findFestivalLevel();
             if (found != festivalLevel) {
@@ -89,10 +161,13 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
                 changed = true;
             }
         }
-        if (pendingGift == null && now >= nextGiftAt) {
-            rollGift(now);
+        if (syncSharedFields(key)) {
             changed = true;
-            worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "random.orb", 0.7F, 1.3F);
+        }
+        if (!hadPending && pendingGift != null) {
+            worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yuleMailbox, YuleAnim.BOUNCE, 0);
+            YuleSounds
+                .playAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YuleSounds.JINGLE_BELLS, 0.8F, 1.2F);
         }
         if (changed) {
             sync();
@@ -108,68 +183,97 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         return planner != null ? planner.getMoodLevel() : 0;
     }
 
-    private void rollGift(long now) {
-        if (festivalLevel <= 0) {
-            festivalLevel = findFestivalLevel();
+    /** Copies the shared mailbox group state into this tile's synced fields; returns true when something changed. */
+    private boolean syncSharedFields(String key) {
+        if (worldObj == null || worldObj.isRemote) {
+            return false;
         }
-        YuleMailboxRarity rarity = YuleMailboxRarity.fromFestivalLevel(festivalLevel);
-        pendingRarity = rarity.ordinal();
-        pendingGift = YuleLoot.roll(worldObj.rand, rarity);
+        YuleMailManager.Entry entry = YuleMailManager.entryFor(worldObj, key);
+        if (entry == null) {
+            return false;
+        }
+        boolean changed = false;
+        if (nextGiftAt != entry.nextGiftAt) {
+            nextGiftAt = entry.nextGiftAt;
+            changed = true;
+        }
+        if (pendingRarity != entry.pendingRarity) {
+            pendingRarity = entry.pendingRarity;
+            changed = true;
+        }
+        if (!sameStack(pendingGift, entry.pendingGift)) {
+            pendingGift = entry.pendingGift == null ? null : entry.pendingGift.copy();
+            changed = true;
+        }
+        return changed;
+    }
+
+    public void syncFromShared() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        if (syncSharedFields(getSharedGroupKey())) {
+            sync();
+        }
+    }
+
+    private static boolean sameStack(ItemStack a, ItemStack b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        return ItemStack.areItemStacksEqual(a, b);
     }
 
     public boolean claimGift(EntityPlayer player) {
-        if (player == null || pendingGift == null) {
+        if (worldObj == null || worldObj.isRemote || player == null) {
             return false;
         }
-        ItemStack gift = pendingGift.copy();
-        YuleMailboxRarity rarity = getPendingRarity();
-        give(player, gift);
-        boolean extraTreat = worldObj != null && YuleFestival
-            .isPassiveAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YulePassive.TREAT_BASKET);
-        boolean starLuck = worldObj != null
-            && YuleFestival.isPassiveAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YulePassive.STAR_LUCK);
-        if (worldObj != null) {
-            List<ItemStack> treats = YuleTreats.rollGiftTreats(worldObj.rand, rarity, extraTreat, starLuck);
-            for (ItemStack treat : treats) {
-                give(player, treat.copy());
+        if (!YuleAccess.canAccessAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, player)) {
+            YuleAccess.sendDenied(player);
+            return false;
+        }
+        String key = getSharedGroupKey();
+        boolean claimed = YuleMailManager.claim(worldObj, key, player, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
+        if (claimed) {
+            syncSharedFields(key);
+            sync();
+            worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yuleMailbox, YuleAnim.MAILBOX_CLAIM, 0);
+            YuleSounds.playAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YuleSounds.GIFT_OPEN, 0.95F, 1.0F);
+            for (int i = 0; i < 16; i++) {
+                double angle = (Math.PI * 2.0D * i) / 16.0D;
+                YuleParticles.spawn(
+                    worldObj,
+                    i % 3 == 0 ? "fireworksSpark" : "happyVillager",
+                    xCoord + 0.5D + Math.cos(angle) * 0.45D,
+                    yCoord + 0.7D + worldObj.rand.nextDouble() * 0.55D,
+                    zCoord + 0.5D + Math.sin(angle) * 0.45D,
+                    Math.cos(angle) * 0.06D,
+                    0.06D,
+                    Math.sin(angle) * 0.06D);
             }
         }
-        player.addChatMessage(
-            new ChatComponentTranslation(
-                "chat.thaumicyule.mailbox.claimed",
-                new ChatComponentTranslation(rarity.getNameKey())));
-        if (worldObj != null) {
-            worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "random.chestopen", 0.8F, 1.2F);
-        }
-        pendingGift = null;
-        pendingRarity = -1;
-        nextGiftAt = System.currentTimeMillis() + getIntervalMillis();
-        sync();
-        return true;
+        return claimed;
     }
 
-    private static void give(EntityPlayer player, ItemStack stack) {
-        if (stack == null || stack.stackSize <= 0) {
+    /** Admin command helper: make the shared group gift ready on the next tick. */
+    public void makeGiftReadyForCommand() {
+        if (worldObj == null || worldObj.isRemote) {
             return;
         }
-        if (!player.inventory.addItemStackToInventory(stack)) {
-            player.entityDropItem(stack, 0.5F);
-        }
+        String key = getSharedGroupKey();
+        YuleMailManager.makeGiftReady(worldObj, key);
+        syncFromShared();
     }
 
-    /** Admin command helper: make the next gift ready on the next tick. */
-    public void makeGiftReadyForCommand() {
-        nextGiftAt = System.currentTimeMillis() - 1L;
-        sync();
-    }
-
-    /** Admin command helper: drop any pending gift and restart the full real-time timer. */
+    /** Admin command helper: drop the shared group's pending gift and restart its full timer. */
     public void resetForCommand() {
-        pendingGift = null;
-        pendingRarity = -1;
-        nextGiftAt = System.currentTimeMillis() + getIntervalMillis();
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        String key = getSharedGroupKey();
+        YuleMailManager.resetTimer(worldObj, key);
         festivalCooldown = 0;
-        sync();
+        syncFromShared();
     }
 
     @Override

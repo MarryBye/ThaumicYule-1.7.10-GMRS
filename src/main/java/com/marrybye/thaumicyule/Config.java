@@ -57,10 +57,10 @@ public final class Config {
     public static int mailboxLegendaryFestivalLevel = 7;
 
     // Table
-    /** Duration of the feast blessing in seconds. */
-    public static int tableBuffDurationSeconds = 3600;
-    /** Number of servings in one set table. */
-    public static int tableServings = 5;
+    /** Duration of the feast blessing in seconds (default 5 minutes). */
+    public static int tableBuffDurationSeconds = 300;
+    /** Seconds a player has to wait between meals from the same active table (default 30 minutes). */
+    public static int tableEatCooldownSeconds = 1800;
     /** Hunger points restored by one serving. */
     public static int tableFeastFood = 8;
     /** Saturation restored by one serving. */
@@ -163,7 +163,13 @@ public final class Config {
             10,
             7200,
             "Duration of the feast blessing in seconds.");
-        tableServings = configuration.getInt("servings", TABLE, tableServings, 1, 12, "Servings in one set table.");
+        tableEatCooldownSeconds = configuration.getInt(
+            "eatCooldownSeconds",
+            TABLE,
+            tableEatCooldownSeconds,
+            1,
+            86400,
+            "Seconds between meals from one active table.");
         tableFeastFood = configuration
             .getInt("feastFood", TABLE, tableFeastFood, 1, 20, "Hunger points restored by one serving.");
         tableFeastSaturation = configuration.getFloat(

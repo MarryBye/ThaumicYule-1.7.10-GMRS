@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
 
 import com.marrybye.thaumicyule.Config;
@@ -208,7 +207,7 @@ public class GuiYuleTree extends GuiContainer {
             String amount = available + "/" + need;
             int amountWidth = fontRendererObj.getStringWidth(amount);
             int nameWidth = Math.max(24, RIGHT_W - 21 - amountWidth - 8);
-            String displayName = known ? primaryAspectName(aspect) : tr("gui.thaumicyule.tree.aspect.unknown");
+            String displayName = known ? aspectAttributeName(aspect) : tr("gui.thaumicyule.tree.aspect.unknown");
             fontRendererObj.drawString(
                 fontRendererObj.trimStringToWidth(displayName, nameWidth),
                 x + 21,
@@ -261,6 +260,8 @@ public class GuiYuleTree extends GuiContainer {
             boolean locked = container.isOrnamentSlotLocked(slotIndex);
             fontRendererObj.drawString(label, x, rowY + 4, locked ? YuleUiTheme.MUTED : YuleUiTheme.TEXT);
         }
+        int paintY = ContainerYuleTree.ORNAMENT_SLOT_Y[YuleTreeSlots.PAINT_SLOT];
+        fontRendererObj.drawString(tr("gui.thaumicyule.tree.slot.paint"), x, paintY + 4, YuleUiTheme.TEXT);
     }
 
     private void drawSlotOverlaysAndTooltips(TileEntityYuleTree tree, int relMouseX, int relMouseY) {
@@ -272,6 +273,18 @@ public class GuiYuleTree extends GuiContainer {
                 YuleUiTooltip.drawLock(sx, sy);
             }
             if (YuleUiTooltip.isOver(relMouseX, relMouseY, sx - 1, sy - 1, 18, 18)) {
+                if (slotIndex == YuleTreeSlots.PAINT_SLOT) {
+                    ItemStack stack = tree.getOrnamentStack(slotIndex);
+                    if (stack != null) {
+                        pendingTooltip = itemTooltip(stack);
+                    } else {
+                        List<String> lines = new ArrayList<String>();
+                        lines.add("\u00A7e" + tr("gui.thaumicyule.tree.slot.paint"));
+                        lines.add("\u00A77" + tr("gui.thaumicyule.tree.paint.empty"));
+                        pendingTooltip = lines;
+                    }
+                    continue;
+                }
                 YuleHangingCategory category = YuleTreeSlots.categoryForSlot(slotIndex);
                 String label = category == null ? "" : StatCollector.translateToLocal(category.getLabelKey());
                 if (locked) {
@@ -403,7 +416,7 @@ public class GuiYuleTree extends GuiContainer {
                 Aspect aspect = TileEntityYuleTree.getRequiredAspect(s, i);
                 requirements
                     .append(
-                        isAspectKnown(aspect) ? primaryAspectName(aspect) : tr("gui.thaumicyule.tree.aspect.unknown"))
+                        isAspectKnown(aspect) ? aspectAttributeName(aspect) : tr("gui.thaumicyule.tree.aspect.unknown"))
                     .append(" x")
                     .append(TileEntityYuleTree.getRequiredAmount(s, i));
             }
@@ -449,7 +462,7 @@ public class GuiYuleTree extends GuiContainer {
     private List<String> buildAspectTooltip(Aspect aspect, int available, int need) {
         List<String> lines = new ArrayList<String>();
         if (isAspectKnown(aspect)) {
-            lines.add("\u00A7e" + aspectName(aspect));
+            lines.add("\u00A7e" + aspectAttributeName(aspect));
             Aspect[] components = aspect.getComponents();
             if (components != null && components.length > 0) {
                 StringBuilder parts = new StringBuilder();
@@ -458,7 +471,7 @@ public class GuiYuleTree extends GuiContainer {
                         parts.append(" + ");
                     }
                     parts.append(
-                        isAspectKnown(components[i]) ? primaryAspectName(components[i])
+                        isAspectKnown(components[i]) ? aspectAttributeName(components[i])
                             : tr("gui.thaumicyule.tree.aspect.unknown"));
                 }
                 YuleUiTooltip.appendWrapped(
@@ -486,19 +499,13 @@ public class GuiYuleTree extends GuiContainer {
         }
     }
 
-    private static String primaryAspectName(Aspect aspect) {
-        String full = aspectName(aspect);
-        int comma = full.indexOf(',');
-        return comma > 1 ? full.substring(0, comma)
-            .trim() : full;
-    }
-
-    private static String aspectName(Aspect aspect) {
-        String name = aspect.getLocalizedDescription();
-        if (name == null || name.isEmpty()) {
-            name = aspect.getName();
+    /** Thaumcraft attribute name such as Lux, Gelum, Mortuus or Ordo instead of comma-separated synonyms. */
+    private static String aspectAttributeName(Aspect aspect) {
+        if (aspect == null) {
+            return "?";
         }
-        return EnumChatFormatting.getTextWithoutFormattingCodes(name);
+        String name = aspect.getName();
+        return name == null || name.isEmpty() ? aspect.getTag() : name;
     }
 
     private static String tr(String key) {

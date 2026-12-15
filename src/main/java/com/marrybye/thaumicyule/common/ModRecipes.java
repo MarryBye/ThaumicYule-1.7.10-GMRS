@@ -179,6 +179,65 @@ public final class ModRecipes {
             .addShapedRecipe(festive(14, 1), "PPP", "PCP", "S S", 'P', oakPlanks, 'C', Blocks.chest, 'S', Items.stick);
         GameRegistry.addShapedRecipe(festive(15, 1), " P ", "PBP", " P ", 'P', sprucePlanks, 'B', Blocks.noteblock);
 
+        // Cozy decorations: fireplaces, colored stockings/presents, firewood, snow globe and candle cluster.
+        ItemStack bricks = new ItemStack(Blocks.brick_block);
+        ItemStack stoneBricks = new ItemStack(Blocks.stonebrick, 1, 0);
+        ItemStack spruceLog = new ItemStack(Blocks.log, 1, 1);
+        ItemStack woolWhite = new ItemStack(Blocks.wool, 1, 0);
+        ItemStack[] woolColors = { new ItemStack(Blocks.wool, 1, 14), new ItemStack(Blocks.wool, 1, 13),
+            new ItemStack(Blocks.wool, 1, 11), new ItemStack(Blocks.wool, 1, 4), new ItemStack(Blocks.wool, 1, 0) };
+        ItemStack[] stockings = { cozy(2, 1), cozy(3, 1), cozy(4, 1), cozy(5, 1), cozy(6, 1) };
+        GameRegistry.addShapedRecipe(cozy(0, 1), "B B", "BBB", "BLB", 'B', bricks, 'L', spruceLog);
+        GameRegistry.addShapedRecipe(cozy(1, 1), "S S", "SSS", "SLS", 'S', stoneBricks, 'L', spruceLog);
+        for (int i = 0; i < stockings.length; i++) {
+            GameRegistry.addShapelessRecipe(stockings[i], woolColors[i], woolWhite, Items.string);
+        }
+        int[] presentDyes = { 1, 2, 4 };
+        for (int i = 0; i < presentDyes.length; i++) {
+            GameRegistry.addShapelessRecipe(
+                cozy(7 + i, 1),
+                Items.paper,
+                new ItemStack(Items.dye, 1, presentDyes[i]),
+                new ItemStack(Items.gold_nugget));
+        }
+        GameRegistry.addShapelessRecipe(cozy(10, 2), spruceLog, spruceLog);
+        GameRegistry
+            .addShapedRecipe(cozy(11, 1), " G ", "GSG", " D ", 'G', Blocks.glass, 'S', Items.snowball, 'D', oakPlanks);
+        GameRegistry.addShapelessRecipe(
+            cozy(12, 1),
+            new ItemStack(ModBlocks.yuleDecor, 1, 2),
+            new ItemStack(ModBlocks.yuleDecor, 1, 2),
+            new ItemStack(Items.dye, 1, 1));
+
+        // Extra connectable cozy decorations: fir branches, ribbons, bench, table, bed and cushions.
+        GameRegistry.addShapedRecipe(
+            extra(0, 2),
+            " L ",
+            "LSL",
+            " L ",
+            'L',
+            new ItemStack(Blocks.leaves, 1, 1),
+            'S',
+            Items.stick);
+        GameRegistry.addShapelessRecipe(extra(1, 2), new ItemStack(Blocks.wool, 1, 14), new ItemStack(Items.string));
+        GameRegistry.addShapelessRecipe(extra(2, 2), new ItemStack(Blocks.wool, 1, 4), new ItemStack(Items.string));
+        GameRegistry.addShapedRecipe(extra(3, 1), "PPP", "WWW", 'P', oakPlanks, 'W', new ItemStack(Blocks.wool, 1, 14));
+        GameRegistry.addShapedRecipe(extra(4, 1), "PPP", " S ", " S ", 'P', oakPlanks, 'S', Items.stick);
+        GameRegistry.addShapedRecipe(extra(5, 1), "WWW", "PPP", 'W', new ItemStack(Blocks.wool, 1, 14), 'P', oakPlanks);
+        GameRegistry.addShapelessRecipe(extra(6, 2), new ItemStack(Blocks.wool, 1, 14), new ItemStack(Items.string));
+        GameRegistry.addShapelessRecipe(extra(7, 2), new ItemStack(Blocks.wool, 1, 4), new ItemStack(Items.string));
+
+        // Wooden furniture: chairs, stools, connectable tables and storage crates in oak, spruce and dark oak.
+        ItemStack[] furniturePlanks = { oakPlanks, sprucePlanks, darkOakPlanks };
+        for (int wood = 0; wood < 3; wood++) {
+            ItemStack planks = furniturePlanks[wood];
+            GameRegistry.addShapedRecipe(furniture(wood, 1), "P P", "PPP", "S S", 'P', planks, 'S', Items.stick);
+            GameRegistry.addShapedRecipe(furniture(3 + wood, 1), "PPP", "S S", 'P', planks, 'S', Items.stick);
+            GameRegistry.addShapedRecipe(furniture(6 + wood, 1), "PPP", "S S", "S S", 'P', planks, 'S', Items.stick);
+            GameRegistry
+                .addShapedRecipe(crate(wood, 1), "PPP", "PCP", "PPP", 'P', planks, 'C', new ItemStack(Blocks.chest));
+        }
+
         // Festive dishes.
         GameRegistry.addShapelessRecipe(
             new ItemStack(ModItems.mulledWine),
@@ -204,6 +263,40 @@ public final class ModRecipes {
             Items.sugar,
             Items.egg,
             ModItems.magicMandarin);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModItems.yuleGoose),
+            Items.cooked_chicken,
+            Items.apple,
+            Items.wheat,
+            Items.carrot,
+            Items.bowl);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModItems.glazedHam),
+            Items.cooked_porkchop,
+            Items.sugar,
+            Items.gold_nugget,
+            Items.apple,
+            Items.bowl);
+        GameRegistry.addShapedRecipe(
+            new ItemStack(ModItems.starCookies, 2),
+            " G ",
+            "SWS",
+            " E ",
+            'G',
+            Items.gold_nugget,
+            'S',
+            Items.sugar,
+            'W',
+            Items.wheat,
+            'E',
+            Items.egg);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModItems.snowberryPunch),
+            Items.glass_bottle,
+            Items.snowball,
+            Items.apple,
+            Items.sugar,
+            Items.glowstone_dust);
 
         // Hangable ornaments: five tiers per category, three colour variants per tier. Each next tier is crafted from
         // four copies of the same colour variant of the previous tier plus a new resource.
@@ -253,6 +346,15 @@ public final class ModRecipes {
                 }
             }
         }
+        // Glowing candle bauble ornaments (metas 15..17): red, gold and green.
+        int[] candleDyes = { 1, 11, 2 };
+        for (int i = 0; i < candleDyes.length; i++) {
+            GameRegistry.addShapelessRecipe(
+                hanging(ModItems.yuleBauble, 15 + i),
+                new ItemStack(ModBlocks.yuleDecor, 1, 2),
+                new ItemStack(Items.dye, 1, candleDyes[i]),
+                new ItemStack(Items.gold_nugget));
+        }
         // Star toppers: five tiers, each next star upgrades the previous star with a new resource.
         GameRegistry
             .addShapelessRecipe(hanging(ModItems.yuleTopper, 0), ModItems.frozenStar, new ItemStack(Items.dye, 1, 1));
@@ -292,6 +394,22 @@ public final class ModRecipes {
 
     private static ItemStack festive(int meta, int count) {
         return new ItemStack(ModBlocks.yuleDecorFestive, count, meta);
+    }
+
+    private static ItemStack cozy(int meta, int count) {
+        return new ItemStack(ModBlocks.yuleDecorCozy, count, meta);
+    }
+
+    private static ItemStack extra(int meta, int count) {
+        return new ItemStack(ModBlocks.yuleDecorExtra, count, meta);
+    }
+
+    private static ItemStack furniture(int meta, int count) {
+        return new ItemStack(ModBlocks.yuleFurniture, count, meta);
+    }
+
+    private static ItemStack crate(int meta, int count) {
+        return new ItemStack(ModBlocks.yuleCrate, count, meta);
     }
 
     private static ItemStack hanging(Item item, int meta) {

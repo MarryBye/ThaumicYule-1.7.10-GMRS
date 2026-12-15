@@ -106,6 +106,10 @@ public abstract class GuiYuleBase extends GuiScreen {
         ThaumicYuleNetwork.INSTANCE.sendToServer(new YuleActionMessage(tileX, tileY, tileZ, action, value));
     }
 
+    protected void sendAction(int action, int value, String text) {
+        ThaumicYuleNetwork.INSTANCE.sendToServer(new YuleActionMessage(tileX, tileY, tileZ, action, value, text));
+    }
+
     protected void playClick() {
         if (mc != null && mc.thePlayer != null) {
             mc.thePlayer.playSound("gui.button.press", 1.0F, 1.0F);

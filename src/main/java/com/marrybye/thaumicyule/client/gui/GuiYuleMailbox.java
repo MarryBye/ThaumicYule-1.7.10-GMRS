@@ -70,7 +70,22 @@ public class GuiYuleMailbox extends GuiYuleBase {
             icon = new ItemStack(ModBlocks.yuleDecor, 1, 8);
         }
         drawInset(x, y, 104, 44);
-        drawItemScaled(icon, x + 34, y + 6, 2.0F);
+        long now = System.currentTimeMillis();
+        int bob = pending ? (int) Math.round(Math.sin(now / 320.0D) * 2.0D) : 0;
+        drawItemScaled(icon, x + 34, y + 6 + bob, 2.0F);
+        if (pending) {
+            for (int i = 0; i < 4; i++) {
+                double phase = now / 560.0D + i * 1.5708D;
+                if (Math.sin(phase) < 0.15D) {
+                    continue;
+                }
+                int sx = x + 10 + (i * 23) % 84;
+                int sy = y + 4 + (i * 11) % 30 + bob;
+                int color = i % 2 == 0 ? 0xFFFFE9A8 : 0xFFFFFFFF;
+                drawRect(sx, sy, sx + 2, sy + 2, color);
+                drawRect(sx - 1, sy + 1, sx + 3, sy + 2, 0x88FFE9A8);
+            }
+        }
 
         if (pending) {
             YuleMailboxRarity rarity = mailbox.getPendingRarity();

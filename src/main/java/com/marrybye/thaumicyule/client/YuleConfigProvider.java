@@ -182,19 +182,20 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.tableBuffDurationSeconds.tooltip",
             () -> Config.tableBuffDurationSeconds,
             value -> Config.tableBuffDurationSeconds = value,
-            3600,
+            300,
             10,
             7200,
             30);
         builder.integer(
             table,
-            "config.thaumicyule.tableServings",
-            "config.thaumicyule.tableServings.tooltip",
-            () -> Config.tableServings,
-            value -> Config.tableServings = value,
-            5,
+            "config.thaumicyule.tableEatCooldownSeconds",
+            "config.thaumicyule.tableEatCooldownSeconds.tooltip",
+            () -> Config.tableEatCooldownSeconds,
+            value -> Config.tableEatCooldownSeconds = value,
+            1800,
             1,
-            12);
+            86400,
+            60);
         builder.integer(
             table,
             "config.thaumicyule.tableFeastFood",

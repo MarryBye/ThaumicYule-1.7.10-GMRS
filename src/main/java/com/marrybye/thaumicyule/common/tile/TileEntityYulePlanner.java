@@ -1,20 +1,30 @@
 package com.marrybye.thaumicyule.common.tile;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
+import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
+import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YulePassive;
+import com.marrybye.thaumicyule.common.game.YuleSounds;
 
 /**
  * Holiday Planning Table block entity. It anchors one holiday mood region; snow, decorations and tables can raise
@@ -42,13 +52,14 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     private int treeZ;
     private int treeStage;
     private int treePoints;
+    private int ornamentCount;
     private int ornamentPoints;
     private int decorationCount;
     private int decorationPoints;
     private int snowCount;
     private int snowPoints;
     private int tableCount;
-    private int setTableCount;
+    private int tableCap;
     private int tablePoints;
     private int giftsCount;
     private int giftsMax;
@@ -58,6 +69,305 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     private int scanCooldown;
     private int effectCooldown;
     private int giftCooldown;
+
+    /** Player who placed this planning table; manages privacy and the allowed-player list. */
+    private String owner = "";
+    private boolean privateAccess;
+    private final List<String> allowedPlayers = new ArrayList<String>();
+    /** Server players plus the owner and allowed names, synced to clients for the access tab. */
+    private final List<String> candidatePlayers = new ArrayList<String>();
+    private int playerListCooldown;
+    private int animType;
+    private int animParam;
+    private int animTicks;
+    private int clientTickCounter;
+
+    public void triggerAnimation(int type, int param) {
+        animType = type;
+        animParam = param;
+        animTicks = YuleAnim.durationTicks(type, param);
+    }
+
+    public int getAnimType() {
+        return animType;
+    }
+
+    public int getAnimParam() {
+        return animParam;
+    }
+
+    public int getAnimTicks() {
+        return animTicks;
+    }
+
+    public float getAnimProgress(float partialTicks) {
+        if (animTicks <= 0) {
+            return -1.0F;
+        }
+        int total = Math.max(1, YuleAnim.durationTicks(animType, animParam));
+        float elapsed = total - animTicks + partialTicks;
+        return Math.max(0.0F, Math.min(1.0F, elapsed / (float) total));
+    }
+
+    public String getOwner() {
+        return owner == null ? "" : owner;
+    }
+
+    public void setOwner(String name) {
+        String clean = name == null ? "" : name.trim();
+        if (clean.length() > 32) {
+            clean = clean.substring(0, 32);
+        }
+        if (!clean.equals(owner)) {
+            owner = clean;
+            refreshCandidatePlayers();
+        }
+    }
+
+    public void ensureOwner(EntityPlayer player) {
+        if ((owner == null || owner.isEmpty()) && player != null) {
+            setOwner(player.getCommandSenderName());
+            sync();
+        }
+    }
+
+    public boolean isPrivateAccess() {
+        return privateAccess;
+    }
+
+    public boolean isOwnerName(String name) {
+        return name != null && !owner.isEmpty() && owner.equalsIgnoreCase(name);
+    }
+
+    public boolean isOwner(EntityPlayer player) {
+        return player != null && isOwnerName(player.getCommandSenderName());
+    }
+
+    public boolean canManageAccess(EntityPlayer player) {
+        return player != null && (owner.isEmpty() || isOwnerName(player.getCommandSenderName()));
+    }
+
+    public boolean isAllowedPlayerName(String name) {
+        if (name == null || name.isEmpty()) {
+            return false;
+        }
+        if (isOwnerName(name)) {
+            return true;
+        }
+        for (int i = 0; i < allowedPlayers.size(); i++) {
+            if (allowedPlayers.get(i)
+                .equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean canPlayerAccess(EntityPlayer player) {
+        if (!privateAccess || owner == null || owner.isEmpty()) {
+            return true;
+        }
+        if (player == null) {
+            return false;
+        }
+        return isOwner(player) || isAllowedPlayerName(player.getCommandSenderName());
+    }
+
+    public List<String> getAllowedPlayers() {
+        return Collections.unmodifiableList(allowedPlayers);
+    }
+
+    public List<String> getCandidatePlayers() {
+        return Collections.unmodifiableList(candidatePlayers);
+    }
+
+    public boolean setPrivateAccess(EntityPlayer actor, boolean value) {
+        if (!canManageAccess(actor) || privateAccess == value) {
+            return false;
+        }
+        privateAccess = value;
+        refreshCandidatePlayers();
+        playClick();
+        sync();
+        return true;
+    }
+
+    public boolean togglePrivateAccess(EntityPlayer actor) {
+        return setPrivateAccess(actor, !privateAccess);
+    }
+
+    public boolean setPrivateAccessForCommand(boolean value) {
+        if (privateAccess == value) {
+            return false;
+        }
+        privateAccess = value;
+        refreshCandidatePlayers();
+        sync();
+        return true;
+    }
+
+    public boolean toggleAllowedPlayer(String name, EntityPlayer actor) {
+        if (!canManageAccess(actor) || name == null) {
+            return false;
+        }
+        String clean = name.trim();
+        if (clean.isEmpty() || clean.length() > 32 || isOwnerName(clean)) {
+            return false;
+        }
+        if (!isCandidateName(clean)) {
+            return false;
+        }
+        if (!removeAllowedIgnoreCase(clean)) {
+            allowedPlayers.add(clean);
+            sortNames(allowedPlayers);
+        }
+        refreshCandidatePlayers();
+        playClick();
+        sync();
+        return true;
+    }
+
+    public boolean addAllowedPlayerForCommand(String name) {
+        String clean = name == null ? "" : name.trim();
+        if (clean.isEmpty() || clean.length() > 32 || isOwnerName(clean)) {
+            return false;
+        }
+        if (isAllowedPlayerName(clean)) {
+            return false;
+        }
+        allowedPlayers.add(clean);
+        sortNames(allowedPlayers);
+        refreshCandidatePlayers();
+        sync();
+        return true;
+    }
+
+    public boolean removeAllowedPlayerForCommand(String name) {
+        String clean = name == null ? "" : name.trim();
+        if (clean.isEmpty() || isOwnerName(clean)) {
+            return false;
+        }
+        boolean removed = removeAllowedIgnoreCase(clean);
+        if (removed) {
+            refreshCandidatePlayers();
+            sync();
+        }
+        return removed;
+    }
+
+    public void clearAllowedPlayersForCommand() {
+        if (!allowedPlayers.isEmpty()) {
+            allowedPlayers.clear();
+            refreshCandidatePlayers();
+            sync();
+        }
+    }
+
+    private boolean removeAllowedIgnoreCase(String name) {
+        for (int i = 0; i < allowedPlayers.size(); i++) {
+            if (allowedPlayers.get(i)
+                .equalsIgnoreCase(name)) {
+                allowedPlayers.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isCandidateName(String name) {
+        for (int i = 0; i < candidatePlayers.size(); i++) {
+            if (candidatePlayers.get(i)
+                .equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Updates the synced server player list; returns true when it changed. */
+    public boolean refreshCandidatePlayers() {
+        List<String> next = new ArrayList<String>();
+        if (!owner.isEmpty()) {
+            next.add(owner);
+        }
+        List<String> allowed = new ArrayList<String>(allowedPlayers);
+        sortNames(allowed);
+        for (int i = 0; i < allowed.size(); i++) {
+            addNameIgnoreCase(next, allowed.get(i));
+        }
+        List<String> online = new ArrayList<String>();
+        MinecraftServer server = MinecraftServer.getServer();
+        if (server != null && server.getConfigurationManager() != null) {
+            try {
+                for (Object entry : server.getConfigurationManager().playerEntityList) {
+                    if (entry instanceof EntityPlayerMP) {
+                        online.add(((EntityPlayerMP) entry).getCommandSenderName());
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // Keep the owner/allowed list if the player list is unavailable during shutdown.
+            }
+        }
+        sortNames(online);
+        for (int i = 0; i < online.size(); i++) {
+            addNameIgnoreCase(next, online.get(i));
+        }
+        if (next.equals(candidatePlayers)) {
+            return false;
+        }
+        candidatePlayers.clear();
+        candidatePlayers.addAll(next);
+        return true;
+    }
+
+    private static void addNameIgnoreCase(List<String> list, String name) {
+        if (name == null || name.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i)
+                .equalsIgnoreCase(name)) {
+                return;
+            }
+        }
+        list.add(name);
+    }
+
+    private static void sortNames(List<String> list) {
+        Collections.sort(list, new Comparator<String>() {
+
+            @Override
+            public int compare(String a, String b) {
+                return String.CASE_INSENSITIVE_ORDER.compare(a, b);
+            }
+        });
+    }
+
+    private static String joinNames(List<String> list) {
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) {
+                builder.append('\n');
+            }
+            builder.append(list.get(i));
+        }
+        return builder.toString();
+    }
+
+    private static void readNames(NBTTagCompound tag, String key, List<String> out) {
+        out.clear();
+        String stored = tag.getString(key);
+        if (stored.isEmpty()) {
+            return;
+        }
+        String[] parts = stored.split("\n");
+        for (int i = 0; i < parts.length; i++) {
+            String name = parts[i].trim();
+            if (!name.isEmpty() && name.length() <= 32) {
+                addNameIgnoreCase(out, name);
+            }
+        }
+    }
 
     public int getPassiveMask() {
         return passiveMask & YulePassive.ALL_BITS;
@@ -175,6 +485,10 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         return treePoints;
     }
 
+    public int getOrnamentCount() {
+        return ornamentCount;
+    }
+
     public int getOrnamentPoints() {
         return ornamentPoints;
     }
@@ -199,8 +513,8 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         return tableCount;
     }
 
-    public int getSetTableCount() {
-        return setTableCount;
+    public int getTableCap() {
+        return tableCap;
     }
 
     public int getTablePoints() {
@@ -230,8 +544,46 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
 
     @Override
     public void updateEntity() {
-        if (worldObj == null || worldObj.isRemote || !Config.enabled) {
+        if (worldObj == null) {
             return;
+        }
+        if (worldObj.isRemote) {
+            if (animTicks > 0) {
+                if (animTicks % 3 == 0) {
+                    worldObj.spawnParticle(
+                        animTicks % 6 == 0 ? "fireworksSpark" : "magicCrit",
+                        xCoord + 0.2D + worldObj.rand.nextDouble() * 0.6D,
+                        yCoord + 0.2D + worldObj.rand.nextDouble() * 0.6D,
+                        zCoord + 0.35D + worldObj.rand.nextDouble() * 0.3D,
+                        0.0D,
+                        0.02D,
+                        0.0D);
+                }
+                animTicks--;
+            }
+            clientTickCounter++;
+            if (clientTickCounter % 37 == 0) {
+                worldObj.spawnParticle(
+                    "magicCrit",
+                    xCoord + 0.15D + worldObj.rand.nextDouble() * 0.7D,
+                    yCoord + 0.15D + worldObj.rand.nextDouble() * 0.7D,
+                    zCoord + 0.3D + worldObj.rand.nextDouble() * 0.4D,
+                    0.0D,
+                    0.01D,
+                    0.0D);
+            }
+            return;
+        }
+        if (!Config.enabled) {
+            return;
+        }
+        if (playerListCooldown > 0) {
+            playerListCooldown--;
+        } else {
+            playerListCooldown = 40;
+            if (refreshCandidatePlayers()) {
+                sync();
+            }
         }
         if (scanCooldown > 0) {
             scanCooldown--;
@@ -262,6 +614,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             return;
         }
         YuleFestival.Snapshot snap = YuleFestival.compute(this);
+        int oldMoodLevel = moodLevel;
         boolean changed = regionActive != snap.active || moodLevel != snap.level
             || moodPoints != snap.points
             || pointsForCurrent != snap.pointsForCurrent
@@ -276,13 +629,14 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             || treeZ != snap.treeZ
             || treeStage != snap.treeStage
             || treePoints != snap.treePoints
+            || ornamentCount != snap.ornamentCount
             || ornamentPoints != snap.ornamentPoints
             || decorationCount != snap.decorationCount
             || decorationPoints != snap.decorationPoints
             || snowCount != snap.snowCount
             || snowPoints != snap.snowPoints
             || tableCount != snap.tableCount
-            || setTableCount != snap.setTableCount
+            || tableCap != snap.tableCap
             || tablePoints != snap.tablePoints
             || giftsCount != snap.giftsCount
             || giftsMax != snap.giftsMax
@@ -303,13 +657,14 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         treeZ = snap.treeZ;
         treeStage = snap.treeStage;
         treePoints = snap.treePoints;
+        ornamentCount = snap.ornamentCount;
         ornamentPoints = snap.ornamentPoints;
         decorationCount = snap.decorationCount;
         decorationPoints = snap.decorationPoints;
         snowCount = snap.snowCount;
         snowPoints = snap.snowPoints;
         tableCount = snap.tableCount;
-        setTableCount = snap.setTableCount;
+        tableCap = snap.tableCap;
         tablePoints = snap.tablePoints;
         giftsCount = snap.giftsCount;
         giftsMax = snap.giftsMax;
@@ -318,8 +673,32 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         if (enforceEffectLimits()) {
             changed = true;
         }
+        if (snap.active && moodLevel > oldMoodLevel) {
+            celebrateMoodLevelUp();
+        }
         if (changed) {
             sync();
+        }
+    }
+
+    private void celebrateMoodLevelUp() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        YuleSounds
+            .playAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YuleSounds.FESTIVAL_LEVELUP, 1.0F, 1.0F);
+        worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yulePlanner, YuleAnim.PLANNER_LEVEL, moodLevel);
+        for (int i = 0; i < 16; i++) {
+            double angle = (Math.PI * 2.0D * i) / 16.0D;
+            YuleParticles.spawn(
+                worldObj,
+                i % 2 == 0 ? "fireworksSpark" : "happyVillager",
+                xCoord + 0.5D + Math.cos(angle) * 0.55D,
+                yCoord + 0.5D + Math.sin(angle) * 0.55D,
+                zCoord + 0.4D,
+                0.0D,
+                0.035D,
+                0.0D);
         }
     }
 
@@ -446,7 +825,9 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             worldObj.setBlock(gx, gy, gz, ModBlocks.yuleGift, 0, 3);
             TileEntity placedTile = worldObj.getTileEntity(gx, gy, gz);
             if (placedTile instanceof TileEntityYuleDecor) {
-                ((TileEntityYuleDecor) placedTile).setGiftRarity(rarity);
+                TileEntityYuleDecor giftTile = (TileEntityYuleDecor) placedTile;
+                giftTile.setGiftRarity(rarity);
+                giftTile.setGiftPlanner(xCoord, yCoord, zCoord);
                 placedTile.markDirty();
             }
             return true;
@@ -595,21 +976,37 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         treeZ = tag.getInteger("TreeZ");
         treeStage = tag.getInteger("TreeStage");
         treePoints = tag.getInteger("TreePoints");
+        ornamentCount = tag.getInteger("OrnamentCount");
         ornamentPoints = tag.getInteger("OrnamentPoints");
         decorationCount = tag.getInteger("DecorationCount");
         decorationPoints = tag.getInteger("DecorationPoints");
         snowCount = tag.getInteger("SnowCount");
         snowPoints = tag.getInteger("SnowPoints");
         tableCount = tag.getInteger("TableCount");
-        setTableCount = tag.getInteger("SetTableCount");
+        tableCap = tag.hasKey("TableCap") ? tag.getInteger("TableCap") : YuleFestival.getTableCap(moodLevel);
         tablePoints = tag.getInteger("TablePoints");
         giftsCount = tag.getInteger("GiftsCount");
         giftsMax = tag.getInteger("GiftsMax");
         giftsRemaining = tag.getInteger("GiftsRemaining");
         giftIntervalTicks = tag.getInteger("GiftIntervalTicks");
+        owner = tag.hasKey("Owner") ? tag.getString("Owner")
+            .trim() : "";
+        if (owner.length() > 32) {
+            owner = owner.substring(0, 32);
+        }
+        privateAccess = tag.getBoolean("PrivateAccess");
+        readNames(tag, "AllowedPlayers", allowedPlayers);
+        readNames(tag, "CandidatePlayers", candidatePlayers);
+        if (!owner.isEmpty()) {
+            addNameIgnoreCase(candidatePlayers, owner);
+        }
+        for (int i = 0; i < allowedPlayers.size(); i++) {
+            addNameIgnoreCase(candidatePlayers, allowedPlayers.get(i));
+        }
         scanCooldown = 0;
         effectCooldown = 0;
         giftCooldown = 0;
+        playerListCooldown = 0;
     }
 
     @Override
@@ -633,18 +1030,31 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         tag.setInteger("TreeZ", treeZ);
         tag.setInteger("TreeStage", treeStage);
         tag.setInteger("TreePoints", treePoints);
+        tag.setInteger("OrnamentCount", ornamentCount);
         tag.setInteger("OrnamentPoints", ornamentPoints);
         tag.setInteger("DecorationCount", decorationCount);
         tag.setInteger("DecorationPoints", decorationPoints);
         tag.setInteger("SnowCount", snowCount);
         tag.setInteger("SnowPoints", snowPoints);
         tag.setInteger("TableCount", tableCount);
-        tag.setInteger("SetTableCount", setTableCount);
+        tag.setInteger("TableCap", tableCap);
         tag.setInteger("TablePoints", tablePoints);
         tag.setInteger("GiftsCount", giftsCount);
         tag.setInteger("GiftsMax", giftsMax);
         tag.setInteger("GiftsRemaining", giftsRemaining);
         tag.setInteger("GiftIntervalTicks", giftIntervalTicks);
+        if (!owner.isEmpty()) {
+            tag.setString("Owner", owner);
+        }
+        if (privateAccess) {
+            tag.setBoolean("PrivateAccess", true);
+        }
+        if (!allowedPlayers.isEmpty()) {
+            tag.setString("AllowedPlayers", joinNames(allowedPlayers));
+        }
+        if (!candidatePlayers.isEmpty()) {
+            tag.setString("CandidatePlayers", joinNames(candidatePlayers));
+        }
     }
 
     @Override

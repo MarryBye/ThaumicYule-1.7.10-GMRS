@@ -4,6 +4,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
@@ -13,7 +14,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 
-/** Applies GUI actions on the server after validating distance and tile entity type. */
+/** Applies GUI actions on the server after validating distance, tile entity type and region access. */
 public class YuleActionServerHandler implements IMessageHandler<YuleActionMessage, IMessage> {
 
     @Override
@@ -35,33 +36,73 @@ public class YuleActionServerHandler implements IMessageHandler<YuleActionMessag
         TileEntity tile = world.getTileEntity(x, y, z);
         switch (message.getAction()) {
             case YuleActions.TOGGLE_EFFECT:
-                if (tile instanceof TileEntityYulePlanner) {
+                if (tile instanceof TileEntityYulePlanner
+                    && YuleAccess.canAccessPlanner((TileEntityYulePlanner) tile, player)) {
                     ((TileEntityYulePlanner) tile).toggleEffect(message.getValue());
+                } else if (tile instanceof TileEntityYulePlanner) {
+                    YuleAccess.sendDenied(player);
                 }
                 break;
             case YuleActions.EFFECT_LEVEL_UP:
-                if (tile instanceof TileEntityYulePlanner) {
+                if (tile instanceof TileEntityYulePlanner
+                    && YuleAccess.canAccessPlanner((TileEntityYulePlanner) tile, player)) {
                     ((TileEntityYulePlanner) tile).changeEffectLevel(message.getValue(), 1);
+                } else if (tile instanceof TileEntityYulePlanner) {
+                    YuleAccess.sendDenied(player);
                 }
                 break;
             case YuleActions.EFFECT_LEVEL_DOWN:
-                if (tile instanceof TileEntityYulePlanner) {
+                if (tile instanceof TileEntityYulePlanner
+                    && YuleAccess.canAccessPlanner((TileEntityYulePlanner) tile, player)) {
                     ((TileEntityYulePlanner) tile).changeEffectLevel(message.getValue(), -1);
+                } else if (tile instanceof TileEntityYulePlanner) {
+                    YuleAccess.sendDenied(player);
                 }
                 break;
             case YuleActions.TOGGLE_PASSIVE:
-                if (tile instanceof TileEntityYulePlanner) {
+                if (tile instanceof TileEntityYulePlanner
+                    && YuleAccess.canAccessPlanner((TileEntityYulePlanner) tile, player)) {
                     ((TileEntityYulePlanner) tile).togglePassive(message.getValue());
+                } else if (tile instanceof TileEntityYulePlanner) {
+                    YuleAccess.sendDenied(player);
+                }
+                break;
+            case YuleActions.TOGGLE_PRIVATE:
+                if (tile instanceof TileEntityYulePlanner) {
+                    TileEntityYulePlanner planner = (TileEntityYulePlanner) tile;
+                    if (planner.canManageAccess(player)) {
+                        planner.togglePrivateAccess(player);
+                    } else {
+                        YuleAccess.sendDenied(player);
+                    }
+                }
+                break;
+            case YuleActions.TOGGLE_ACCESS:
+                if (tile instanceof TileEntityYulePlanner) {
+                    TileEntityYulePlanner planner = (TileEntityYulePlanner) tile;
+                    if (planner.canManageAccess(player)) {
+                        planner.toggleAllowedPlayer(message.getText(), player);
+                    } else {
+                        YuleAccess.sendDenied(player);
+                    }
                 }
                 break;
             case YuleActions.TREE_EVOLVE:
                 if (tile instanceof TileEntityYuleTree) {
-                    ((TileEntityYuleTree) tile).requestEvolution(player);
+                    if (YuleAccess.canAccessTree(world, (TileEntityYuleTree) tile, player)) {
+                        ((TileEntityYuleTree) tile).requestEvolution(player);
+                    } else {
+                        YuleAccess.sendDenied(player);
+                    }
                 }
                 break;
             case YuleActions.CLAIM_MAILBOX:
                 if (tile instanceof TileEntityYuleMailbox) {
-                    ((TileEntityYuleMailbox) tile).claimGift(player);
+                    if (YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+                        ((TileEntityYuleMailbox) tile).claimGift(player);
+                    } else {
+                        YuleAccess.sendDenied(player);
+                    }
                 }
                 break;
             case YuleActions.TABLE_EAT:
