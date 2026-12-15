@@ -10,6 +10,7 @@ import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import com.marrybye.thaumicyule.common.game.YuleParticles;
 
 /** The classic lump of coal for the naughty list. */
 public class ItemNaughtyCoal extends Item {
@@ -31,7 +32,8 @@ public class ItemNaughtyCoal extends Item {
                 0.8F,
                 0.6F + world.rand.nextFloat() * 0.4F);
             for (int i = 0; i < 12; i++) {
-                world.spawnParticle(
+                YuleParticles.spawn(
+                    world,
                     "smoke",
                     player.posX + (world.rand.nextDouble() - 0.5D) * 0.6D,
                     player.posY + 0.7D + world.rand.nextDouble() * 0.7D,

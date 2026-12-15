@@ -28,6 +28,7 @@ import com.marrybye.thaumicyule.common.network.YuleActionMessage;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
+import thaumcraft.api.ThaumcraftApiHelper;
 import thaumcraft.api.aspects.Aspect;
 
 /**
@@ -203,20 +204,23 @@ public class GuiYuleTree extends GuiContainer {
             boolean hovered = YuleUiTooltip.isOver(relMouseX, relMouseY, x, rowY, RIGHT_W, 16);
             YuleUiPanel.drawRow(x, rowY, RIGHT_W, 16, false, hovered);
             YuleUiItem.drawAspect(mc, aspect, x + 2, rowY);
-            String name = aspectName(aspect);
-            String shortName = fontRendererObj.trimStringToWidth(name, 72);
-            fontRendererObj.drawString(shortName, x + 21, rowY + 4, YuleUiTheme.TEXT);
+            boolean known = isAspectKnown(aspect);
             String amount = available + "/" + need;
+            int amountWidth = fontRendererObj.getStringWidth(amount);
+            int nameWidth = Math.max(24, RIGHT_W - 21 - amountWidth - 8);
+            String displayName = known ? primaryAspectName(aspect) : tr("gui.thaumicyule.tree.aspect.unknown");
+            fontRendererObj.drawString(
+                fontRendererObj.trimStringToWidth(displayName, nameWidth),
+                x + 21,
+                rowY + 4,
+                known ? YuleUiTheme.TEXT : YuleUiTheme.MUTED);
             fontRendererObj.drawString(
                 amount,
-                x + RIGHT_W - 4 - fontRendererObj.getStringWidth(amount),
+                x + RIGHT_W - 4 - amountWidth,
                 rowY + 4,
                 available >= need ? YuleUiTheme.SUCCESS : YuleUiTheme.WARM);
             if (hovered) {
-                List<String> lines = new ArrayList<String>();
-                lines.add("\u00A7e" + name);
-                lines.add("\u00A77" + trf("gui.thaumicyule.tree.aspect.help", available, need));
-                pendingTooltip = lines;
+                pendingTooltip = buildAspectTooltip(aspect, available, need);
             }
         }
 
@@ -396,7 +400,10 @@ public class GuiYuleTree extends GuiContainer {
                 if (i > 0) {
                     requirements.append(", ");
                 }
-                requirements.append(aspectName(TileEntityYuleTree.getRequiredAspect(s, i)))
+                Aspect aspect = TileEntityYuleTree.getRequiredAspect(s, i);
+                requirements
+                    .append(
+                        isAspectKnown(aspect) ? primaryAspectName(aspect) : tr("gui.thaumicyule.tree.aspect.unknown"))
                     .append(" x")
                     .append(TileEntityYuleTree.getRequiredAmount(s, i));
             }
@@ -437,6 +444,36 @@ public class GuiYuleTree extends GuiContainer {
         if (hovered) {
             pendingTooltip = lines;
         }
+    }
+
+    private List<String> buildAspectTooltip(Aspect aspect, int available, int need) {
+        List<String> lines = new ArrayList<String>();
+        if (isAspectKnown(aspect)) {
+            lines.add("\u00A7e" + aspectName(aspect));
+        } else {
+            lines.add("\u00A77" + tr("gui.thaumicyule.tree.aspect.unknown"));
+            YuleUiTooltip.appendWrapped(lines, fontRendererObj, tr("gui.thaumicyule.tree.aspect.unknown.hint"), 220);
+        }
+        lines.add("\u00A77" + trf("gui.thaumicyule.tree.aspect.help", available, need));
+        return lines;
+    }
+
+    private boolean isAspectKnown(Aspect aspect) {
+        if (aspect == null || mc == null || mc.thePlayer == null) {
+            return false;
+        }
+        try {
+            return ThaumcraftApiHelper.hasDiscoveredAspect(mc.thePlayer.getCommandSenderName(), aspect);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static String primaryAspectName(Aspect aspect) {
+        String full = aspectName(aspect);
+        int comma = full.indexOf(',');
+        return comma > 1 ? full.substring(0, comma)
+            .trim() : full;
     }
 
     private static String aspectName(Aspect aspect) {

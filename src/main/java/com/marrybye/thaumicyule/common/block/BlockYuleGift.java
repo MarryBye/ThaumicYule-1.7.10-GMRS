@@ -16,6 +16,7 @@ import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
+import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YulePassive;
 import com.marrybye.thaumicyule.common.game.YuleTreats;
 import com.marrybye.thaumicyule.common.item.ModItems;
@@ -106,7 +107,8 @@ public class BlockYuleGift extends BlockContainer {
             }
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.chestopen", 0.9F, 1.25F);
             for (int i = 0; i < 14; i++) {
-                world.spawnParticle(
+                YuleParticles.spawn(
+                    world,
                     "fireworksSpark",
                     x + 0.5D + (world.rand.nextDouble() - 0.5D),
                     y + 0.6D + world.rand.nextDouble() * 0.5D,

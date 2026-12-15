@@ -16,6 +16,7 @@ import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
 import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
 import com.marrybye.thaumicyule.common.game.YuleHangingVariant;
+import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YuleTreatType;
 import com.marrybye.thaumicyule.common.game.YuleTreats;
 import com.marrybye.thaumicyule.common.item.ModItems;
@@ -359,8 +360,9 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         for (int i = 0; i < 10; i++) {
             double angle = (Math.PI * 2.0D * i) / 10.0D;
             double radius = 0.4D + height * 0.08D;
-            worldObj.spawnParticle(
-                "snowflake",
+            YuleParticles.spawn(
+                worldObj,
+                "snowshovel",
                 xCoord + 0.5D + Math.cos(angle) * radius,
                 yCoord + 0.8D + worldObj.rand.nextDouble() * Math.min(3.0D, height),
                 zCoord + 0.5D + Math.sin(angle) * radius,
@@ -468,13 +470,14 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
             double dx = tx - sx;
             double dy = ty - sy;
             double dz = tz - sz;
-            worldObj.spawnParticle("portal", sx, sy, sz, dx * 0.045D, dy * 0.045D, dz * 0.045D);
+            YuleParticles.spawn(worldObj, "portal", sx, sy, sz, dx * 0.045D, dy * 0.045D, dz * 0.045D);
             if (n == 0) {
-                worldObj.spawnParticle("enchantmenttable", sx, sy, sz, dx * 0.035D, dy * 0.035D, dz * 0.035D);
+                YuleParticles.spawn(worldObj, "enchantmenttable", sx, sy, sz, dx * 0.035D, dy * 0.035D, dz * 0.035D);
             }
         }
         if (worldObj.rand.nextInt(4) == 0) {
-            worldObj.spawnParticle(
+            YuleParticles.spawn(
+                worldObj,
                 "happyVillager",
                 xCoord + 0.5D,
                 yCoord + 1.0D + worldObj.rand.nextDouble() * height * 0.5D,
@@ -512,9 +515,9 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
             double px = xCoord + 0.5D + Math.cos(angle) * radius;
             double pz = zCoord + 0.5D + Math.sin(angle) * radius;
             double py = yCoord + 0.8D + Math.random() * height;
-            worldObj.spawnParticle("fireworksSpark", px, py, pz, 0.0D, 0.04D, 0.0D);
+            YuleParticles.spawn(worldObj, "fireworksSpark", px, py, pz, 0.0D, 0.04D, 0.0D);
             if (i % 3 == 0) {
-                worldObj.spawnParticle("snowflake", px, py, pz, 0.0D, 0.02D, 0.0D);
+                YuleParticles.spawn(worldObj, "snowshovel", px, py, pz, 0.0D, 0.02D, 0.0D);
             }
         }
         ChatComponentTranslation stageName = new ChatComponentTranslation("gui.thaumicyule.tree.stage." + stage);

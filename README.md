@@ -23,10 +23,11 @@ mailbox, and set a holiday table with four magical dishes.
      counts for a planning-table region. The tree renders only ornaments placed by the player in its three slots; there
      are no automatic tree ornaments, candles or topper.
 - **Tree screen.** A compact near-square container screen (320x280) with the tree level and height, mood points, three
-  treat bars, the Evolve button, essence aspect rows showing available/required amounts, the ornament mood points and
-  three hangable slots (bauble, garland, tinsel) plus the player inventory. Long explanations are shown through
-  question-mark help badges and hover tooltips. At tree level 0 the ornament slots are visibly locked with a padlock
-  overlay and a tooltip explaining the required level.
+  treat bars, the Evolve button, essence aspect rows showing the aspect icon, name and available/required amounts,
+  the ornament mood points and three hangable slots (bauble, garland, tinsel) plus the player inventory. Aspect names
+  follow Thaumcraft discovery: an unknown aspect shows `???` and a hint to study it in the Thaumonomicon, and its name
+  appears only after discovery. Long explanations are shown through question-mark help badges and hover tooltips. At
+  tree level 0 the ornament slots are visibly locked with a padlock overlay and a tooltip explaining the required level.
 - **Tree ornament tiers.** Each of the three categories has five tiers; the ornament tier is the minimum tree level
   required, and a higher-level tree can always wear lower-tier ornaments. Every next tier is crafted from 4 ornaments of
   the previous tier plus a new resource. Mood points grow with the tier:

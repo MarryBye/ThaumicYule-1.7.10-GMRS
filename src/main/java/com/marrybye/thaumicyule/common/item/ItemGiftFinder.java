@@ -13,6 +13,7 @@ import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 
 /** Frost's Finder: right-click reports the nearest holiday gift block around the player. */
@@ -78,7 +79,8 @@ public class ItemGiftFinder extends Item {
             world.playSoundEffect(player.posX, player.posY, player.posZ, "random.orb", 0.6F, 1.6F);
             for (int i = 0; i < 8; i++) {
                 double a = Math.PI * 2.0D * i / 8.0D;
-                world.spawnParticle(
+                YuleParticles.spawn(
+                    world,
                     "happyVillager",
                     player.posX + Math.cos(a) * 0.7D,
                     player.posY + 0.8D,
