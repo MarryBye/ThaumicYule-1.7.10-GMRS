@@ -4,7 +4,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 
-/** The three beacon-like blessings a player can choose for an awakened Yule tree. */
+/** The three region blessings selectable on the Holiday Planning Table and applied to players in its region. */
 public enum YuleBlessing {
 
     WARMTH("warmth", "gui.thaumicyule.blessing.warmth", "gui.thaumicyule.blessing.warmth.desc"),
@@ -41,8 +41,8 @@ public enum YuleBlessing {
         return values[index];
     }
 
-    public void apply(EntityPlayer player, int stage, int durationTicks) {
-        int amplifier = stage >= 5 ? 1 : 0;
+    public void apply(EntityPlayer player, int moodLevel, int durationTicks) {
+        int amplifier = moodLevel >= 8 ? 1 : 0;
         switch (this) {
             case WARMTH:
                 applyPotion(player, Potion.resistance, durationTicks, amplifier);

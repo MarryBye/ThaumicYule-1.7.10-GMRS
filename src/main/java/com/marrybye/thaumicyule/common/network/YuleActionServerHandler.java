@@ -5,8 +5,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
+import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
-import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -34,8 +34,13 @@ public class YuleActionServerHandler implements IMessageHandler<YuleActionMessag
         TileEntity tile = world.getTileEntity(x, y, z);
         switch (message.getAction()) {
             case YuleActions.SET_BLESSING:
-                if (tile instanceof TileEntityYuleTree) {
-                    ((TileEntityYuleTree) tile).setBlessing(message.getValue());
+                if (tile instanceof TileEntityYulePlanner) {
+                    ((TileEntityYulePlanner) tile).setBlessing(message.getValue());
+                }
+                break;
+            case YuleActions.TOGGLE_PASSIVE:
+                if (tile instanceof TileEntityYulePlanner) {
+                    ((TileEntityYulePlanner) tile).togglePassive(message.getValue());
                 }
                 break;
             case YuleActions.CLAIM_MAILBOX:

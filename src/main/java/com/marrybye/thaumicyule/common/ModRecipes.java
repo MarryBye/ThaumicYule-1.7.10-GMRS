@@ -205,57 +205,81 @@ public final class ModRecipes {
             Items.egg,
             ModItems.magicMandarin);
 
-        // Hangable baubles (Noel ornament model variants).
+        // Hangable ornaments: five tiers per category, each next tier = 4 previous ornaments + a new resource.
+        // Baubles: red T1, gold T2, blue T3, green T4, ice and emerald T5.
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleBauble, 0),
             new ItemStack(Blocks.glass),
             new ItemStack(Items.dye, 1, 1));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleBauble, 1),
-            new ItemStack(Blocks.glass),
-            new ItemStack(Items.dye, 1, 11),
-            new ItemStack(Items.gold_nugget));
+            hanging(ModItems.yuleBauble, 0),
+            hanging(ModItems.yuleBauble, 0),
+            hanging(ModItems.yuleBauble, 0),
+            hanging(ModItems.yuleBauble, 0),
+            new ItemStack(Items.gold_ingot));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleBauble, 2),
-            new ItemStack(Blocks.glass),
-            new ItemStack(Items.dye, 1, 4));
+            hanging(ModItems.yuleBauble, 1),
+            hanging(ModItems.yuleBauble, 1),
+            hanging(ModItems.yuleBauble, 1),
+            hanging(ModItems.yuleBauble, 1),
+            new ItemStack(Items.diamond));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleBauble, 3),
-            new ItemStack(Blocks.glass),
-            new ItemStack(Items.dye, 1, 2));
+            hanging(ModItems.yuleBauble, 2),
+            hanging(ModItems.yuleBauble, 2),
+            hanging(ModItems.yuleBauble, 2),
+            hanging(ModItems.yuleBauble, 2),
+            new ItemStack(Items.emerald));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleBauble, 4),
-            new ItemStack(Blocks.glass),
-            Items.diamond,
-            Items.snowball);
+            hanging(ModItems.yuleBauble, 3),
+            hanging(ModItems.yuleBauble, 3),
+            hanging(ModItems.yuleBauble, 3),
+            hanging(ModItems.yuleBauble, 3),
+            new ItemStack(Blocks.diamond_block));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleBauble, 5),
-            new ItemStack(Blocks.glass),
-            Items.emerald,
-            new ItemStack(Items.gold_nugget));
+            hanging(ModItems.yuleBauble, 3),
+            hanging(ModItems.yuleBauble, 3),
+            hanging(ModItems.yuleBauble, 3),
+            hanging(ModItems.yuleBauble, 3),
+            new ItemStack(Blocks.emerald_block));
 
-        // Glowing garlands (Happy Holidays light-string models).
+        // Garlands: red T1, gold T2, blue T3, green T4, silver T5.
         GameRegistry
             .addShapelessRecipe(hanging(ModItems.yuleGarland, 0), Items.glowstone_dust, Items.string, Items.redstone);
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleGarland, 1),
-            Items.glowstone_dust,
-            Items.string,
-            new ItemStack(Items.dye, 1, 11),
-            new ItemStack(Items.gold_nugget));
+            hanging(ModItems.yuleGarland, 0),
+            hanging(ModItems.yuleGarland, 0),
+            hanging(ModItems.yuleGarland, 0),
+            hanging(ModItems.yuleGarland, 0),
+            new ItemStack(Items.gold_ingot));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleGarland, 2),
-            Items.glowstone_dust,
-            Items.string,
-            new ItemStack(Items.dye, 1, 4));
+            hanging(ModItems.yuleGarland, 1),
+            hanging(ModItems.yuleGarland, 1),
+            hanging(ModItems.yuleGarland, 1),
+            hanging(ModItems.yuleGarland, 1),
+            new ItemStack(Items.diamond));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleGarland, 3),
-            Items.glowstone_dust,
-            Items.string,
-            new ItemStack(Items.dye, 1, 15),
-            Items.iron_ingot);
+            hanging(ModItems.yuleGarland, 2),
+            hanging(ModItems.yuleGarland, 2),
+            hanging(ModItems.yuleGarland, 2),
+            hanging(ModItems.yuleGarland, 2),
+            new ItemStack(Items.emerald));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleGarland, 4),
+            hanging(ModItems.yuleGarland, 3),
+            hanging(ModItems.yuleGarland, 3),
+            hanging(ModItems.yuleGarland, 3),
+            hanging(ModItems.yuleGarland, 3),
+            new ItemStack(Blocks.diamond_block));
 
-        // Tinsel / rain (Happy Holidays tinsel models).
+        // Tinsel: red T1, gold T2, green T3, blue T4, silver T5.
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleTinsel, 0),
             Items.paper,
@@ -263,19 +287,36 @@ public final class ModRecipes {
             new ItemStack(Items.dye, 1, 1));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleTinsel, 1),
-            Items.paper,
-            Items.string,
-            new ItemStack(Items.gold_nugget));
+            hanging(ModItems.yuleTinsel, 0),
+            hanging(ModItems.yuleTinsel, 0),
+            hanging(ModItems.yuleTinsel, 0),
+            hanging(ModItems.yuleTinsel, 0),
+            new ItemStack(Items.gold_ingot));
         GameRegistry.addShapelessRecipe(
             hanging(ModItems.yuleTinsel, 2),
-            Items.paper,
-            Items.string,
-            new ItemStack(Items.dye, 1, 2));
-        GameRegistry.addShapelessRecipe(hanging(ModItems.yuleTinsel, 3), Items.paper, Items.string, Items.iron_ingot);
+            hanging(ModItems.yuleTinsel, 1),
+            hanging(ModItems.yuleTinsel, 1),
+            hanging(ModItems.yuleTinsel, 1),
+            hanging(ModItems.yuleTinsel, 1),
+            new ItemStack(Items.diamond));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleTinsel, 3),
+            hanging(ModItems.yuleTinsel, 2),
+            hanging(ModItems.yuleTinsel, 2),
+            hanging(ModItems.yuleTinsel, 2),
+            hanging(ModItems.yuleTinsel, 2),
+            new ItemStack(Items.emerald));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleTinsel, 4),
+            hanging(ModItems.yuleTinsel, 3),
+            hanging(ModItems.yuleTinsel, 3),
+            hanging(ModItems.yuleTinsel, 3),
+            hanging(ModItems.yuleTinsel, 3),
+            new ItemStack(Blocks.diamond_block));
 
         // Planning table and Frost's gift finder.
         GameRegistry.addShapedRecipe(
-            new ItemStack(ModItems.yulePlanner),
+            new ItemStack(ModBlocks.yulePlanner),
             " P ",
             "PBP",
             " F ",

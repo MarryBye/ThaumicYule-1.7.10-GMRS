@@ -30,19 +30,21 @@ public final class Config {
     /** Ticks between blessing refreshes. */
     public static int treeBlessingRefreshTicks = 40;
 
-    // Holiday festival
-    /** Festival zone radius around a stage-0 tree. */
-    public static int festivalBaseRadius = 6;
-    /** Additional festival radius per tree stage. */
-    public static int festivalRadiusPerStage = 3;
-    /** Ticks between festival scans of nearby trees, ornaments, decorations and tables. */
+    // Holiday mood regions anchored by planning tables
+    /** Half-extent of the starting planning-table region (2 = 5x5 blocks). */
+    public static int festivalBaseRadius = 2;
+    /** Additional region half-extent per holiday mood level. */
+    public static int festivalRadiusPerLevel = 1;
+    /** Ticks between region scans of tables, trees, ornaments, decorations, snow and gifts. */
     public static int festivalRefreshTicks = 100;
-    /** Gifts that can exist in a festival zone before counting tree stage and festival level. */
+    /** Gifts that can exist in a mood region before the mood level bonus. */
     public static int treeBaseGifts = 2;
-    /** Extra gift capacity per tree stage. */
-    public static int treeGiftsPerStage = 2;
-    /** Ticks between attempts to place one more random surface gift. */
-    public static int treeGiftIntervalTicks = 600;
+    /** Extra gift capacity per holiday mood level. */
+    public static int treeGiftsPerLevel = 2;
+    /** Ticks between attempts to place one more random surface gift at mood level 1. */
+    public static int treeGiftIntervalTicks = 1200;
+    /** Ticks removed from the gift interval per holiday mood level (faster spawns at high levels). */
+    public static int treeGiftIntervalPerLevel = 110;
 
     // Mailbox
     /** Real-time interval between gifts, in minutes. */
@@ -94,28 +96,40 @@ public final class Config {
             200,
             "Ticks between blessing refreshes.");
 
-        festivalBaseRadius = configuration
-            .getInt("baseRadius", FESTIVAL, festivalBaseRadius, 2, 16, "Festival zone radius around a stage-0 tree.");
-        festivalRadiusPerStage = configuration.getInt(
-            "radiusPerStage",
+        festivalBaseRadius = configuration.getInt(
+            "moodBaseHalfExtent",
             FESTIVAL,
-            festivalRadiusPerStage,
-            0,
+            festivalBaseRadius,
+            1,
             8,
-            "Additional festival radius per tree stage.");
+            "Half-extent of the starting planning-table region (2 = 5x5 blocks).");
+        festivalRadiusPerLevel = configuration.getInt(
+            "radiusPerLevel",
+            FESTIVAL,
+            festivalRadiusPerLevel,
+            0,
+            4,
+            "Additional region half-extent per holiday mood level.");
         festivalRefreshTicks = configuration
-            .getInt("refreshTicks", FESTIVAL, festivalRefreshTicks, 20, 600, "Ticks between festival zone scans.");
+            .getInt("refreshTicks", FESTIVAL, festivalRefreshTicks, 20, 600, "Ticks between mood region scans.");
         treeBaseGifts = configuration
-            .getInt("baseGifts", FESTIVAL, treeBaseGifts, 1, 10, "Base gift capacity in a festival zone.");
-        treeGiftsPerStage = configuration
-            .getInt("giftsPerStage", FESTIVAL, treeGiftsPerStage, 0, 5, "Extra gift capacity per tree stage.");
+            .getInt("baseGifts", FESTIVAL, treeBaseGifts, 0, 10, "Base gift capacity in a mood region.");
+        treeGiftsPerLevel = configuration
+            .getInt("giftsPerLevel", FESTIVAL, treeGiftsPerLevel, 0, 5, "Extra gift capacity per holiday mood level.");
         treeGiftIntervalTicks = configuration.getInt(
-            "giftIntervalTicks",
+            "giftBaseIntervalTicks",
             FESTIVAL,
             treeGiftIntervalTicks,
-            20,
+            40,
             7200,
-            "Ticks between attempts to place a random surface gift.");
+            "Ticks between attempts to place a random surface gift at mood level 1.");
+        treeGiftIntervalPerLevel = configuration.getInt(
+            "giftIntervalPerLevel",
+            FESTIVAL,
+            treeGiftIntervalPerLevel,
+            0,
+            600,
+            "Ticks removed from the gift interval per holiday mood level.");
 
         mailboxIntervalMinutes = configuration
             .getInt("intervalMinutes", MAILBOX, mailboxIntervalMinutes, 1, 1440, "Minutes between mailbox gifts.");

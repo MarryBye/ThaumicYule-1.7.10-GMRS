@@ -75,13 +75,11 @@ public class ItemYuleHanging extends Item {
             return;
         }
         tooltip.add(
-            "\u00A77" + StatCollector.translateToLocalFormatted(
-                "tooltip.thaumicyule.hanging.requirement",
-                variant.getMinTreeStage(),
-                variant.getMinFestivalLevel()));
+            "\u00A77" + StatCollector
+                .translateToLocalFormatted("tooltip.thaumicyule.hanging.requirement", variant.getTier()));
         tooltip.add(
             "\u00A7b" + StatCollector
-                .translateToLocalFormatted("tooltip.thaumicyule.hanging.points", variant.getFestivalPoints()));
+                .translateToLocalFormatted("tooltip.thaumicyule.hanging.points", variant.getMoodPoints()));
         if (variant.isEmissive()) {
             tooltip.add("\u00A7e" + StatCollector.translateToLocal("tooltip.thaumicyule.hanging.glows"));
         }

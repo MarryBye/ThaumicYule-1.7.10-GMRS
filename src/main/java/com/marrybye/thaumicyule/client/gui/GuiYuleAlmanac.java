@@ -121,7 +121,7 @@ public class GuiYuleAlmanac extends GuiYuleBase {
             fontRendererObj.drawString(tr(blessing.getNameKey()), x + 8, rowY + 5, YuleUiTheme.GOLD_LIGHT);
             String maxText = trf(
                 "gui.thaumicyule.almanac.blessing.maxradius",
-                YuleFestival.getRadius(TileEntityYuleTree.MAX_STAGE));
+                YuleFestival.getHalfExtent(YuleFestival.MAX_LEVEL));
             fontRendererObj.drawString(
                 maxText,
                 x + width - 8 - fontRendererObj.getStringWidth(maxText),

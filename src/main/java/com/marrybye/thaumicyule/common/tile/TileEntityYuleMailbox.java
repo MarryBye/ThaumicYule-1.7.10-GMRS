@@ -91,11 +91,9 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         if (worldObj == null) {
             return 0;
         }
-        net.minecraft.tileentity.TileEntity tree = YuleFestival
-            .findFestivalTreeAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
-        return tree instanceof com.marrybye.thaumicyule.common.tile.TileEntityYuleTree
-            ? ((com.marrybye.thaumicyule.common.tile.TileEntityYuleTree) tree).getFestivalLevel()
-            : 0;
+        TileEntityYulePlanner planner = YuleFestival
+            .findPlannerAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
+        return planner != null ? planner.getMoodLevel() : 0;
     }
 
     private void rollGift(long now) {

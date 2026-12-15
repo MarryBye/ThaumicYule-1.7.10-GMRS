@@ -9,6 +9,7 @@ import org.lwjgl.opengl.GL11;
 import com.marrybye.thaumicyule.common.block.BlockYuleDecor;
 import com.marrybye.thaumicyule.common.block.BlockYuleGift;
 import com.marrybye.thaumicyule.common.block.BlockYuleMailbox;
+import com.marrybye.thaumicyule.common.block.BlockYulePlanner;
 import com.marrybye.thaumicyule.common.block.BlockYuleTable;
 import com.marrybye.thaumicyule.common.block.BlockYuleTree;
 
@@ -73,6 +74,9 @@ public class YuleBlockItemRenderer implements IItemRenderer {
         }
         if (block instanceof BlockYuleMailbox) {
             return "yule_mailbox";
+        }
+        if (block instanceof BlockYulePlanner) {
+            return "yule_planner";
         }
         if (block instanceof BlockYuleTable) {
             return "yule_table";

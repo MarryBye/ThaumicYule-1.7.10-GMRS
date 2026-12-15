@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 
+import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.item.ModItems;
 
 /** Weighted gift tables. Each tier is a plain array of equally likely stacks. */
@@ -47,9 +48,9 @@ public final class YuleLoot {
                     new ItemStack(ModItems.frozenStar, 8 + rand.nextInt(5)),
                     new ItemStack(ModItems.magicMandarin, 8 + rand.nextInt(5)),
                     new ItemStack(ModItems.yuleBauble, 1, 3 + rand.nextInt(3)),
-                    new ItemStack(ModItems.yuleGarland, 1, 2 + rand.nextInt(2)),
-                    new ItemStack(ModItems.yuleTinsel, 1, 2 + rand.nextInt(2)),
-                    new ItemStack(ModItems.yulePlanner, 1));
+                    new ItemStack(ModItems.yuleGarland, 1, 2 + rand.nextInt(3)),
+                    new ItemStack(ModItems.yuleTinsel, 1, 2 + rand.nextInt(3)),
+                    new ItemStack(ModBlocks.yulePlanner, 1));
             case COMMON:
             default:
                 return pick(

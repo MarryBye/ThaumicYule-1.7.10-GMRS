@@ -12,6 +12,7 @@ public final class YuleUiButton {
     private final int width;
     private final int height;
     private final String labelKey;
+    private String literalText;
     private boolean enabled = true;
 
     public YuleUiButton(int id, int x, int y, int width, int height, String labelKey) {
@@ -47,6 +48,10 @@ public final class YuleUiButton {
         return enabled;
     }
 
+    public void setLiteralText(String literalText) {
+        this.literalText = literalText;
+    }
+
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
@@ -73,7 +78,7 @@ public final class YuleUiButton {
         YuleUiDraw.rect(x + 1, y + 1, x + width - 1, y + height - 1, fill);
         YuleUiDraw.rect(x + 2, y + 2, x + width - 2, y + 3, enabled ? 0x55FFE7B0 : 0x22888888);
         int textColor = enabled ? (hovered ? 0xFFFFF3D0 : YuleUiTheme.TEXT) : 0xFF9AA39D;
-        YuleUiDraw
-            .centered(font, StatCollector.translateToLocal(labelKey), x + width / 2, y + (height - 8) / 2, textColor);
+        String label = literalText != null ? literalText : StatCollector.translateToLocal(labelKey);
+        YuleUiDraw.centered(font, label, x + width / 2, y + (height - 8) / 2, textColor);
     }
 }

@@ -1,42 +1,78 @@
 # Thaumic Yule
 
 Holiday magic for Minecraft 1.7.10, powered by Thaumcraft 4. Awaken the Thaum-Yolka with essentia drawn passively from
-nearby Thaumcraft jars, choose its beacon-like blessing as it grows from a frozen sapling to a 28-block tree, receive
-gifts from Frost's magic mailbox decorated with holiday blocks, and set a holiday table with four magical dishes.
+nearby Thaumcraft jars, choose its blessing as it grows from a frozen sapling to a 28-block tree, receive gifts from
+Frost's magic mailbox, and set a holiday table with four magical dishes.
 
 ## Contents
 
-- **Thaum-Yolka.** The Frozen Solstice Sapling grows through six stages (2.5, 6, 10.5, 15.5, 21.5 and 28 blocks).
-  It scans Thaumcraft jars within the configured radius and drains the aspects listed in its GUI. Stage-ups trigger
-  fireworks particles, a sound and a chat announcement. From stage 2 it applies one of three selectable blessings
-  (Resistance and Fire Resistance, Speed and Haste, or Regeneration and Saturation) to players within its festival
-  zone. Every stage spawns random surface gifts in the zone (never in caves; player houses are allowed), with more and
-  better gifts at higher stages and festival levels.
-- **Tree decoration slots.** Right-click a tree to open its container screen with three hangable slots: bauble,
-  garland and tinsel. There are 6 baubles, 4 glowing garland lights and 4 tinsels, each with a crafting recipe, festival
-  point value and a minimum tree stage + festival level requirement shown in its tooltip. Installed items render on
-  the tree model; light garlands glow and make the tree emit light.
-- **Holiday Festival.** The tree is the centre of a festive zone whose radius starts at 6 blocks and grows by 3 blocks
-  per stage (up to 21 by default). Festival points come from the tree itself, hung ornaments, placed decorations
-  (+2 each) and holiday tables (+3 each, +5 extra for a set table). Only one tree contributes points to its zone;
-  nearby trees do not stack, and only the largest overlapping tree gives blessings and spawns gifts. Festival
-  level 1–10 drives gift capacity/quality, buff radius and mailbox rarity.
-- **Frost's Magic Mailbox.** Once per real-time interval (60 minutes by default) it rolls one gift. The Holiday
-  Festival level covering the mailbox decides the rarity: Common, Rare (level 3), Epic (5) or Legendary (7). The gift
-  waits in the mailbox until opened through its GUI; the timer keeps running while you are offline.
-- **Holiday Planning Table and Frost's Gift Finder.** The Planning Table item opens a readout of the festival zone
-  covering you: level, points to the next level, radius, gift capacity/remaining gifts, score breakdown and tree
-  summary. Frost's Gift Finder points toward the nearest gift block within 64 blocks by distance and direction.
+- **Holiday Planning Table.** A wall-mounted 3D calendar/board crafted from 3 paper, a book and a feather (shaped).
+  There is no holiday mood anywhere in the world until a planning table is placed. Placing it creates a 5x5 starting
+  region around the table; the mood stays inactive until a Thaum-Yolka is placed inside that region. Right-click the
+  table to open the region screen with the current tree level, holiday mood level, score breakdown, region size,
+  gift count/spawn interval, a 3D region toggle, the region blessing and passive upgrades.
+- **Thaum-Yolka.** The Frozen Solstice Sapling grows through six stages (tree levels 0–5; 2.5, 6, 10.5, 15.5, 21.5 and
+  28 blocks). It scans Thaumcraft jars within the configured radius and drains the aspects listed in its screen.
+  Stage-ups trigger fireworks particles, a sound and a chat announcement. Only one tree (the strongest one) counts for
+  a planning-table region. The tree renders only ornaments placed by the player in its three slots; there are no
+  automatic tree ornaments, candles or topper.
+- **Tree screen.** Right-click a tree to open its container screen with the tree level, height, essentia jar count,
+  the aspects needed for the next level, the tree's own mood points, the ornament mood points and three hangable slots
+  (bauble, garland, tinsel) plus the player inventory.
+- **Tree ornament tiers.** Each of the three categories has five tiers; the ornament tier is the minimum tree level
+  required, and a higher-level tree can always wear lower-tier ornaments. Every next tier is crafted from 4 ornaments of
+  the previous tier plus a new resource. Mood points grow with the tier:
+  - Tier 1: 10 points — bauble red (glass + red dye), garland red (glowstone dust + string + redstone), tinsel red
+    (paper + string + red dye).
+  - Tier 2: 20 points — 4 tier-1 ornaments + gold ingot.
+  - Tier 3: 35 points — 4 tier-2 ornaments + diamond.
+  - Tier 4: 55 points — 4 tier-3 ornaments + emerald.
+  - Tier 5: 80 points — 4 tier-4 ornaments + diamond block (ice bauble, silver garland, silver tinsel) or emerald
+    block (emerald bauble).
+  Installed items render on the tree model; light garlands glow and make the tree emit light.
+- **Holiday mood scoring.**
+  | Source | Points | Cap / limit |
+  | --- | --- | --- |
+  | Snow blocks and snow layers | +1 each | 20 counted (20 points max) |
+  | Decorations (both decoration blocks) | +2 each | 32 counted (64 points max) |
+  | Tree ornaments | 10 / 20 / 35 / 55 / 80 by tier | 3 slots (240 points max) |
+  | Holiday tables | +20 empty, +50 extra when set (70 set) | 4 tables (280 points max) |
+  | Thaum-Yolka | 25 + 55 × tree level | 1 tree (300 points at level 5) |
+
+  The maximum is 904 points. Mood levels 1–10 start at 0, 100, 210, 330, 460, 590, 710, 810, 875 and 900 points.
+  Snow is the smallest source and is capped so a snowy biome cannot max the region by itself; reaching high levels needs
+  the tree, high-tier ornaments, set tables, decorations and snow together.
+- **Holiday mood effects.** The square region starts at 5x5 blocks and grows by 2 blocks per mood level (5x5 at level 1,
+  23x23 at level 10; half-extent 2 + level − 1). The same half-extent is the buff range from the table. Gift capacity is
+  `2 + 2 × mood level` (4 at level 1, 22 at level 10; Bountiful Gifts adds 2) and the spawn attempt interval is
+  `max(40, 1200 − 110 × (level − 1))` ticks (60 s at level 1 down to 10.5 s at level 10; Bountiful Gifts is 20% faster).
+  Gifts spawn on surfaces, roofs and lit house floors inside the region and never in caves.
+- **Region blessing.** The planning-table screen selects one of three blessings for all players inside the region:
+  Warmth of the Hearth (Resistance + Fire Resistance), Holiday Cheer (Speed + Haste) or Bountiful Table (Regeneration
+  + Saturation). Their range is the current region size and their duration refreshes while players stay inside.
+- **Passive upgrades.** Unlocked by mood level and toggled in the planning-table screen:
+  - Bountiful Gifts (level 3): +2 gift capacity and 20% faster gift spawns.
+  - Frostlight (level 5): Night Vision for players in the region.
+  - Hearthward (level 7): Fire Resistance for players in the region.
+  - Yule Fortune (level 9): better rarity for gifts spawned in the region.
+- **3D region display.** The planning-table screen has a "Show region in 3D" button that toggles a translucent gold
+  box around the current region bounds in the world; open the table again to show or hide it.
+- **Frost's Magic Mailbox.** Once per real-time interval (60 minutes by default) it rolls one gift. The holiday mood
+  level of the planning-table region covering the mailbox decides the rarity: Common, Rare (level 3), Epic (5) or
+  Legendary (7). The gift waits in the mailbox until opened through its GUI; the timer keeps running while you are
+  offline.
 - **Magic Holiday Table.** Put Nether Mulled Wine, Archmage's Olivier, Icy Gingerbread and Yuletide Cake on the
   table. A complete table becomes a buffet with five servings; every serving restores hunger and grants the
-  long-lasting Feast of Yule blessing (Regeneration, Resistance and Saturation).
+  long-lasting Feast of Yule blessing (Regeneration, Resistance and Saturation). Up to four tables count towards the
+  region mood; set tables give the full bonus.
 - **World decorations.** 32 placeable decoration variants across two metadata blocks. `yule_decor` holds 16: holiday
   wreath, stocking, candle, candy cane, gingerbread house, fir branch with candle, sled, snowman, gift box, mistletoe
   ball, red/green/blue gumdrops, spiced tea kettle, holiday lantern and miniature spruce. `yule_decor_festive` holds
   16: giant red/gold/blue/green baubles, red/gold/silver/green jingle bells, nutcracker, holiday elf, milk and
   cookies, yule log cake, holiday ham, Christmas pudding, gift wrapping station and music box. Every variant is a
-  purely decorative block with its own craft and model-fitted selection/collision hitbox; each placed decoration adds
-  +2 festival points in the covering tree's zone and contributes to mailbox rarity through the festival level.
+  purely decorative block with its own craft and model-fitted selection/collision hitbox.
+- **Frost's Gift Finder.** Right-click to point toward the nearest holiday gift block within 64 blocks by distance and
+  direction.
 - **Item interactions.** Right-click a Frozen Star to open the shared Holiday Almanac, or right-click a tree with it
   to feed a spark of essence into the current stage. Every dish grants its own potion effect when eaten; Naughty Coal
   crumbles into black smoke. Placeable blocks use their real 3D models in inventory slots, while ordinary items stay
@@ -92,42 +128,23 @@ them and with Thaumcraft addons are planned in `docs/PLAN.md`.
 
 ## Using the mod
 
-### Thaum-Yolka
+### Holiday Planning Table
 
-Place the Frozen Solstice Sapling and right-click it to open its screen. Put Thaumcraft essentia jars (not void jars)
-around it within the configured radius. Each feeding pass takes one point of every aspect still needed for the current
-stage. The stage requirements are:
+Craft the wall-mounted Holiday Planning Table and place it on a solid wall. It creates the starting 5x5 region centred
+on the table; without a Thaum-Yolka inside the region the screen shows the region as inactive and no mood, buffs or
+gifts are produced. Once a tree is inside, mood starts updating every scan and right-clicking the table opens the
+region controls. Breaking the table removes the region; breaking the wall it hangs on drops the table.
 
-| Stage | Aspects |
-| --- | --- |
-| Frozen Sapling to Barren Fir | Cold 8, Light 8 |
-| Barren Fir to Dressed Fir | Tree 12, Plant 8 |
-| Dressed Fir to Lantern Fir | Order 12, Crystal 8 |
-| Lantern Fir to Starlit Fir | Fire 12, Energy 8 |
-| Starlit Fir to Grand Yule Tree | Magic 12, Aura 8, Greed 8 |
+Tree and ornament craft recipes:
 
-Select the blessing in the same screen. The blessing and gift zone radius is 6 blocks at stage 0, +3 per stage (up to
-21 blocks by default). The screen also shows the Holiday Festival level, points to the next level, zone radius and how
-many gifts are in the zone / still to appear.
-
-#### Tree decorations
-
-Use the three slots in the tree screen: bauble, garland and tinsel. Hold the matching item and click the slot (or
-shift-click from your inventory); click a filled slot to take the decoration back. Requirements are checked both when
-placing and on the server. Crafts:
-
-- Baubles: red = glass + red dye; gold = glass + yellow dye + gold nugget; blue = glass + blue dye; green = glass +
-  green dye; ice = glass + diamond + snowball; emerald = glass + emerald + gold nugget.
-- Garlands (glowing): red = glowstone dust + string + redstone; gold = glowstone dust + string + yellow dye + gold
-  nugget; blue = glowstone dust + string + blue dye; silver = glowstone dust + string + white dye + iron ingot.
-- Tinsel: red = paper + string + red dye; gold = paper + string + gold nugget; green = paper + string + green dye;
-  silver = paper + string + iron ingot.
-- Holiday Planning Table: 4 paper + book + feather (shaped).
-- Frost's Gift Finder: 4 Frozen Stars + compass (shaped).
+- Frozen Solstice Sapling: spruce sapling + 2 snowballs + Frozen Star.
+- Holiday Planning Table: 3 paper + book + feather (shaped: `" P "`, `"PBP"`, `" F "`).
+- Ornaments: see the tier table in Contents; all higher tiers are shapeless `4 previous ornaments + resource`.
 
 #### World decorations
 
-All 32 world decorations are crafted at a normal crafting table; placement has no GUI and only adds festival points.
+All 32 world decorations are crafted at a normal crafting table; placement has no GUI. Each placed decoration adds
++2 mood points in the region, up to 32 counted decorations.
 
 - Mistletoe ball: spruce leaves + string + bone meal. Gumdrops (2 each): sugar + slime ball + red, green or lapis-blue
   dye. Spiced tea kettle: 4 iron ingots + bowl (shaped). Holiday lantern: 4 glass + torch (shaped). Miniature spruce:
@@ -139,12 +156,30 @@ All 32 world decorations are crafted at a normal crafting table; placement has n
   porkchops + bowl + sugar. Christmas pudding: sugar + wheat + egg + cocoa beans. Gift wrapping station: 6 oak planks +
   chest + 2 sticks (shaped). Music box: 4 spruce planks + note block (shaped).
 
+### Thaum-Yolka
+
+Place the Frozen Solstice Sapling and right-click it to open its screen. Put Thaumcraft essentia jars (not void jars)
+around it within the configured radius. Each feeding pass takes one point of every aspect still needed for the current
+level. The level requirements are:
+
+| Tree level | Aspects |
+| --- | --- |
+| Frozen Sapling to Barren Fir | Cold 8, Light 8 |
+| Barren Fir to Dressed Fir | Tree 12, Plant 8 |
+| Dressed Fir to Lantern Fir | Order 12, Crystal 8 |
+| Lantern Fir to Starlit Fir | Fire 12, Energy 8 |
+| Starlit Fir to Grand Yule Tree | Magic 12, Aura 8, Greed 8 |
+
+The screen shows the tree level, height, jar count, required aspects, tree mood points, ornament mood points, three
+ornament slots and the player inventory. The tree's selection/collision bounds follow its current level instead of
+staying at the sapling size.
+
 ### Frost's Magic Mailbox
 
-Place the mailbox and open its screen to see the next delivery and the festival level covering it. The mailbox rarity
-is rolled when the gift arrives from the current festival level (Common below 3, Rare at 3+, Epic at 5+, Legendary at
-7+). Raise the level with a bigger tree, hung ornaments, placed decorations and holiday tables. The gift is stored
-until you press "Open gift".
+Place the mailbox and open its screen to see the next delivery and the holiday mood level covering it. The mailbox
+rarity is rolled when the gift arrives from the current mood level (Common below 3, Rare at 3+, Epic at 5+, Legendary at
+7+). Raise the level with a bigger tree, higher-tier ornaments, snow, decorations and up to four holiday tables. The
+gift is stored until you press "Open gift".
 
 ### Holiday Table
 
@@ -157,11 +192,15 @@ Resistance (Mulled Wine), Saturation (Olivier), Speed (Icy Gingerbread) or Regen
 
 `/yuletide` is available to every player and acts on the nearest object within 16 blocks:
 
-- `/yuletide kit` gives a debug kit with every block, decoration variant, dish and 64 Frozen Stars.
-- `/yuletide tree <0-5>` sets the tree stage; `tree feed` completes the current stage; `tree info` prints the
-  stage, jars, blessing, festival level/points/radius/gifts and aspect progress; `tree gift` places one extra random
-  gift; `tree reset` returns it to stage 0; `tree bless <0-2>` selects a blessing for testing.
-- `/yuletide mailbox ready` makes the mailbox prepare the next gift immediately; `mailbox info` shows decorations,
+- `/yuletide kit` gives a debug kit with every block, all 32 decoration variants, all 16 ornament variants, Frost's
+  Gift Finder, dishes and 64 Frozen Stars (overflow stacks drop at the player).
+- `/yuletide tree <0-5>` sets the tree level; `tree feed` completes the current level; `tree info` prints the level,
+  jars, tree/ornament mood points and aspect progress; `tree gift` places one extra random gift via the nearest
+  planning table; `tree reset` returns it to level 0; `tree bless <0-2>` selects the nearest table's region blessing.
+- `/yuletide planner info` prints the mood level, points, region size, gifts, breakdown and blessing; `planner gift`
+  places one extra random gift; `planner bless <0-2>` selects the region blessing; `planner passive <0-3>` toggles an
+  unlocked passive upgrade.
+- `/yuletide mailbox ready` makes the mailbox prepare the next gift immediately; `mailbox info` shows the mood level,
   interval and pending gift/timer; `mailbox reset` restarts the full timer.
 - `/yuletide table fill`, `table clear` and `table info` fill, empty or inspect the table.
 

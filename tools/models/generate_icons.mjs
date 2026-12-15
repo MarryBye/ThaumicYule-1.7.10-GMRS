@@ -20,6 +20,7 @@ const OUT = 16;
 const jobs = [
   ['yule_tree', 'yule_tree.png', 'blocks'],
   ['yule_mailbox', 'yule_mailbox.png', 'blocks'],
+  ['yule_planner', 'yule_planner.png', 'blocks'],
   ['yule_table', 'yule_table.png', 'blocks'],
   ['yule_wreath', 'decor_wreath.png', 'blocks'],
   ['yule_stocking', 'decor_stocking.png', 'blocks'],
@@ -64,10 +65,12 @@ const jobs = [
   ['yule_lights_gold', 'yule_lights_gold.png', 'items'],
   ['yule_lights_blue', 'yule_lights_blue.png', 'items'],
   ['yule_lights_silver', 'yule_lights_silver.png', 'items'],
+  ['yule_lights_green', 'yule_lights_green.png', 'items'],
   ['yule_tinsel_red', 'yule_tinsel_red.png', 'items'],
   ['yule_tinsel_gold', 'yule_tinsel_gold.png', 'items'],
   ['yule_tinsel_green', 'yule_tinsel_green.png', 'items'],
-  ['yule_tinsel_silver', 'yule_tinsel_silver.png', 'items']
+  ['yule_tinsel_silver', 'yule_tinsel_silver.png', 'items'],
+  ['yule_tinsel_blue', 'yule_tinsel_blue.png', 'items']
 ];
 
 function decodePng(file) {

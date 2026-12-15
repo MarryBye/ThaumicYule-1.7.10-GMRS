@@ -61,21 +61,13 @@ public class RenderYuleTree extends TileEntitySpecialRenderer {
         YuleHangingVariant tinsel = tree.getOrnamentVariant(YuleHangingCategory.TINSEL);
 
         if (bauble != null) {
-            drawOrnaments(stage, bauble.getModelName(), false);
-        } else if (stage >= 2) {
-            drawOrnaments(stage, "yule_ornament", true);
+            drawOrnaments(stage, bauble.getModelName());
         }
         if (garland != null) {
             drawHangingRing(stage, garland, GARLAND_RINGS, 0.8F, 7.0F, 1.0F, garland.isEmissive());
         }
         if (tinsel != null) {
             drawHangingRing(stage, tinsel, TINSEL_RINGS, 0.65F, 9.0F, 0.72F, false);
-        }
-        if (stage >= 3) {
-            drawBranchCandles(stage);
-        }
-        if (stage >= 4) {
-            drawStar(stage);
         }
         YuleModelRenderer.endModelPass();
     }
@@ -95,7 +87,7 @@ public class RenderYuleTree extends TileEntitySpecialRenderer {
         return radius;
     }
 
-    private void drawOrnaments(int stage, String modelName, boolean colourVariants) {
+    private void drawOrnaments(int stage, String modelName) {
         int rings = Math.min(ORNAMENT_RINGS.length, Math.max(1, stage));
         for (int ring = 0; ring < rings; ring++) {
             float ringY = ORNAMENT_RINGS[ring];
@@ -106,28 +98,12 @@ public class RenderYuleTree extends TileEntitySpecialRenderer {
                 float px = 8.0F + (float) Math.cos(angle) * ringRadius;
                 float pz = 8.0F + (float) Math.sin(angle) * ringRadius;
                 float size = 0.10F + stage * 0.018F + (ring & 1) * 0.008F;
-                float r = 1.0F, g = 1.0F, b = 1.0F;
-                if (colourVariants) {
-                    if (ring == 1) {
-                        r = 1.0F;
-                        g = 0.78F;
-                        b = 0.78F;
-                    } else if (ring == 2) {
-                        r = 0.80F;
-                        g = 0.92F;
-                        b = 1.0F;
-                    } else if (ring == 3) {
-                        r = 1.0F;
-                        g = 0.90F;
-                        b = 0.55F;
-                    }
-                }
                 GL11.glPushMatrix();
                 GL11.glTranslatef(px, ringY - 1.0F, pz);
                 GL11.glRotatef(ring * 31.0F + i * 67.0F, 0.0F, 1.0F, 0.0F);
                 GL11.glScalef(size, size, size);
                 GL11.glTranslatef(-8.0F, 0.0F, -8.0F);
-                YuleModelRenderer.drawModel(modelName, r, g, b, !colourVariants && modelName.contains("ice"));
+                YuleModelRenderer.drawModel(modelName, 1.0F, 1.0F, 1.0F, modelName.contains("ice"));
                 GL11.glPopMatrix();
             }
         }
@@ -173,33 +149,4 @@ public class RenderYuleTree extends TileEntitySpecialRenderer {
         GL11.glPopMatrix();
     }
 
-    private void drawBranchCandles(int stage) {
-        float[] heights = { 15.5F, 20.0F, 24.0F };
-        int count = stage == 3 ? 2 : 3;
-        for (int i = 0; i < count; i++) {
-            float ringY = heights[i];
-            float ringRadius = surfaceRadius(ringY) + 0.45F;
-            double angle = Math.toRadians(60.0D + i * 130.0D);
-            float px = 8.0F + (float) Math.cos(angle) * ringRadius;
-            float pz = 8.0F + (float) Math.sin(angle) * ringRadius;
-            float size = 0.10F + stage * 0.008F;
-            GL11.glPushMatrix();
-            GL11.glTranslatef(px, ringY - 1.0F, pz);
-            GL11.glRotatef(i * 70.0F, 0.0F, 1.0F, 0.0F);
-            GL11.glScalef(size, size, size);
-            GL11.glTranslatef(-8.0F, 0.0F, -8.0F);
-            YuleModelRenderer.drawModel("yule_candle", 1.0F, 0.96F, 0.80F, true);
-            GL11.glPopMatrix();
-        }
-    }
-
-    private void drawStar(int stage) {
-        float size = 0.085F + stage * 0.028F;
-        GL11.glPushMatrix();
-        GL11.glTranslatef(8.0F, 29.2F, 8.0F);
-        GL11.glScalef(size, size, size);
-        GL11.glTranslatef(-8.0F, 0.0F, -8.0F);
-        YuleModelRenderer.drawModel("yule_star", 1.0F, 0.95F, 0.74F, true);
-        GL11.glPopMatrix();
-    }
 }

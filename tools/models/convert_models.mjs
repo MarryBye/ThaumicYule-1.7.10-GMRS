@@ -80,6 +80,7 @@ const directTextures = {
 // The yule_tree model is generated separately by tools/models/generate_tree.mjs.
 const models = [
   { out: 'yule_mailbox', file: 'mighty_mail/mail_box.json', extraTextures: { texture: 'mighty_mail:block/spruce_mail_box' }, bakeScale: 0.8, bakePivot: [8, 0, 8] },
+  { out: 'yule_planner', file: 'noel/advent_calendar.json' },
   { out: 'yule_table', file: 'blockmodels/172_a_modern_wooden_table.json' },
   { out: 'yule_wreath', file: 'noel/wreath.json', bakeTranslate: [0, 0, 5.875] },
   { out: 'yule_stocking', file: 'noel/model_stocking.json', bakeTranslate: [0, -2.55, -7.5] },
@@ -115,8 +116,6 @@ const models = [
   { out: 'yule_christmas_pudding', file: 'happy_holidays/christmas_pudding.json' },
   { out: 'yule_gift_station', file: 'happy_holidays/gift_wrapping_station.json', bakeScale: 0.92, bakePivot: [8, 0, 8] },
   { out: 'yule_music_box', file: 'happy_holidays/music_box.json' },
-  { out: 'yule_star', file: 'noel/model_star.json', extraTextures: { star: 'block/gold_block' } },
-  { out: 'yule_ornament', file: 'noel/ornament_floor.json', extraTextures: { '0': 'noel:block/red_stained_ornament', '1': 'block/anvil' } },
   // Hangable ornaments for the tree GUI: Noel CC0 baubles and Happy Holidays MIT garlands/tinsel.
   { out: 'yule_bauble_red', file: 'noel/ornament_red_floor.json' },
   { out: 'yule_bauble_gold', file: 'noel/ornament_gold_floor.json' },
@@ -128,10 +127,12 @@ const models = [
   { out: 'yule_lights_gold', file: 'happy_holidays/gold_christmas_lights.json' },
   { out: 'yule_lights_blue', file: 'happy_holidays/blue_christmas_lights.json' },
   { out: 'yule_lights_silver', file: 'happy_holidays/silver_christmas_lights.json' },
+  { out: 'yule_lights_green', file: 'happy_holidays/green_christmas_lights.json' },
   { out: 'yule_tinsel_red', file: 'happy_holidays/red_tinsel.json' },
   { out: 'yule_tinsel_gold', file: 'happy_holidays/gold_tinsel.json' },
   { out: 'yule_tinsel_green', file: 'happy_holidays/green_tinsel.json' },
-  { out: 'yule_tinsel_silver', file: 'happy_holidays/silver_tinsel.json' }
+  { out: 'yule_tinsel_silver', file: 'happy_holidays/silver_tinsel.json' },
+  { out: 'yule_tinsel_blue', file: 'happy_holidays/blue_tinsel.json' }
 ];
 
 function pngInfo(file) {
@@ -298,9 +299,10 @@ function convert(spec) {
       const fc = faces[dir];
       if (!fc) continue;
       let uv = face.uv || [0, 0, info.w, info.h];
+      // Minecraft Blockbench JSON UVs are always in a 0..16 space, independent of the texture resolution.
       const uvCorners = rotateUv([uv[0], uv[1], uv[2], uv[3]], face.rotation || 0).map(([u, v]) => [
-        Math.max(0, Math.min(1, u / info.w)),
-        Math.max(0, Math.min(1, v / info.h))
+        Math.max(0, Math.min(1, u / 16)),
+        Math.max(0, Math.min(1, v / 16))
       ]);
       let verts = fc.c.map(p => (rotation ? rotateVec(p, origin, rotation.axis, rotation.angle || 0) : p.slice()));
       const tr = spec.bakeTranslate || [0, 0, 0];

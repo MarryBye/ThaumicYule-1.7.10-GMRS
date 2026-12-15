@@ -27,23 +27,26 @@ Repository: https://github.com/YourMediocrePal/Noel (branch `1.17.1_Fabric`). Th
 is kept at `tools/models/source/noel/LICENSE-CC0.txt`.
 
 Used for: the wreath model and ribbon texture, stocking model, present model and textures, candle model and texture,
-star topper model, red ornament model and texture, the hangable bauble models and textures (`ornament_red_floor`,
-`ornament_gold_floor`, `ornament_blue_floor`, `ornament_green_floor`, `ornament_diamond_floor`,
-`ornament_emerald_floor` and their block textures; `ornament_floor.json` is the shared parent geometry), the world
-decoration models and textures `mistletoe_floor`, `red_gumdrop_floor`, `green_gumdrop_floor`, `blue_gumdrop_floor`,
-`tea_kettle`, `lamp` and `shrub_tree` (`mistletoe`, `red_gumdrop`, `green_gumdrop`, `blue_gumdrop`, `kettle_side` and
-`kettle_top` textures), and the item icons for Mulled Wine and Icy Gingerbread, plus the base for Magic Mandarin.
-Changes: converted Minecraft JSON models to baked quads; wall-mounted stocking, wreath and candle models were
-recentred or scaled for free-standing decoration blocks; the mistletoe, tea kettle and mini spruce were recentred or
-scaled to fit one block; the star topper uses the gold-block texture; the Magic Mandarin icon is the Noel sugar-plum
-icon with its hue shifted toward orange.
+the hangable bauble models and textures (`ornament_red_floor`, `ornament_gold_floor`, `ornament_blue_floor`,
+`ornament_green_floor`, `ornament_diamond_floor`, `ornament_emerald_floor` and their block textures;
+`ornament_floor.json` is the shared parent geometry), the world decoration models and textures `mistletoe_floor`,
+`red_gumdrop_floor`, `green_gumdrop_floor`, `blue_gumdrop_floor`, `tea_kettle`, `lamp` and `shrub_tree` (`mistletoe`,
+`red_gumdrop`, `green_gumdrop`, `blue_gumdrop`, `kettle_side` and `kettle_top` textures), the wall-mounted Holiday
+Planning Table model `advent_calendar` and its `advent_calendar`/`advent_calendar_back` textures, and the item icons
+for Mulled Wine and Icy Gingerbread, plus the base for Magic Mandarin. Changes: converted Minecraft JSON models to
+baked quads with standard 0..16 UV space normalized to texture coordinates (fixing non-16px textures such as the
+48x32 bauble sheets and 64x64 festive sheets); wall-mounted stocking, wreath and candle models were recentred or scaled
+for free-standing decoration blocks; the mistletoe, tea kettle and mini spruce were recentred or scaled to fit one
+block; the planning table stays a thin 1px wall-mounted calendar; the Magic Mandarin icon is the Noel sugar-plum icon
+with its hue shifted toward orange.
 
 ### Happy Holidays by jumpcutfindo (MIT)
 
 Repository: https://github.com/jumpcutfindo/happy-holidays (branch `master`); the repository `LICENSE.txt` (MIT) is
 kept at `tools/models/source/happy_holidays/LICENSE.txt`. Used for the hangable garland and tinsel models and textures:
-`red_christmas_lights`, `gold_christmas_lights`, `blue_christmas_lights`, `silver_christmas_lights`, `red_tinsel`,
-`gold_tinsel`, `green_tinsel` and `silver_tinsel`; and for the festive world decoration models and textures
+`red_christmas_lights`, `gold_christmas_lights`, `blue_christmas_lights`, `green_christmas_lights`,
+`silver_christmas_lights`, `red_tinsel`, `gold_tinsel`, `green_tinsel`, `blue_tinsel` and `silver_tinsel`; and for the
+festive world decoration models and textures
 `big_red_bauble`, `big_gold_bauble`, `big_blue_bauble`, `big_green_bauble`, `red_christmas_bells`,
 `gold_christmas_bells`, `silver_christmas_bells`, `green_christmas_bells`, `nutcracker_ornament`, `santa_elf_ornament`,
 `milk_and_cookies`, `log_cake`, `christmas_ham`, `christmas_pudding`, `gift_wrapping_station` and `music_box`. Changes:
@@ -55,8 +58,8 @@ garland light-string models are rendered unlit/emissive on the tree and the tree
 
 Repository: https://github.com/MrCrayfish/MightyMail (branch `multiloader/1.21.8`); the repository `LICENSE` (MIT) is
 kept at `tools/models/source/mighty_mail/LICENSE`. The mailbox model `mail_box.json` and its spruce texture are used
-for Frost's Magic Mailbox. Changes: converted to baked quads. The model file's original header credit is preserved in
-the source copy.
+for Frost's Magic Mailbox. Changes: converted to baked quads, scaled 0.8x to fit one block. The model file's original
+header credit is preserved in the source copy.
 
 ### Generated Thaum-Yolka model
 
@@ -75,13 +78,14 @@ textures used by the converted table, snowman, Noel and Happy Holidays models (i
 wool, glass, torch, oak log/planks, red stained glass and lime terracotta for the tea kettle, lantern and miniature
 spruce), the spruce leaves/log textures used by the generated Thaum-Yolka model, plus item icons for Frozen Star
 (nether star), Naughty Coal (coal), Archmage's Olivier (rabbit stew), Yuletide Cake (cake), the Frozen Solstice Sapling
-item icon (spruce sapling), the Holiday Planning Table (writable book) and Frost's Gift Finder (clock). These textures
-remain Mojang assets.
+item icon (spruce sapling) and Frost's Gift Finder (clock). These textures remain Mojang assets. The Holiday Planning
+Table block icon is generated from the Noel advent-calendar model rather than a Mojang item texture.
 
 ### Generated inventory icons
 
-The block item icons under `assets/thaumicyule/textures/blocks/` and the hangable ornament/garland/tinsel item icons
-under `assets/thaumicyule/textures/items/` are 16x16 renders of the models, produced by `tools/models/generate_icons.mjs`.
+The block item icons (including the 32 decoration icons and the Holiday Planning Table icon) under
+`assets/thaumicyule/textures/blocks/` and the hangable ornament/garland/tinsel item icons under
+`assets/thaumicyule/textures/items/` are 16x16 renders of the models, produced by `tools/models/generate_icons.mjs`.
 They are not hand-drawn; each icon is a downsampled software render of the corresponding model. Placeable blocks use
 their real 3D models in inventory slots through `YuleBlockItemRenderer`, while ordinary items keep 2D item textures.
 

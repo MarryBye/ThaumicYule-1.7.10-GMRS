@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
+import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
@@ -13,6 +14,7 @@ public final class ModBlocks {
 
     public static Block yuleTree;
     public static Block yuleMailbox;
+    public static Block yulePlanner;
     public static Block yuleTable;
     public static Block yuleGift;
     public static Block yuleDecor;
@@ -25,6 +27,8 @@ public final class ModBlocks {
         GameRegistry.registerBlock(yuleTree, "yule_tree");
         yuleMailbox = new BlockYuleMailbox();
         GameRegistry.registerBlock(yuleMailbox, "yule_mailbox");
+        yulePlanner = new BlockYulePlanner();
+        GameRegistry.registerBlock(yulePlanner, "yule_planner");
         yuleTable = new BlockYuleTable();
         GameRegistry.registerBlock(yuleTable, "yule_table");
         yuleGift = new BlockYuleGift();
@@ -36,6 +40,7 @@ public final class ModBlocks {
 
         GameRegistry.registerTileEntity(TileEntityYuleTree.class, "thaumicyule.yule_tree");
         GameRegistry.registerTileEntity(TileEntityYuleMailbox.class, "thaumicyule.yule_mailbox");
+        GameRegistry.registerTileEntity(TileEntityYulePlanner.class, "thaumicyule.yule_planner");
         GameRegistry.registerTileEntity(TileEntityYuleTable.class, "thaumicyule.yule_table");
         GameRegistry.registerTileEntity(TileEntityYuleDecor.class, "thaumicyule.yule_decor");
     }

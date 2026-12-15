@@ -75,18 +75,18 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.festivalBaseRadius.tooltip",
             () -> Config.festivalBaseRadius,
             value -> Config.festivalBaseRadius = value,
-            6,
             2,
-            16);
+            1,
+            8);
         builder.integer(
             festival,
-            "config.thaumicyule.festivalRadiusPerStage",
-            "config.thaumicyule.festivalRadiusPerStage.tooltip",
-            () -> Config.festivalRadiusPerStage,
-            value -> Config.festivalRadiusPerStage = value,
-            3,
+            "config.thaumicyule.festivalRadiusPerLevel",
+            "config.thaumicyule.festivalRadiusPerLevel.tooltip",
+            () -> Config.festivalRadiusPerLevel,
+            value -> Config.festivalRadiusPerLevel = value,
+            1,
             0,
-            8);
+            4);
         builder.integer(
             festival,
             "config.thaumicyule.festivalRefreshTicks",
@@ -104,14 +104,14 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             () -> Config.treeBaseGifts,
             value -> Config.treeBaseGifts = value,
             2,
-            1,
+            0,
             10);
         builder.integer(
             festival,
-            "config.thaumicyule.treeGiftsPerStage",
-            "config.thaumicyule.treeGiftsPerStage.tooltip",
-            () -> Config.treeGiftsPerStage,
-            value -> Config.treeGiftsPerStage = value,
+            "config.thaumicyule.treeGiftsPerLevel",
+            "config.thaumicyule.treeGiftsPerLevel.tooltip",
+            () -> Config.treeGiftsPerLevel,
+            value -> Config.treeGiftsPerLevel = value,
             2,
             0,
             5);
@@ -121,10 +121,20 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.treeGiftIntervalTicks.tooltip",
             () -> Config.treeGiftIntervalTicks,
             value -> Config.treeGiftIntervalTicks = value,
-            600,
-            20,
+            1200,
+            40,
             7200,
             20);
+        builder.integer(
+            festival,
+            "config.thaumicyule.treeGiftIntervalPerLevel",
+            "config.thaumicyule.treeGiftIntervalPerLevel.tooltip",
+            () -> Config.treeGiftIntervalPerLevel,
+            value -> Config.treeGiftIntervalPerLevel = value,
+            110,
+            0,
+            600,
+            10);
 
         ConfigCategory mailbox = builder.category("mailbox", "config.thaumicyule.category.mailbox", UiIcons.PAPER);
         builder.integer(

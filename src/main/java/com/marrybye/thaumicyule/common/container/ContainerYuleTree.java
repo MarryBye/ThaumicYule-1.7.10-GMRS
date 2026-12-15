@@ -26,9 +26,6 @@ public class ContainerYuleTree extends Container {
     public ContainerYuleTree(EntityPlayer player, TileEntityYuleTree tree) {
         this.player = player;
         this.tree = tree;
-        if (player != null && player.worldObj != null && !player.worldObj.isRemote) {
-            tree.refreshFestivalNow();
-        }
         for (int i = 0; i < YuleHangingCategory.values().length; i++) {
             addSlotToContainer(new OrnamentSlot(tree, i, ORNAMENT_SLOT_X[i], ORNAMENT_SLOT_Y));
         }
@@ -110,8 +107,7 @@ public class ContainerYuleTree extends Container {
             if (variant == null || variant.getCategory() != category) {
                 return false;
             }
-            return tree.getStage() >= variant.getMinTreeStage()
-                && tree.getFestivalLevel() >= variant.getMinFestivalLevel();
+            return tree.getStage() >= variant.getTier();
         }
 
         @Override
