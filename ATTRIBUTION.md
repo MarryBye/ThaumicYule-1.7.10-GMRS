@@ -50,7 +50,7 @@ sapling). These textures remain Mojang assets.
 
 ### Generated inventory icons
 
-The block item icons under `assets/thaumicyule/textures/items/` are 16x16 renders of the converted models, produced by
+The block item icons under `assets/thaumicyule/textures/blocks/` are 16x16 renders of the converted models, produced by
 `tools/models/generate_icons.mjs`. They are not hand-drawn; each icon is a downsampled software render of the
 corresponding downloaded model.
 

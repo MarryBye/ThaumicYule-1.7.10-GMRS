@@ -45,7 +45,7 @@ public class BlockYuleTable extends BlockContainer {
 
     @Override
     public void registerBlockIcons(IIconRegister register) {
-        icon = register.registerIcon("thaumicyule:items/yule_table");
+        icon = register.registerIcon("thaumicyule:yule_table");
     }
 
     @Override

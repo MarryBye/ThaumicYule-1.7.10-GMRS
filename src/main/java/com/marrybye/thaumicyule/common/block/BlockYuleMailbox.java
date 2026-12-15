@@ -43,7 +43,7 @@ public class BlockYuleMailbox extends BlockContainer {
 
     @Override
     public void registerBlockIcons(IIconRegister register) {
-        icon = register.registerIcon("thaumicyule:items/yule_mailbox");
+        icon = register.registerIcon("thaumicyule:yule_mailbox");
     }
 
     @Override

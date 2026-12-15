@@ -12,7 +12,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const modRoot = path.resolve(scriptDir, '..', '..');
 const modelDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/models');
 const texDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/models');
-const iconDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/items');
+const blockIconDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/blocks');
 const SIZE = 64;
 const OUT = 16;
 
@@ -271,15 +271,15 @@ function renderIcon(modelName) {
   return out;
 }
 
-fs.mkdirSync(iconDir, { recursive: true });
+fs.mkdirSync(blockIconDir, { recursive: true });
 let count = 0;
 for (const [model, icon] of jobs) {
   try {
     const rgba = renderIcon(model);
-    fs.writeFileSync(path.join(iconDir, icon), encodePng(rgba, OUT, OUT));
+    fs.writeFileSync(path.join(blockIconDir, icon), encodePng(rgba, OUT, OUT));
     count++;
   } catch (e) {
     console.error(`Icon ${icon} from ${model} failed: ${e.message}`);
   }
 }
-console.log(`Generated ${count}/${jobs.length} model icons in ${iconDir}`);
+console.log(`Generated ${count}/${jobs.length} model icons in ${blockIconDir}`);

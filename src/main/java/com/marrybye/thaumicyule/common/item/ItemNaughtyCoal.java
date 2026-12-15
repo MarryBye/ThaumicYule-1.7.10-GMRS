@@ -14,7 +14,7 @@ public class ItemNaughtyCoal extends Item {
 
     public ItemNaughtyCoal() {
         setUnlocalizedName("naughty_coal");
-        setTextureName("thaumicyule:items/naughty_coal");
+        setTextureName("thaumicyule:naughty_coal");
         setCreativeTab(ModCreativeTabs.TAB);
     }
 

@@ -58,7 +58,7 @@ public class BlockYuleDecor extends BlockContainer {
     @Override
     public void registerBlockIcons(IIconRegister register) {
         for (int i = 0; i < COUNT; i++) {
-            icons[i] = register.registerIcon("thaumicyule:items/decor_" + NAMES[i]);
+            icons[i] = register.registerIcon("thaumicyule:decor_" + NAMES[i]);
         }
     }
 

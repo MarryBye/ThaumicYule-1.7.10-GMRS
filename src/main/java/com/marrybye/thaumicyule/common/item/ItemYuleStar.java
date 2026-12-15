@@ -10,7 +10,7 @@ public class ItemYuleStar extends Item {
 
     public ItemYuleStar() {
         setUnlocalizedName("frozen_star");
-        setTextureName("thaumicyule:items/frozen_star");
+        setTextureName("thaumicyule:frozen_star");
         setCreativeTab(ModCreativeTabs.TAB);
     }
 
