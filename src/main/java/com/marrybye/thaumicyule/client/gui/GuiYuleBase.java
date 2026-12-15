@@ -37,8 +37,8 @@ public abstract class GuiYuleBase extends GuiScreen {
     protected final int tileX;
     protected final int tileY;
     protected final int tileZ;
-    protected final int xSize = YuleUiTheme.PANEL_WIDTH;
-    protected final int ySize = YuleUiTheme.PANEL_HEIGHT;
+    protected int xSize = YuleUiTheme.PANEL_WIDTH;
+    protected int ySize = YuleUiTheme.PANEL_HEIGHT;
     protected int guiLeft;
     protected int guiTop;
     private final List<YuleUiButton> buttons = new ArrayList<YuleUiButton>();

@@ -2,7 +2,7 @@ package com.marrybye.thaumicyule.common.game;
 
 import com.marrybye.thaumicyule.Config;
 
-/** Gift rarity tiers determined by the number of holiday decorations around a mailbox. */
+/** Gift rarity tiers determined directly by the Holiday Festival level covering the mailbox. */
 public enum YuleMailboxRarity {
 
     COMMON("common", 0xE8E2D0),
@@ -30,17 +30,31 @@ public enum YuleMailboxRarity {
         return "gui.thaumicyule.rarity." + id;
     }
 
-    public static YuleMailboxRarity fromDecorations(int decorations) {
-        if (decorations >= Config.mailboxLegendaryDecorations) {
+    public static YuleMailboxRarity fromFestivalLevel(int festivalLevel) {
+        if (festivalLevel >= Config.mailboxLegendaryFestivalLevel) {
             return LEGENDARY;
         }
-        if (decorations >= Config.mailboxEpicDecorations) {
+        if (festivalLevel >= Config.mailboxEpicFestivalLevel) {
             return EPIC;
         }
-        if (decorations >= Config.mailboxRareDecorations) {
+        if (festivalLevel >= Config.mailboxRareFestivalLevel) {
             return RARE;
         }
         return COMMON;
+    }
+
+    public static int getThresholdLevel(YuleMailboxRarity rarity) {
+        switch (rarity) {
+            case RARE:
+                return Config.mailboxRareFestivalLevel;
+            case EPIC:
+                return Config.mailboxEpicFestivalLevel;
+            case LEGENDARY:
+                return Config.mailboxLegendaryFestivalLevel;
+            case COMMON:
+            default:
+                return 0;
+        }
     }
 
     public static YuleMailboxRarity byIndex(int index) {

@@ -14,6 +14,9 @@ import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
+import com.marrybye.thaumicyule.common.game.YuleFestival;
+import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
+import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
 import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
@@ -73,6 +76,10 @@ public class CommandYule extends CommandBase {
                 sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.tree.fed", tree.getStage()));
             } else if ("info".equalsIgnoreCase(sub)) {
                 sendTreeInfo(sender, tree);
+            } else if ("gift".equalsIgnoreCase(sub)) {
+                tree.refreshFestivalNow();
+                int spawned = tree.spawnGiftBlocks(1);
+                sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.tree.gift", spawned));
             } else if ("reset".equalsIgnoreCase(sub)) {
                 tree.setStageForCommand(0);
                 sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.tree.stage", tree.getStage()));
@@ -167,6 +174,16 @@ public class CommandYule extends CommandBase {
                     tree.getBlessing()
                         .getNameKey()),
                 tree.getBlessingRadius()));
+        sender.addChatMessage(
+            new ChatComponentTranslation(
+                "commands.thaumicyule.tree.festival",
+                tree.getFestivalLevel(),
+                tree.getFestivalPoints(),
+                YuleFestival.pointsToNext(tree.getFestivalPoints()),
+                tree.getFestivalRadius(),
+                tree.getFestivalGiftsCount(),
+                tree.getFestivalGiftsMax(),
+                tree.getFestivalGiftsRemaining()));
         if (stage >= TileEntityYuleTree.MAX_STAGE) {
             sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.tree.awakened"));
             return;
@@ -192,7 +209,7 @@ public class CommandYule extends CommandBase {
         sender.addChatMessage(
             new ChatComponentTranslation(
                 "commands.thaumicyule.mailbox.info",
-                mailbox.getDecorations(),
+                mailbox.getFestivalLevel(),
                 mailbox.getIntervalMillis() / 60000L));
         if (mailbox.hasPendingGift()) {
             sender.addChatMessage(
@@ -237,6 +254,14 @@ public class CommandYule extends CommandBase {
         kit.add(new ItemStack(ModItems.mageOlivier, 8));
         kit.add(new ItemStack(ModItems.iceGingerbread, 8));
         kit.add(new ItemStack(ModItems.yuleCake, 8));
+        kit.add(new ItemStack(ModItems.yulePlanner));
+        kit.add(new ItemStack(ModItems.giftFinder));
+        for (YuleHangingCategory category : YuleHangingCategory.values()) {
+            int count = YuleHangingRegistry.getVariantCount(category);
+            for (int i = 0; i < count; i++) {
+                kit.add(new ItemStack(YuleHangingRegistry.getItem(category), 1, i));
+            }
+        }
         for (ItemStack stack : kit) {
             if (!player.inventory.addItemStackToInventory(stack) && stack.stackSize > 0) {
                 player.entityDropItem(stack, 0.5F);
@@ -295,6 +320,7 @@ public class CommandYule extends CommandBase {
                 options.add("5");
                 options.add("feed");
                 options.add("info");
+                options.add("gift");
                 options.add("reset");
                 options.add("bless");
             } else if ("mailbox".equalsIgnoreCase(args[0])) {

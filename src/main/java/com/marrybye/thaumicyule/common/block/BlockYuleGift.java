@@ -13,6 +13,7 @@ import net.minecraft.world.World;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
+import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 
 /** A wrapped gift placed around a fully awakened tree. Right-click opens it once. */
@@ -66,13 +67,19 @@ public class BlockYuleGift extends BlockContainer {
             return false;
         }
         if (!world.isRemote) {
-            int roll = world.rand.nextInt(100);
-            YuleMailboxRarity rarity = roll < 55 ? YuleMailboxRarity.COMMON
-                : roll < 88 ? YuleMailboxRarity.RARE : roll < 98 ? YuleMailboxRarity.EPIC : YuleMailboxRarity.LEGENDARY;
+            YuleMailboxRarity rarity = null;
+            TileEntity tile = world.getTileEntity(x, y, z);
+            if (tile instanceof TileEntityYuleDecor) {
+                rarity = ((TileEntityYuleDecor) tile).getGiftRarity();
+            }
+            if (rarity == null) {
+                int roll = world.rand.nextInt(100);
+                rarity = roll < 55 ? YuleMailboxRarity.COMMON
+                    : roll < 88 ? YuleMailboxRarity.RARE
+                        : roll < 98 ? YuleMailboxRarity.EPIC : YuleMailboxRarity.LEGENDARY;
+            }
             ItemStack reward = YuleLoot.roll(world.rand, rarity);
-            ItemStack stars = new ItemStack(
-                com.marrybye.thaumicyule.common.item.ModItems.frozenStar,
-                1 + world.rand.nextInt(2));
+            ItemStack stars = new ItemStack(ModItems.frozenStar, 1 + world.rand.nextInt(2));
             if (!player.inventory.addItemStackToInventory(reward)) {
                 player.entityDropItem(reward, 0.5F);
             }

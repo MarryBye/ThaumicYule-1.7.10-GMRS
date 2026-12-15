@@ -10,6 +10,7 @@ import com.marrybye.thaumicyule.client.ui.YuleUiTabs;
 import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
 import com.marrybye.thaumicyule.common.game.YuleBlessing;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
+import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
@@ -118,7 +119,9 @@ public class GuiYuleAlmanac extends GuiYuleBase {
             int rowY = guiTop + 62 + i * 49;
             YuleUiPanel.drawRow(x, rowY, width, 45, false, false);
             fontRendererObj.drawString(tr(blessing.getNameKey()), x + 8, rowY + 5, YuleUiTheme.GOLD_LIGHT);
-            String maxText = trf("gui.thaumicyule.almanac.blessing.maxradius", Config.treeBlessingRadius);
+            String maxText = trf(
+                "gui.thaumicyule.almanac.blessing.maxradius",
+                YuleFestival.getRadius(TileEntityYuleTree.MAX_STAGE));
             fontRendererObj.drawString(
                 maxText,
                 x + width - 8 - fontRendererObj.getStringWidth(maxText),
@@ -132,23 +135,21 @@ public class GuiYuleAlmanac extends GuiYuleBase {
         int x = guiLeft + 14;
         int width = 272;
         drawWrapped(
-            trf(
-                "gui.thaumicyule.almanac.mailbox.summary",
-                Config.mailboxIntervalMinutes,
-                Config.mailboxDecorationRadius),
+            trf("gui.thaumicyule.almanac.mailbox.summary", Config.mailboxIntervalMinutes),
             x,
             guiTop + 60,
             width,
             YuleUiTheme.TEXT);
         YuleMailboxRarity[] rarities = YuleMailboxRarity.values();
-        int[] thresholds = { 0, Config.mailboxRareDecorations, Config.mailboxEpicDecorations,
-            Config.mailboxLegendaryDecorations };
+        int[] thresholds = { 0, Config.mailboxRareFestivalLevel, Config.mailboxEpicFestivalLevel,
+            Config.mailboxLegendaryFestivalLevel };
         for (int i = 0; i < rarities.length; i++) {
             int rowY = guiTop + 92 + i * 25;
             YuleUiPanel.drawRow(x, rowY, width, 22, false, false);
             YuleUiDraw.rect(x + 8, rowY + 7, x + 16, rowY + 15, 0xFF000000 | rarities[i].getColor());
             fontRendererObj.drawString(tr(rarities[i].getNameKey()), x + 24, rowY + 7, YuleUiTheme.TEXT);
-            String need = trf("gui.thaumicyule.almanac.mailbox.threshold", thresholds[i]);
+            String need = i == 0 ? tr("gui.thaumicyule.almanac.mailbox.anylevel")
+                : trf("gui.thaumicyule.almanac.mailbox.threshold", thresholds[i]);
             fontRendererObj.drawString(
                 need,
                 x + width - 8 - fontRendererObj.getStringWidth(need),

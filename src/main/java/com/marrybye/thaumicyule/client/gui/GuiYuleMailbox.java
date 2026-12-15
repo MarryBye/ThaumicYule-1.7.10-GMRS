@@ -108,42 +108,54 @@ public class GuiYuleMailbox extends GuiYuleBase {
     private void drawDecorationColumn(TileEntityYuleMailbox mailbox) {
         int x = guiLeft + 136;
         int width = 152;
-        int decorations = mailbox.getDecorations();
-        YuleMailboxRarity current = YuleMailboxRarity.fromDecorations(decorations);
+        int level = mailbox.getFestivalLevel();
+        YuleMailboxRarity current = YuleMailboxRarity.fromFestivalLevel(level);
 
-        drawSectionHeader(tr("gui.thaumicyule.mailbox.decorations"), x, guiTop + 35, width);
-        String radiusText = trf("gui.thaumicyule.mailbox.radius", Config.mailboxDecorationRadius);
+        drawSectionHeader(tr("gui.thaumicyule.mailbox.festival"), x, guiTop + 35, width);
+        String levelShort = trf("gui.thaumicyule.mailbox.level", level);
         fontRendererObj
-            .drawString(radiusText, x + width - fontRendererObj.getStringWidth(radiusText), guiTop + 35, COLOR_MUTED);
+            .drawString(levelShort, x + width - fontRendererObj.getStringWidth(levelShort), guiTop + 35, COLOR_MUTED);
 
-        String countText = String.valueOf(decorations);
-        fontRendererObj.drawString(trf("gui.thaumicyule.mailbox.decorcount", countText), x, guiTop + 48, COLOR_TEXT);
+        fontRendererObj.drawString(trf("gui.thaumicyule.mailbox.levelvalue", level), x, guiTop + 48, COLOR_TEXT);
 
-        int nextThreshold = current == YuleMailboxRarity.LEGENDARY ? Config.mailboxLegendaryDecorations
-            : current == YuleMailboxRarity.EPIC ? Config.mailboxLegendaryDecorations
-                : current == YuleMailboxRarity.RARE ? Config.mailboxEpicDecorations : Config.mailboxRareDecorations;
-        float progress = current == YuleMailboxRarity.LEGENDARY ? 1.0F
-            : Math.max(0.0F, Math.min(1.0F, (float) decorations / Math.max(1, nextThreshold)));
+        int nextThreshold;
+        switch (current) {
+            case COMMON:
+                nextThreshold = Config.mailboxRareFestivalLevel;
+                break;
+            case RARE:
+                nextThreshold = Config.mailboxEpicFestivalLevel;
+                break;
+            case EPIC:
+                nextThreshold = Config.mailboxLegendaryFestivalLevel;
+                break;
+            case LEGENDARY:
+            default:
+                nextThreshold = -1;
+                break;
+        }
+        float progress = nextThreshold <= 0 ? 1.0F
+            : Math.max(0.0F, Math.min(1.0F, (float) level / Math.max(1, nextThreshold)));
         drawBar(x, guiTop + 61, width, 6, progress, 0xFF6FC59A);
-        String goalText = current == YuleMailboxRarity.LEGENDARY ? tr("gui.thaumicyule.mailbox.maxrarity")
-            : trf("gui.thaumicyule.mailbox.nextrarity", Math.max(0, nextThreshold - decorations));
+        String goalText = nextThreshold <= 0 ? tr("gui.thaumicyule.mailbox.maxrarity")
+            : trf("gui.thaumicyule.mailbox.nextraritylevel", Math.max(0, nextThreshold - level));
         fontRendererObj.drawString(goalText, x, guiTop + 71, COLOR_MUTED);
 
         YuleMailboxRarity[] rarities = YuleMailboxRarity.values();
-        int[] thresholds = { 0, Config.mailboxRareDecorations, Config.mailboxEpicDecorations,
-            Config.mailboxLegendaryDecorations };
+        int[] thresholds = { 0, Config.mailboxRareFestivalLevel, Config.mailboxEpicFestivalLevel,
+            Config.mailboxLegendaryFestivalLevel };
         for (int i = 0; i < rarities.length; i++) {
             int rowY = guiTop + 86 + i * 17;
             YuleMailboxRarity rarity = rarities[i];
             boolean active = rarity == current;
-            boolean unlocked = decorations >= thresholds[i];
+            boolean unlocked = level >= thresholds[i];
             int rowColor = active ? COLOR_GOLD_LIGHT : (unlocked ? COLOR_TEXT : COLOR_MUTED);
             if (active) {
                 YuleUiPanel.drawRow(x - 3, rowY - 2, width + 6, 14, true, false);
             }
             drawRect(x, rowY + 1, x + 7, rowY + 8, 0xFF000000 | rarity.getColor());
             fontRendererObj.drawString(tr(rarity.getNameKey()), x + 13, rowY + 1, rowColor);
-            String need = String.valueOf(thresholds[i]);
+            String need = i == 0 ? "" : String.valueOf(thresholds[i]);
             fontRendererObj.drawString(need, x + width - fontRendererObj.getStringWidth(need), rowY + 1, rowColor);
         }
         drawWrapped(tr("gui.thaumicyule.mailbox.rollhint"), x, guiTop + 158, width, COLOR_MUTED);

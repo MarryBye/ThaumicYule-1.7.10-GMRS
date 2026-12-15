@@ -13,23 +13,38 @@ const modRoot = path.resolve(scriptDir, '..', '..');
 const modelDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/models');
 const texDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/models');
 const blockIconDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/blocks');
+const itemIconDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/items');
 const SIZE = 64;
 const OUT = 16;
 
 const jobs = [
-  ['yule_tree', 'yule_tree.png'],
-  ['yule_mailbox', 'yule_mailbox.png'],
-  ['yule_table', 'yule_table.png'],
-  ['yule_wreath', 'decor_wreath.png'],
-  ['yule_stocking', 'decor_stocking.png'],
-  ['yule_candle', 'decor_candle.png'],
-  ['yule_candy_cane', 'decor_candy_cane.png'],
-  ['yule_gingerbread_house', 'decor_gingerbread_house.png'],
-  ['yule_fir_candle', 'decor_fir_candle.png'],
-  ['yule_sled', 'decor_sled.png'],
-  ['yule_snowman', 'decor_snowman.png'],
-  ['yule_present', 'decor_present.png'],
-  ['yule_present', 'yule_present.png']
+  ['yule_tree', 'yule_tree.png', 'blocks'],
+  ['yule_mailbox', 'yule_mailbox.png', 'blocks'],
+  ['yule_table', 'yule_table.png', 'blocks'],
+  ['yule_wreath', 'decor_wreath.png', 'blocks'],
+  ['yule_stocking', 'decor_stocking.png', 'blocks'],
+  ['yule_candle', 'decor_candle.png', 'blocks'],
+  ['yule_candy_cane', 'decor_candy_cane.png', 'blocks'],
+  ['yule_gingerbread_house', 'decor_gingerbread_house.png', 'blocks'],
+  ['yule_fir_candle', 'decor_fir_candle.png', 'blocks'],
+  ['yule_sled', 'decor_sled.png', 'blocks'],
+  ['yule_snowman', 'decor_snowman.png', 'blocks'],
+  ['yule_present', 'decor_present.png', 'blocks'],
+  ['yule_present', 'yule_present.png', 'blocks'],
+  ['yule_bauble_red', 'yule_bauble_red.png', 'items'],
+  ['yule_bauble_gold', 'yule_bauble_gold.png', 'items'],
+  ['yule_bauble_blue', 'yule_bauble_blue.png', 'items'],
+  ['yule_bauble_green', 'yule_bauble_green.png', 'items'],
+  ['yule_bauble_ice', 'yule_bauble_ice.png', 'items'],
+  ['yule_bauble_emerald', 'yule_bauble_emerald.png', 'items'],
+  ['yule_lights_red', 'yule_lights_red.png', 'items'],
+  ['yule_lights_gold', 'yule_lights_gold.png', 'items'],
+  ['yule_lights_blue', 'yule_lights_blue.png', 'items'],
+  ['yule_lights_silver', 'yule_lights_silver.png', 'items'],
+  ['yule_tinsel_red', 'yule_tinsel_red.png', 'items'],
+  ['yule_tinsel_gold', 'yule_tinsel_gold.png', 'items'],
+  ['yule_tinsel_green', 'yule_tinsel_green.png', 'items'],
+  ['yule_tinsel_silver', 'yule_tinsel_silver.png', 'items']
 ];
 
 function decodePng(file) {
@@ -275,14 +290,16 @@ function renderIcon(modelName) {
 }
 
 fs.mkdirSync(blockIconDir, { recursive: true });
+fs.mkdirSync(itemIconDir, { recursive: true });
 let count = 0;
-for (const [model, icon] of jobs) {
+for (const [model, icon, destination] of jobs) {
   try {
     const rgba = renderIcon(model);
-    fs.writeFileSync(path.join(blockIconDir, icon), encodePng(rgba, OUT, OUT));
+    const dir = destination === 'items' ? itemIconDir : blockIconDir;
+    fs.writeFileSync(path.join(dir, icon), encodePng(rgba, OUT, OUT));
     count++;
   } catch (e) {
     console.error(`Icon ${icon} from ${model} failed: ${e.message}`);
   }
 }
-console.log(`Generated ${count}/${jobs.length} model icons in ${blockIconDir}`);
+console.log(`Generated ${count}/${jobs.length} model icons`);

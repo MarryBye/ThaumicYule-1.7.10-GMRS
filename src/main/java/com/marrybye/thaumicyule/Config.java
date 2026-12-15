@@ -12,6 +12,7 @@ public final class Config {
 
     private static final String GENERAL = "general";
     private static final String TREE = "tree";
+    private static final String FESTIVAL = "festival";
     private static final String MAILBOX = "mailbox";
     private static final String TABLE = "table";
 
@@ -26,22 +27,32 @@ public final class Config {
     public static int treeJarRadius = 6;
     /** Ticks between two essentia feeding passes. 20 ticks = one second. */
     public static int treeFeedIntervalTicks = 20;
-    /** Radius of the highest tree's blessing. Lower stages scale linearly. */
-    public static int treeBlessingRadius = 12;
     /** Ticks between blessing refreshes. */
     public static int treeBlessingRefreshTicks = 40;
+
+    // Holiday festival
+    /** Festival zone radius around a stage-0 tree. */
+    public static int festivalBaseRadius = 6;
+    /** Additional festival radius per tree stage. */
+    public static int festivalRadiusPerStage = 3;
+    /** Ticks between festival scans of nearby trees, ornaments, decorations and tables. */
+    public static int festivalRefreshTicks = 100;
+    /** Gifts that can exist in a festival zone before counting tree stage and festival level. */
+    public static int treeBaseGifts = 2;
+    /** Extra gift capacity per tree stage. */
+    public static int treeGiftsPerStage = 2;
+    /** Ticks between attempts to place one more random surface gift. */
+    public static int treeGiftIntervalTicks = 600;
 
     // Mailbox
     /** Real-time interval between gifts, in minutes. */
     public static int mailboxIntervalMinutes = 60;
-    /** Radius around the mailbox searched for holiday decorations. */
-    public static int mailboxDecorationRadius = 15;
-    /** Decorations needed for a rare gift. */
-    public static int mailboxRareDecorations = 4;
-    /** Decorations needed for an epic gift. */
-    public static int mailboxEpicDecorations = 8;
-    /** Decorations needed for a legendary gift. */
-    public static int mailboxLegendaryDecorations = 12;
+    /** Festival level needed for a rare mailbox gift. */
+    public static int mailboxRareFestivalLevel = 3;
+    /** Festival level needed for an epic mailbox gift. */
+    public static int mailboxEpicFestivalLevel = 5;
+    /** Festival level needed for a legendary mailbox gift. */
+    public static int mailboxLegendaryFestivalLevel = 7;
 
     // Table
     /** Duration of the feast blessing in seconds. */
@@ -75,8 +86,6 @@ public final class Config {
             "Horizontal and vertical radius around the tree base searched for Thaumcraft essentia jars.");
         treeFeedIntervalTicks = configuration
             .getInt("feedIntervalTicks", TREE, treeFeedIntervalTicks, 5, 200, "Ticks between essentia feeding passes.");
-        treeBlessingRadius = configuration
-            .getInt("blessingRadius", TREE, treeBlessingRadius, 4, 24, "Blessing radius of a fully awakened tree.");
         treeBlessingRefreshTicks = configuration.getInt(
             "blessingRefreshTicks",
             TREE,
@@ -85,26 +94,52 @@ public final class Config {
             200,
             "Ticks between blessing refreshes.");
 
+        festivalBaseRadius = configuration
+            .getInt("baseRadius", FESTIVAL, festivalBaseRadius, 2, 16, "Festival zone radius around a stage-0 tree.");
+        festivalRadiusPerStage = configuration.getInt(
+            "radiusPerStage",
+            FESTIVAL,
+            festivalRadiusPerStage,
+            0,
+            8,
+            "Additional festival radius per tree stage.");
+        festivalRefreshTicks = configuration
+            .getInt("refreshTicks", FESTIVAL, festivalRefreshTicks, 20, 600, "Ticks between festival zone scans.");
+        treeBaseGifts = configuration
+            .getInt("baseGifts", FESTIVAL, treeBaseGifts, 1, 10, "Base gift capacity in a festival zone.");
+        treeGiftsPerStage = configuration
+            .getInt("giftsPerStage", FESTIVAL, treeGiftsPerStage, 0, 5, "Extra gift capacity per tree stage.");
+        treeGiftIntervalTicks = configuration.getInt(
+            "giftIntervalTicks",
+            FESTIVAL,
+            treeGiftIntervalTicks,
+            20,
+            7200,
+            "Ticks between attempts to place a random surface gift.");
+
         mailboxIntervalMinutes = configuration
             .getInt("intervalMinutes", MAILBOX, mailboxIntervalMinutes, 1, 1440, "Minutes between mailbox gifts.");
-        mailboxDecorationRadius = configuration
-            .getInt("decorationRadius", MAILBOX, mailboxDecorationRadius, 3, 32, "Decoration search radius.");
-        mailboxRareDecorations = configuration
-            .getInt("rareDecorations", MAILBOX, mailboxRareDecorations, 1, 64, "Decorations required for a rare gift.");
-        mailboxEpicDecorations = configuration.getInt(
-            "epicDecorations",
+        mailboxRareFestivalLevel = configuration.getInt(
+            "rareFestivalLevel",
             MAILBOX,
-            mailboxEpicDecorations,
+            mailboxRareFestivalLevel,
             1,
-            64,
-            "Decorations required for an epic gift.");
-        mailboxLegendaryDecorations = configuration.getInt(
-            "legendaryDecorations",
+            8,
+            "Festival level required for a rare mailbox gift.");
+        mailboxEpicFestivalLevel = configuration.getInt(
+            "epicFestivalLevel",
             MAILBOX,
-            mailboxLegendaryDecorations,
-            1,
-            64,
-            "Decorations required for a legendary gift.");
+            mailboxEpicFestivalLevel,
+            2,
+            9,
+            "Festival level required for an epic mailbox gift.");
+        mailboxLegendaryFestivalLevel = configuration.getInt(
+            "legendaryFestivalLevel",
+            MAILBOX,
+            mailboxLegendaryFestivalLevel,
+            3,
+            10,
+            "Festival level required for a legendary mailbox gift.");
         sanitizeMailboxThresholds();
 
         tableBuffDurationSeconds = configuration.getInt(
@@ -139,14 +174,21 @@ public final class Config {
     }
 
     private static void sanitizeMailboxThresholds() {
-        if (mailboxRareDecorations < 1) {
-            mailboxRareDecorations = 1;
+        mailboxRareFestivalLevel = Math.max(1, Math.min(8, mailboxRareFestivalLevel));
+        if (mailboxEpicFestivalLevel <= mailboxRareFestivalLevel) {
+            mailboxEpicFestivalLevel = mailboxRareFestivalLevel + 1;
         }
-        if (mailboxEpicDecorations <= mailboxRareDecorations) {
-            mailboxEpicDecorations = mailboxRareDecorations + 1;
+        if (mailboxEpicFestivalLevel > 9) {
+            mailboxEpicFestivalLevel = 9;
+            mailboxRareFestivalLevel = Math.min(mailboxRareFestivalLevel, 8);
         }
-        if (mailboxLegendaryDecorations <= mailboxEpicDecorations) {
-            mailboxLegendaryDecorations = mailboxEpicDecorations + 1;
+        if (mailboxLegendaryFestivalLevel <= mailboxEpicFestivalLevel) {
+            mailboxLegendaryFestivalLevel = mailboxEpicFestivalLevel + 1;
+        }
+        if (mailboxLegendaryFestivalLevel > 10) {
+            mailboxLegendaryFestivalLevel = 10;
+            mailboxEpicFestivalLevel = Math.min(mailboxEpicFestivalLevel, 9);
+            mailboxRareFestivalLevel = Math.min(mailboxRareFestivalLevel, 8);
         }
     }
 }

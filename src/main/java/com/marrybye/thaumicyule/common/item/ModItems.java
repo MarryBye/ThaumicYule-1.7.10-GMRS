@@ -3,6 +3,8 @@ package com.marrybye.thaumicyule.common.item;
 import net.minecraft.item.Item;
 import net.minecraft.potion.Potion;
 
+import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
+
 import cpw.mods.fml.common.registry.GameRegistry;
 
 public final class ModItems {
@@ -14,6 +16,11 @@ public final class ModItems {
     public static Item mageOlivier;
     public static Item iceGingerbread;
     public static Item yuleCake;
+    public static Item yuleBauble;
+    public static Item yuleGarland;
+    public static Item yuleTinsel;
+    public static Item yulePlanner;
+    public static Item giftFinder;
 
     private ModItems() {}
 
@@ -73,5 +80,20 @@ public final class ModItems {
             15,
             0);
         GameRegistry.registerItem(yuleCake, "yule_cake");
+
+        yuleBauble = new ItemYuleHanging(YuleHangingCategory.BAUBLE);
+        GameRegistry.registerItem(yuleBauble, "yule_bauble");
+
+        yuleGarland = new ItemYuleHanging(YuleHangingCategory.GARLAND);
+        GameRegistry.registerItem(yuleGarland, "yule_garland");
+
+        yuleTinsel = new ItemYuleHanging(YuleHangingCategory.TINSEL);
+        GameRegistry.registerItem(yuleTinsel, "yule_tinsel");
+
+        yulePlanner = new ItemYulePlanner();
+        GameRegistry.registerItem(yulePlanner, "yule_planner");
+
+        giftFinder = new ItemGiftFinder();
+        GameRegistry.registerItem(giftFinder, "gift_finder");
     }
 }

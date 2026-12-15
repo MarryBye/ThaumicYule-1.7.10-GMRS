@@ -1,13 +1,16 @@
 package com.marrybye.thaumicyule.common.block;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IIcon;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.ThaumicYule;
@@ -55,6 +58,26 @@ public class BlockYuleTree extends BlockContainer {
     }
 
     @Override
+    public int getLightValue(IBlockAccess world, int x, int y, int z) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileEntityYuleTree) {
+            TileEntityYuleTree tree = (TileEntityYuleTree) tile;
+            int light = 0;
+            if (tree.getStage() >= 3) {
+                light = 8;
+            }
+            if (tree.getStage() >= 4) {
+                light = Math.max(light, 11);
+            }
+            if (tree.hasGlowingGarland()) {
+                light = Math.max(light, 13);
+            }
+            return light;
+        }
+        return 0;
+    }
+
+    @Override
     public TileEntity createNewTileEntity(World world, int meta) {
         return new TileEntityYuleTree();
     }
@@ -81,9 +104,26 @@ public class BlockYuleTree extends BlockContainer {
                     }
                     return true;
                 }
+                tree.refreshFestivalNow();
+                tree.sync();
             }
             player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_TREE, world, x, y, z);
         }
         return true;
+    }
+
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileEntityYuleTree) {
+            TileEntityYuleTree tree = (TileEntityYuleTree) tile;
+            for (int i = 0; i < tree.getSizeInventory(); i++) {
+                ItemStack stack = tree.getStackInSlot(i);
+                if (stack != null) {
+                    world.spawnEntityInWorld(new EntityItem(world, x + 0.5D, y + 0.5D, z + 0.5D, stack.copy()));
+                }
+            }
+        }
+        super.breakBlock(world, x, y, z, block, meta);
     }
 }

@@ -27,10 +27,22 @@ Repository: https://github.com/YourMediocrePal/Noel (branch `1.17.1_Fabric`). Th
 is kept at `tools/models/source/noel/LICENSE-CC0.txt`.
 
 Used for: the wreath model and ribbon texture, stocking model, present model and textures, candle model and texture,
-star topper model, red ornament model and texture, and the item icons for Mulled Wine and Icy Gingerbread, plus the
-base for Magic Mandarin. Changes: converted Minecraft JSON models to baked quads; wall-mounted stocking, wreath and
-candle models were recentred or scaled for free-standing decoration blocks; the star topper uses the gold-block
-texture; the Magic Mandarin icon is the Noel sugar-plum icon with its hue shifted toward orange.
+star topper model, red ornament model and texture, the hangable bauble models and textures (`ornament_red_floor`,
+`ornament_gold_floor`, `ornament_blue_floor`, `ornament_green_floor`, `ornament_diamond_floor`,
+`ornament_emerald_floor` and their block textures; `ornament_floor.json` is the shared parent geometry), and the item
+icons for Mulled Wine and Icy Gingerbread, plus the base for Magic Mandarin. Changes: converted Minecraft JSON models
+to baked quads; wall-mounted stocking, wreath and candle models were recentred or scaled for free-standing decoration
+blocks; the star topper uses the gold-block texture; the Magic Mandarin icon is the Noel sugar-plum icon with its hue
+shifted toward orange.
+
+### Happy Holidays by jumpcutfindo (MIT)
+
+Repository: https://github.com/jumpcutfindo/happy-holidays (branch `master`); the repository `LICENSE.txt` (MIT) is
+kept at `tools/models/source/happy_holidays/LICENSE.txt`. Used for the hangable garland and tinsel models and textures:
+`red_christmas_lights`, `gold_christmas_lights`, `blue_christmas_lights`, `silver_christmas_lights`, `red_tinsel`,
+`gold_tinsel`, `green_tinsel` and `silver_tinsel`. Changes: converted Minecraft JSON models to baked quads for
+repeating around the Thaum-Yolka; textures copied. The garland light-string models are rendered unlit/emissive on the
+tree and the tree block emits light when one is hung.
 
 ### MightyMail by MrCrayfish (MIT)
 
@@ -54,15 +66,15 @@ Vanilla textures are taken from the workspace copy of the Minecraft 26.4 assets 
 `docs/MinecraftReference/_src264/assets/minecraft/textures/`. They include the plank/log/wool/glass/snow/quartz
 textures used by the converted table, snowman and Noel models, the spruce leaves/log textures used by the generated
 Thaum-Yolka model, plus item icons for Frozen Star (nether star), Naughty Coal (coal), Archmage's Olivier (rabbit
-stew), Yuletide Cake (cake) and the Frozen Solstice Sapling item icon (spruce sapling). These textures remain Mojang
-assets.
+stew), Yuletide Cake (cake), the Frozen Solstice Sapling item icon (spruce sapling), the Holiday Planning Table
+(writable book) and Frost's Gift Finder (clock). These textures remain Mojang assets.
 
 ### Generated inventory icons
 
-The block item icons under `assets/thaumicyule/textures/blocks/` are 16x16 renders of the models, produced by
-`tools/models/generate_icons.mjs`. They are not hand-drawn; each icon is a downsampled software render of the
-corresponding model. Placeable blocks use their real 3D models in inventory slots through `YuleBlockItemRenderer`, while
-ordinary items keep 2D item textures.
+The block item icons under `assets/thaumicyule/textures/blocks/` and the hangable ornament/garland/tinsel item icons
+under `assets/thaumicyule/textures/items/` are 16x16 renders of the models, produced by `tools/models/generate_icons.mjs`.
+They are not hand-drawn; each icon is a downsampled software render of the corresponding model. Placeable blocks use
+their real 3D models in inventory slots through `YuleBlockItemRenderer`, while ordinary items keep 2D item textures.
 
 ## Updating a model
 

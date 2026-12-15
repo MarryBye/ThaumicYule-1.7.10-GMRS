@@ -2,6 +2,7 @@ package com.marrybye.thaumicyule.common;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
 import com.marrybye.thaumicyule.common.block.ModBlocks;
@@ -98,9 +99,103 @@ public final class ModRecipes {
             Items.sugar,
             Items.egg,
             ModItems.magicMandarin);
+
+        // Hangable baubles (Noel ornament model variants).
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleBauble, 0),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleBauble, 1),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 11),
+            new ItemStack(Items.gold_nugget));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleBauble, 2),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 4));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleBauble, 3),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 2));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleBauble, 4),
+            new ItemStack(Blocks.glass),
+            Items.diamond,
+            Items.snowball);
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleBauble, 5),
+            new ItemStack(Blocks.glass),
+            Items.emerald,
+            new ItemStack(Items.gold_nugget));
+
+        // Glowing garlands (Happy Holidays light-string models).
+        GameRegistry
+            .addShapelessRecipe(hanging(ModItems.yuleGarland, 0), Items.glowstone_dust, Items.string, Items.redstone);
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleGarland, 1),
+            Items.glowstone_dust,
+            Items.string,
+            new ItemStack(Items.dye, 1, 11),
+            new ItemStack(Items.gold_nugget));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleGarland, 2),
+            Items.glowstone_dust,
+            Items.string,
+            new ItemStack(Items.dye, 1, 4));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleGarland, 3),
+            Items.glowstone_dust,
+            Items.string,
+            new ItemStack(Items.dye, 1, 15),
+            Items.iron_ingot);
+
+        // Tinsel / rain (Happy Holidays tinsel models).
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleTinsel, 0),
+            Items.paper,
+            Items.string,
+            new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleTinsel, 1),
+            Items.paper,
+            Items.string,
+            new ItemStack(Items.gold_nugget));
+        GameRegistry.addShapelessRecipe(
+            hanging(ModItems.yuleTinsel, 2),
+            Items.paper,
+            Items.string,
+            new ItemStack(Items.dye, 1, 2));
+        GameRegistry.addShapelessRecipe(hanging(ModItems.yuleTinsel, 3), Items.paper, Items.string, Items.iron_ingot);
+
+        // Planning table and Frost's gift finder.
+        GameRegistry.addShapedRecipe(
+            new ItemStack(ModItems.yulePlanner),
+            " P ",
+            "PBP",
+            " F ",
+            'P',
+            Items.paper,
+            'B',
+            Items.book,
+            'F',
+            Items.feather);
+        GameRegistry.addShapedRecipe(
+            new ItemStack(ModItems.giftFinder),
+            " F ",
+            "FCF",
+            " F ",
+            'F',
+            ModItems.frozenStar,
+            'C',
+            Items.compass);
     }
 
     private static ItemStack decor(int meta, int count) {
         return new ItemStack(ModBlocks.yuleDecor, count, meta);
+    }
+
+    private static ItemStack hanging(Item item, int meta) {
+        return new ItemStack(item, 1, meta);
     }
 }

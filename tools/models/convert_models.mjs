@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /*
  * Converts the downloaded cuboid models into Thaumic Yule's compact baked-quad format.
  * Run from the mod repository root: node tools/models/convert_models.mjs
@@ -58,6 +58,19 @@ const directTextures = {
   'noel:block/present_string': 'noel/tex_present_string.png',
   'noel:block/candle': 'noel/tex_candle.png',
   'noel:block/red_stained_ornament': 'noel/tex_red_stained_ornament.png',
+  'noel:block/gold_ornament': 'noel/tex_gold_ornament.png',
+  'noel:block/blue_stained_ornament': 'noel/tex_blue_stained_ornament.png',
+  'noel:block/green_stained_ornament': 'noel/tex_green_stained_ornament.png',
+  'noel:block/diamond_ornament': 'noel/tex_diamond_ornament.png',
+  'noel:block/emerald_ornament': 'noel/tex_emerald_ornament.png',
+  'happyholidays:block/red_christmas_lights': 'happy_holidays/red_christmas_lights.png',
+  'happyholidays:block/gold_christmas_lights': 'happy_holidays/gold_christmas_lights.png',
+  'happyholidays:block/blue_christmas_lights': 'happy_holidays/blue_christmas_lights.png',
+  'happyholidays:block/silver_christmas_lights': 'happy_holidays/silver_christmas_lights.png',
+  'happyholidays:block/red_tinsel': 'happy_holidays/red_tinsel.png',
+  'happyholidays:block/gold_tinsel': 'happy_holidays/gold_tinsel.png',
+  'happyholidays:block/green_tinsel': 'happy_holidays/green_tinsel.png',
+  'happyholidays:block/silver_tinsel': 'happy_holidays/silver_tinsel.png',
   'mighty_mail:block/spruce_mail_box': 'mighty_mail/spruce_mail_box.png'
 };
 
@@ -75,7 +88,22 @@ const models = [
   { out: 'yule_sled', file: 'blockmodels/150_sled.json', customTexture: 'blockmodels/150_sled.png' },
   { out: 'yule_snowman', file: 'blockmodels/153_snowman.json', bakeTranslate: [-1.125, 0, 1.125], bakeScale: 0.8, bakePivot: [8, 0, 8] },
   { out: 'yule_star', file: 'noel/model_star.json', extraTextures: { star: 'block/gold_block' } },
-  { out: 'yule_ornament', file: 'noel/ornament_floor.json', extraTextures: { '0': 'noel:block/red_stained_ornament', '1': 'block/anvil' } }
+  { out: 'yule_ornament', file: 'noel/ornament_floor.json', extraTextures: { '0': 'noel:block/red_stained_ornament', '1': 'block/anvil' } },
+  // Hangable ornaments for the tree GUI: Noel CC0 baubles and Happy Holidays MIT garlands/tinsel.
+  { out: 'yule_bauble_red', file: 'noel/ornament_red_floor.json' },
+  { out: 'yule_bauble_gold', file: 'noel/ornament_gold_floor.json' },
+  { out: 'yule_bauble_blue', file: 'noel/ornament_blue_floor.json' },
+  { out: 'yule_bauble_green', file: 'noel/ornament_green_floor.json' },
+  { out: 'yule_bauble_ice', file: 'noel/ornament_diamond_floor.json' },
+  { out: 'yule_bauble_emerald', file: 'noel/ornament_emerald_floor.json' },
+  { out: 'yule_lights_red', file: 'happy_holidays/red_christmas_lights.json' },
+  { out: 'yule_lights_gold', file: 'happy_holidays/gold_christmas_lights.json' },
+  { out: 'yule_lights_blue', file: 'happy_holidays/blue_christmas_lights.json' },
+  { out: 'yule_lights_silver', file: 'happy_holidays/silver_christmas_lights.json' },
+  { out: 'yule_tinsel_red', file: 'happy_holidays/red_tinsel.json' },
+  { out: 'yule_tinsel_gold', file: 'happy_holidays/gold_tinsel.json' },
+  { out: 'yule_tinsel_green', file: 'happy_holidays/green_tinsel.json' },
+  { out: 'yule_tinsel_silver', file: 'happy_holidays/silver_tinsel.json' }
 ];
 
 function pngInfo(file) {
@@ -166,13 +194,28 @@ function rotateUv(uv, rotation) {
   return c;
 }
 
+function loadWithParent(spec) {
+  let raw = JSON.parse(fs.readFileSync(path.join(srcRoot, spec.file), 'utf8'));
+  let modelTexMap = { ...(raw.textures || {}) };
+  let elements = raw.elements;
+  let guard = 0;
+  while ((!elements || elements.length === 0) && raw.parent && guard++ < 8) {
+    const parentPath = raw.parent.replace(/^[^:]+:/, '');
+    const dir = path.dirname(spec.file);
+    const candidate = path.join(srcRoot, dir, path.basename(parentPath) + '.json');
+    raw = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+    modelTexMap = { ...(raw.textures || {}), ...modelTexMap };
+    elements = raw.elements;
+  }
+  return { raw, elements: elements || [], modelTexMap };
+}
+
 function convert(spec) {
-  const raw = JSON.parse(fs.readFileSync(path.join(srcRoot, spec.file), 'utf8'));
+  const { raw, elements, modelTexMap } = loadWithParent(spec);
   const textures = [];
   const texIndex = new Map();
   const quads = [];
   const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-  const modelTexMap = raw.textures || {};
 
   function addTexture(file) {
     if (texIndex.has(file)) return texIndex.get(file);
@@ -191,7 +234,7 @@ function convert(spec) {
       })
     : [];
 
-  for (const element of raw.elements || []) {
+  for (const element of elements) {
     if (!element.from || !element.to) continue;
     const faces = faceCorners(element.from, element.to);
     const rotation = element.rotation;

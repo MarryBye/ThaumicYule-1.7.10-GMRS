@@ -22,7 +22,9 @@ public final class YuleLoot {
                     new ItemStack(Items.glowstone_dust, 4 + rand.nextInt(5)),
                     new ItemStack(ModItems.frozenStar, 2 + rand.nextInt(2)),
                     new ItemStack(Items.experience_bottle, 5 + rand.nextInt(4)),
-                    new ItemStack(ModItems.magicMandarin, 3 + rand.nextInt(3)));
+                    new ItemStack(ModItems.magicMandarin, 3 + rand.nextInt(3)),
+                    new ItemStack(ModItems.yuleBauble, 1, 0),
+                    new ItemStack(ModItems.yuleTinsel, 1, 0));
             case EPIC:
                 return pick(
                     rand,
@@ -31,7 +33,10 @@ public final class YuleLoot {
                     new ItemStack(Items.ender_pearl, 2 + rand.nextInt(2)),
                     new ItemStack(ModItems.frozenStar, 4 + rand.nextInt(3)),
                     new ItemStack(Items.golden_apple, 1),
-                    new ItemStack(Items.experience_bottle, 10 + rand.nextInt(7)));
+                    new ItemStack(Items.experience_bottle, 10 + rand.nextInt(7)),
+                    new ItemStack(ModItems.yuleBauble, 1, 1 + rand.nextInt(2)),
+                    new ItemStack(ModItems.yuleGarland, 1, rand.nextInt(2)),
+                    new ItemStack(ModItems.yuleTinsel, 1, 1 + rand.nextInt(2)));
             case LEGENDARY:
                 return pick(
                     rand,
@@ -40,7 +45,11 @@ public final class YuleLoot {
                     new ItemStack(Items.nether_star, 1),
                     new ItemStack(Items.golden_apple, 2 + rand.nextInt(2)),
                     new ItemStack(ModItems.frozenStar, 8 + rand.nextInt(5)),
-                    new ItemStack(ModItems.magicMandarin, 8 + rand.nextInt(5)));
+                    new ItemStack(ModItems.magicMandarin, 8 + rand.nextInt(5)),
+                    new ItemStack(ModItems.yuleBauble, 1, 3 + rand.nextInt(3)),
+                    new ItemStack(ModItems.yuleGarland, 1, 2 + rand.nextInt(2)),
+                    new ItemStack(ModItems.yuleTinsel, 1, 2 + rand.nextInt(2)),
+                    new ItemStack(ModItems.yulePlanner, 1));
             case COMMON:
             default:
                 return pick(

@@ -185,6 +185,11 @@ public final class YuleModelRenderer {
 
     /** Draws a model with the current model-view matrix. Caller owns the model pass. */
     public static void drawModel(String name, float tintR, float tintG, float tintB) {
+        drawModel(name, tintR, tintG, tintB, false);
+    }
+
+    /** Draws a model, optionally ignoring the baked directional shade for light-emitting garlands. */
+    public static void drawModel(String name, float tintR, float tintG, float tintB, boolean emissive) {
         BakedModel model = getModel(name);
         if (model.quads.isEmpty()) {
             return;
@@ -199,10 +204,11 @@ public final class YuleModelRenderer {
                         .bindTexture(model.textures[boundTexture]);
                 }
             }
+            float shade = emissive ? 1.0F : quad.shade;
             GL11.glColor4f(
-                Math.min(1.0F, quad.shade * tintR),
-                Math.min(1.0F, quad.shade * tintG),
-                Math.min(1.0F, quad.shade * tintB),
+                Math.min(1.0F, shade * tintR),
+                Math.min(1.0F, shade * tintG),
+                Math.min(1.0F, shade * tintB),
                 1.0F);
             GL11.glBegin(GL11.GL_QUADS);
             for (int i = 0; i < 4; i++) {
