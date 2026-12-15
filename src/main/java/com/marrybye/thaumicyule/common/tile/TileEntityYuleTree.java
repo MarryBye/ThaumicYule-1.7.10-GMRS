@@ -41,6 +41,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     private int stage;
     private final AspectList fed = new AspectList();
     private int jarsFound;
+    private int voidJarsFound;
     private int feedCooldown;
 
     private final ItemStack[] ornaments = new ItemStack[YuleHangingCategory.values().length];
@@ -51,6 +52,11 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
 
     public int getJarsFound() {
         return jarsFound;
+    }
+
+    /** Void jars found in range; they are ignored because they destroy essentia instead of storing it for draining. */
+    public int getVoidJarsFound() {
+        return voidJarsFound;
     }
 
     public int getFedAmount(Aspect aspect) {
@@ -142,6 +148,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         }
         int radius = Math.max(2, Config.treeJarRadius);
         List<TileJarFillable> jars = new ArrayList<TileJarFillable>();
+        int voidJars = 0;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 for (int dy = -1; dy <= radius; dy++) {
@@ -154,6 +161,8 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
                     TileEntity tile = worldObj.getTileEntity(tx, ty, tz);
                     if (tile instanceof TileJarFillable && !(tile instanceof TileJarFillableVoid)) {
                         jars.add((TileJarFillable) tile);
+                    } else if (tile instanceof TileJarFillableVoid) {
+                        voidJars++;
                     }
                 }
             }
@@ -161,6 +170,10 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         boolean changed = false;
         if (jarsFound != jars.size()) {
             jarsFound = jars.size();
+            changed = true;
+        }
+        if (voidJarsFound != voidJars) {
+            voidJarsFound = voidJars;
             changed = true;
         }
         boolean progressed = false;
@@ -415,6 +428,8 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
             fed.readFromNBT(tag, "Fed");
         }
         jarsFound = tag.getInteger("Jars");
+        voidJarsFound = tag.getInteger("VoidJars");
+
         for (int i = 0; i < ornaments.length; i++) {
             String key = "Ornament" + i;
             ornaments[i] = tag.hasKey(key) ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag(key)) : null;
@@ -428,6 +443,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         tag.setInteger("Stage", stage);
         fed.writeToNBT(tag, "Fed");
         tag.setInteger("Jars", jarsFound);
+        tag.setInteger("VoidJars", voidJarsFound);
         for (int i = 0; i < ornaments.length; i++) {
             if (ornaments[i] != null) {
                 NBTTagCompound itemTag = new NBTTagCompound();

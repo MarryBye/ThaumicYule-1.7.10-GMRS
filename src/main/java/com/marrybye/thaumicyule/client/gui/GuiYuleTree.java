@@ -111,17 +111,22 @@ public class GuiYuleTree extends GuiContainer {
             y + 26,
             YuleUiTheme.MUTED);
 
-        YuleUiDraw.wrapped(
-            fontRendererObj,
-            trf("gui.thaumicyule.tree.jarhint", Config.treeJarRadius),
-            x,
-            74,
-            112,
-            YuleUiTheme.TEXT);
-        int jarColor = tree.getJarsFound() > 0 ? 0xFF9BD7FF : YuleUiTheme.MUTED;
-        fontRendererObj.drawString(trf("gui.thaumicyule.tree.jars", tree.getJarsFound()), x, 106, jarColor);
-
         if (stage < TileEntityYuleTree.MAX_STAGE) {
+            String jarHint = trf("gui.thaumicyule.tree.jarhint", Config.treeJarRadius);
+            YuleUiDraw.wrapped(fontRendererObj, jarHint, x, 72, 112, YuleUiTheme.TEXT);
+            int cursorY = 72 + fontRendererObj.listFormattedStringToWidth(jarHint, 112)
+                .size() * fontRendererObj.FONT_HEIGHT + 2;
+            int jarColor = tree.getJarsFound() > 0 ? 0xFF9BD7FF : YuleUiTheme.MUTED;
+            fontRendererObj.drawString(trf("gui.thaumicyule.tree.jars", tree.getJarsFound()), x, cursorY, jarColor);
+            cursorY += 12;
+            if (tree.getVoidJarsFound() > 0) {
+                fontRendererObj.drawString(
+                    trf("gui.thaumicyule.tree.voidjars", tree.getVoidJarsFound()),
+                    x,
+                    cursorY,
+                    YuleUiTheme.WARM);
+                cursorY += 11;
+            }
             int totalFed = 0;
             int totalNeed = 0;
             int count = TileEntityYuleTree.getRequiredAspectCount(stage);
@@ -133,14 +138,14 @@ public class GuiYuleTree extends GuiContainer {
             }
             float progress = totalNeed <= 0 ? 0.0F : (float) totalFed / (float) totalNeed;
             fontRendererObj
-                .drawString(trf("gui.thaumicyule.tree.progress", totalFed, totalNeed), x, 122, YuleUiTheme.MUTED);
-            YuleUiDraw.bar(x, 134, 112, 5, progress, YuleUiTheme.BAR_FILL);
+                .drawString(trf("gui.thaumicyule.tree.progress", totalFed, totalNeed), x, cursorY, YuleUiTheme.MUTED);
+            YuleUiDraw.bar(x, cursorY + 12, 112, 5, progress, YuleUiTheme.BAR_FILL);
         } else {
             YuleUiDraw.wrapped(
                 fontRendererObj,
                 StatCollector.translateToLocal("gui.thaumicyule.tree.awakened"),
                 x,
-                118,
+                74,
                 112,
                 YuleUiTheme.WARM);
         }
@@ -233,12 +238,18 @@ public class GuiYuleTree extends GuiContainer {
             String label = StatCollector.translateToLocal(categories[i].getLabelKey());
             YuleUiDraw.centered(fontRendererObj, label, centerX, 130, YuleUiTheme.MUTED);
         }
-        YuleUiDraw.wrapped(
-            fontRendererObj,
-            StatCollector.translateToLocal("gui.thaumicyule.tree.ornament.hint"),
-            RIGHT_X,
-            164,
-            RIGHT_W,
-            YuleUiTheme.MUTED);
+        String ornamentHint = trf("gui.thaumicyule.tree.ornament.hint", tree.getStage());
+        YuleUiDraw.wrapped(fontRendererObj, ornamentHint, RIGHT_X, 164, RIGHT_W, YuleUiTheme.MUTED);
+        if (tree.getStage() == 0) {
+            int lines = fontRendererObj.listFormattedStringToWidth(ornamentHint, RIGHT_W)
+                .size();
+            YuleUiDraw.wrapped(
+                fontRendererObj,
+                StatCollector.translateToLocal("gui.thaumicyule.tree.ornament.level0"),
+                RIGHT_X,
+                164 + lines * fontRendererObj.FONT_HEIGHT + 2,
+                RIGHT_W,
+                YuleUiTheme.WARM);
+        }
     }
 }
