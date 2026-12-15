@@ -1,0 +1,106 @@
+package com.marrybye.thaumicyule.common;
+
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+
+import com.marrybye.thaumicyule.common.block.ModBlocks;
+import com.marrybye.thaumicyule.common.item.ModItems;
+
+import cpw.mods.fml.common.registry.GameRegistry;
+
+public final class ModRecipes {
+
+    private ModRecipes() {}
+
+    public static void init() {
+        ItemStack oakPlanks = new ItemStack(Blocks.planks, 1, 0);
+        ItemStack sprucePlanks = new ItemStack(Blocks.planks, 1, 1);
+        ItemStack darkOakPlanks = new ItemStack(Blocks.planks, 1, 5);
+        ItemStack spruceSapling = new ItemStack(Blocks.sapling, 1, 1);
+
+        // Core objects.
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModBlocks.yuleTree),
+            spruceSapling,
+            Items.snowball,
+            Items.snowball,
+            ModItems.frozenStar);
+        GameRegistry.addShapedRecipe(
+            new ItemStack(ModBlocks.yuleMailbox),
+            " P ",
+            "RAR",
+            " P ",
+            'P',
+            sprucePlanks,
+            'R',
+            new ItemStack(Items.dye, 1, 1),
+            'A',
+            Items.paper);
+        GameRegistry.addShapedRecipe(
+            new ItemStack(ModBlocks.yuleTable),
+            "PPP",
+            "S S",
+            "S S",
+            'P',
+            darkOakPlanks,
+            'S',
+            Items.stick);
+
+        // Decorative blocks.
+        GameRegistry.addShapelessRecipe(
+            decor(0, 1),
+            new ItemStack(Blocks.leaves, 1, 0),
+            new ItemStack(Items.dye, 1, 1),
+            new ItemStack(Items.gold_nugget));
+        GameRegistry.addShapelessRecipe(decor(1, 1), new ItemStack(Blocks.wool, 1, 0), new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(decor(2, 2), Items.string, Items.gold_nugget, Items.gold_nugget);
+        GameRegistry.addShapelessRecipe(decor(3, 2), Items.sugar, Items.stick, new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(decor(4, 1), Items.cookie, Items.cookie, Items.sugar, Items.wheat);
+        GameRegistry.addShapelessRecipe(decor(5, 1), spruceSapling, decor(2, 1));
+        GameRegistry.addShapedRecipe(decor(6, 1), "P P", "III", "P P", 'P', oakPlanks, 'I', Items.iron_ingot);
+        GameRegistry.addShapelessRecipe(
+            decor(7, 1),
+            Items.snowball,
+            Items.snowball,
+            Items.snowball,
+            Items.snowball,
+            Items.coal,
+            Items.carrot);
+        GameRegistry.addShapelessRecipe(
+            decor(8, 1),
+            Items.paper,
+            new ItemStack(Items.dye, 1, 1),
+            new ItemStack(Items.gold_nugget));
+
+        // Festive dishes.
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModItems.mulledWine),
+            Items.nether_wart,
+            Items.sugar,
+            Items.apple,
+            Items.glass_bottle);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModItems.mageOlivier),
+            Items.bowl,
+            Items.baked_potato,
+            Items.carrot,
+            Items.egg);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModItems.iceGingerbread),
+            new ItemStack(Items.dye, 1, 3),
+            Items.snowball,
+            Items.sugar,
+            Items.wheat);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ModItems.yuleCake),
+            Items.cake,
+            Items.sugar,
+            Items.egg,
+            ModItems.magicMandarin);
+    }
+
+    private static ItemStack decor(int meta, int count) {
+        return new ItemStack(ModBlocks.yuleDecor, count, meta);
+    }
+}

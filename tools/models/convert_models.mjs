@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+/*
+ * Converts the downloaded cuboid models into Thaumic Yule's compact baked-quad format.
+ * Run from the mod repository root: node tools/models/convert_models.mjs
+ *
+ * Source models and their licenses are described in tools/models/ATTRIBUTION.md.
+ * The generated JSON and copied textures are committed; the build never downloads anything.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const modRoot = path.resolve(scriptDir, '..', '..');
+const workspaceRoot = path.resolve(modRoot, '..', '..');
+const srcRoot = path.join(scriptDir, 'source');
+const outModelDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/models');
+const outTexDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/models');
+const mc264 = path.join(workspaceRoot, 'docs/MinecraftReference/_src264/assets/minecraft/textures');
+const neorism = path.join(workspaceRoot, 'mods/Neorism-1.7.10-GMRS/src/main/resources/assets/neorism/textures/blocks');
+
+const vanillaMap = {
+  planks_oak: 'block/oak_planks',
+  log_big_oak: 'block/dark_oak_log',
+  log_big_oak_top: 'block/dark_oak_log_top',
+  planks_big_oak: 'block/dark_oak_planks',
+  log_spruce: 'block/spruce_log',
+  log_spruce_top: 'block/spruce_log_top',
+  planks_spruce: 'block/spruce_planks',
+  snow: 'block/snow',
+  wool_colored_red: 'block/red_wool',
+  wool_colored_white: 'block/white_wool',
+  wool_colored_black: 'block/black_wool',
+  wool_colored_green: 'block/green_wool',
+  wool_colored_silver: 'block/light_gray_wool',
+  quartz_block_chiseled: 'block/chiseled_quartz_block',
+  quartz_block_side: 'block/quartz_block_side',
+  quartz_block_bottom: 'block/quartz_block_bottom',
+  glass: 'block/glass',
+  coal_block: 'block/coal_block',
+  cake_bottom: 'block/cake_bottom',
+  comparator_on: 'block/comparator_on',
+  gold_block: 'block/gold_block',
+  iron_block: 'block/iron_block',
+  oak_leaves: 'block/oak_leaves',
+  azalea_leaves: 'block/azalea_leaves',
+  anvil: 'block/anvil',
+  anvil_base: 'block/anvil',
+  redstone_block: 'block/redstone_block',
+  hardened_clay_stained_white: 'block/white_terracotta',
+  hay_block_top: 'block/hay_block_top',
+  glowstone: 'block/glowstone'
+};
+
+const directTextures = {
+  'noel:block/wreath_ribbon': 'noel/tex_wreath_ribbon.png',
+  'noel:block/present': 'noel/tex_present.png',
+  'noel:block/present_string': 'noel/tex_present_string.png',
+  'noel:block/candle': 'noel/tex_candle.png',
+  'noel:block/red_stained_ornament': 'noel/tex_red_stained_ornament.png',
+  'mighty_mail:block/spruce_mail_box': 'mighty_mail/spruce_mail_box.png'
+};
+
+const models = [
+  { out: 'yule_tree', file: 'blockmodels/175_christmas_tree.json', customTexture: 'blockmodels/175_christmas_tree.png' },
+  { out: 'yule_mailbox', file: 'mighty_mail/mail_box.json', extraTextures: { texture: 'mighty_mail:block/spruce_mail_box' } },
+  { out: 'yule_table', file: 'blockmodels/172_a_modern_wooden_table.json' },
+  { out: 'yule_wreath', file: 'noel/wreath.json', bakeTranslate: [0, 0, 5.875] },
+  { out: 'yule_stocking', file: 'noel/model_stocking.json', bakeTranslate: [0, -2.55, -7.5] },
+  { out: 'yule_present', file: 'noel/present.json' },
+  { out: 'yule_candle', file: 'noel/candle.json', bakeScale: 1.5, bakePivot: [8, 0, 8] },
+  { out: 'yule_candy_cane', file: 'blockmodels/133_candy_cane.json', customTexture: 'blockmodels/133_candy_cane.png', bakeTranslate: [0, 0, -1.915], bakeScale: 1.4, bakePivot: [8, 0, 8] },
+  { out: 'yule_gingerbread_house', file: 'blockmodels/141_gingerbreadhouse.json', customTexture: 'blockmodels/141_gingerbreadhouse.png' },
+  { out: 'yule_fir_candle', file: 'blockmodels/134_fir_branch_with_candle.json', customTexture: 'blockmodels/134_fir_branch_with_candle.png' },
+  { out: 'yule_sled', file: 'blockmodels/150_sled.json', customTexture: 'blockmodels/150_sled.png' },
+  { out: 'yule_snowman', file: 'blockmodels/153_snowman.json', bakeTranslate: [-1.125, 0, 1.125], bakeScale: 0.8, bakePivot: [8, 0, 8] },
+  { out: 'yule_star', file: 'noel/model_star.json', extraTextures: { star: 'block/gold_block' } },
+  { out: 'yule_ornament', file: 'noel/ornament_floor.json', extraTextures: { '0': 'noel:block/red_stained_ornament', '1': 'block/anvil' } }
+];
+
+function pngInfo(file) {
+  const b = fs.readFileSync(file);
+  if (b.length < 24 || b[0] !== 0x89 || b[1] !== 0x50 || b[2] !== 0x4e || b[3] !== 0x47) return null;
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+}
+
+function findPngBase(p) {
+  for (const candidate of [path.join(mc264, p + '.png'), path.join(neorism, path.basename(p) + '.png')]) {
+    if (fs.existsSync(candidate) && pngInfo(candidate)) return candidate;
+  }
+  return null;
+}
+
+function normalizeKey(key) {
+  if (!key) return key;
+  if (key.startsWith('#')) return normalizeKey(key.substring(1));
+  return key.replace(/^minecraft:/, '');
+}
+
+function resolveTexture(rawValue, ctx) {
+  const key = normalizeKey(rawValue);
+  if (!key) return null;
+  if (ctx.extra && ctx.extra[key]) {
+    const mapped = ctx.extra[key];
+    if (mapped.startsWith('file:')) return path.join(srcRoot, mapped.substring(5));
+    return resolveTexture(mapped, { ...ctx, extra: null });
+  }
+  if (directTextures[key]) return path.join(srcRoot, directTextures[key]);
+  if (key.startsWith('noel:block/')) {
+    const candidate = path.join(srcRoot, 'noel', 'tex_' + key.substring('noel:block/'.length) + '.png');
+    if (fs.existsSync(candidate) && pngInfo(candidate)) return candidate;
+  }
+  if (ctx.customTexture && ctx.customTextureKeys && ctx.customTextureKeys.includes(key)) {
+    return path.join(srcRoot, ctx.customTexture);
+  }
+  const vanillaKey = key.replace(/^blocks?\//, '');
+  const mapped = vanillaMap[vanillaKey];
+  if (mapped) {
+    const found = findPngBase(mapped);
+    if (found) return found;
+  }
+  const direct = findPngBase('block/' + vanillaKey);
+  if (direct) return direct;
+  return null;
+}
+
+function rotateVec(v, origin, axis, angleDeg) {
+  if (!angleDeg) return v;
+  const a = (angleDeg * Math.PI) / 180;
+  const c = Math.cos(a), s = Math.sin(a);
+  let x = v[0] - origin[0], y = v[1] - origin[1], z = v[2] - origin[2];
+  if (axis === 'x') {
+    const ny = y * c - z * s, nz = y * s + z * c;
+    y = ny; z = nz;
+  } else if (axis === 'y') {
+    const nx = x * c + z * s, nz = -x * s + z * c;
+    x = nx; z = nz;
+  } else if (axis === 'z') {
+    const nx = x * c - y * s, ny = x * s + y * c;
+    x = nx; y = ny;
+  }
+  return [x + origin[0], y + origin[1], z + origin[2]];
+}
+
+// For each face: four spatial corners in order top-left, top-right, bottom-right, bottom-left
+// as seen from outside the cube, plus the face normal.
+function faceCorners(from, to) {
+  const [x1, y1, z1] = from, [x2, y2, z2] = to;
+  return {
+    north: { n: [0, 0, -1], c: [[x2, y2, z1], [x1, y2, z1], [x1, y1, z1], [x2, y1, z1]] },
+    south: { n: [0, 0, 1], c: [[x1, y2, z2], [x2, y2, z2], [x2, y1, z2], [x1, y1, z2]] },
+    east: { n: [1, 0, 0], c: [[x2, y2, z2], [x2, y2, z1], [x2, y1, z1], [x2, y1, z2]] },
+    west: { n: [-1, 0, 0], c: [[x1, y2, z1], [x1, y2, z2], [x1, y1, z2], [x1, y1, z1]] },
+    up: { n: [0, 1, 0], c: [[x1, y2, z1], [x2, y2, z1], [x2, y2, z2], [x1, y2, z2]] },
+    down: { n: [0, -1, 0], c: [[x1, y1, z2], [x2, y1, z2], [x2, y1, z1], [x1, y1, z1]] }
+  };
+}
+
+function rotateUv(uv, rotation) {
+  const [u1, v1, u2, v2] = uv;
+  // UV corners clockwise from top-left: TL, TR, BR, BL
+  let c = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]];
+  const r = ((Math.round((rotation || 0) / 90) % 4) + 4) % 4;
+  // Rotate texture clockwise r times: the corner that lands at TL is old BL, TR<-TL, BR<-TR, BL<-BR.
+  for (let i = 0; i < r; i++) c = [c[3], c[0], c[1], c[2]];
+  return c;
+}
+
+function convert(spec) {
+  const raw = JSON.parse(fs.readFileSync(path.join(srcRoot, spec.file), 'utf8'));
+  const textures = [];
+  const texIndex = new Map();
+  const quads = [];
+  const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  const modelTexMap = raw.textures || {};
+
+  function addTexture(file) {
+    if (texIndex.has(file)) return texIndex.get(file);
+    const info = pngInfo(file);
+    if (!info) throw new Error('Not a PNG: ' + file);
+    const index = textures.length;
+    textures.push({ file, w: info.w, h: info.h });
+    texIndex.set(file, index);
+    return index;
+  }
+
+  const customKeys = spec.customTexture
+    ? Object.keys(modelTexMap).filter(k => {
+        const v = normalizeKey(modelTexMap[k]);
+        return v.startsWith('advent_calendar/');
+      })
+    : [];
+
+  for (const element of raw.elements || []) {
+    if (!element.from || !element.to) continue;
+    const faces = faceCorners(element.from, element.to);
+    const rotation = element.rotation;
+    const origin = rotation && rotation.origin ? rotation.origin : [0, 0, 0];
+    for (const [dir, face] of Object.entries(element.faces || {})) {
+      if (!face || face.texture === undefined) continue;
+      const rawTex = normalizeKey(face.texture);
+      let texValue = modelTexMap[rawTex] || rawTex;
+      // Direct keys such as "0" map to values; normalizeKey already stripped '#'.
+      if (rawTex in modelTexMap) texValue = modelTexMap[rawTex];
+      let file = null;
+      if (spec.extraTextures && rawTex in spec.extraTextures) {
+        file = resolveTexture(spec.extraTextures[rawTex], { ...spec, extraTextures: null, customTextureKeys: customKeys });
+      } else if (customKeys.includes(normalizeKey(texValue)) && spec.customTexture) {
+        file = path.join(srcRoot, spec.customTexture);
+      } else {
+        file = resolveTexture(texValue, { ...spec, customTextureKeys: customKeys });
+      }
+      if (!file || !pngInfo(file)) {
+        // Fall back to the model's downloaded custom texture when there is one.
+        if (spec.customTexture) file = path.join(srcRoot, spec.customTexture);
+        else {
+          if (texValue !== 'missing') console.warn(`  [skip] ${spec.out}: unresolved texture ${rawTex} -> ${texValue}`);
+          continue;
+        }
+      }
+      const t = addTexture(file);
+      const info = textures[t];
+      const fc = faces[dir];
+      if (!fc) continue;
+      let uv = face.uv || [0, 0, info.w, info.h];
+      const uvCorners = rotateUv([uv[0], uv[1], uv[2], uv[3]], face.rotation || 0).map(([u, v]) => [
+        Math.max(0, Math.min(1, u / info.w)),
+        Math.max(0, Math.min(1, v / info.h))
+      ]);
+      let verts = fc.c.map(p => (rotation ? rotateVec(p, origin, rotation.axis, rotation.angle || 0) : p.slice()));
+      const tr = spec.bakeTranslate || [0, 0, 0];
+      const pivot = spec.bakePivot || [8, 0, 8];
+      const sc = spec.bakeScale || 1;
+      verts = verts.map(p => {
+        let x = p[0] + tr[0], y = p[1] + tr[1], z = p[2] + tr[2];
+        x = pivot[0] + (x - pivot[0]) * sc;
+        y = pivot[1] + (y - pivot[1]) * sc;
+        z = pivot[2] + (z - pivot[2]) * sc;
+        return [x, y, z];
+      });
+      // Cull degenerate quads.
+      const area = Math.hypot(
+        (verts[1][1] - verts[0][1]) * (verts[3][2] - verts[0][2]) - (verts[1][2] - verts[0][2]) * (verts[3][1] - verts[0][1]),
+        (verts[1][2] - verts[0][2]) * (verts[3][0] - verts[0][0]) - (verts[1][0] - verts[0][0]) * (verts[3][2] - verts[0][2]),
+        (verts[1][0] - verts[0][0]) * (verts[3][1] - verts[0][1]) - (verts[1][1] - verts[0][1]) * (verts[3][0] - verts[0][0])
+      );
+      if (area < 1e-7) continue;
+      for (const p of verts) {
+        for (let i = 0; i < 3; i++) {
+          bounds[i] = Math.min(bounds[i], p[i]);
+          bounds[3 + i] = Math.max(bounds[3 + i], p[i]);
+        }
+      }
+      // Round tiny float noise to keep JSON compact.
+      verts = verts.map(p => p.map(v => Math.round(v * 10000) / 10000));
+      const uvFlat = uvCorners.map(([u, v]) => [Math.round(u * 100000) / 100000, Math.round(v * 100000) / 100000]);
+      quads.push({ t, v: verts, uv: uvFlat });
+    }
+  }
+
+  // Sort quads by texture so the renderer binds each texture once.
+  quads.sort((a, b) => a.t - b.t);
+  const out = {
+    name: spec.out,
+    bounds: bounds.map(v => Math.round(v * 10000) / 10000),
+    textures: textures.map((tex, i) => spec.out + '_' + i + '.png'),
+    quads
+  };
+  fs.writeFileSync(path.join(outModelDir, spec.out + '.json'), JSON.stringify(out));
+  textures.forEach((tex, i) => {
+    fs.copyFileSync(tex.file, path.join(outTexDir, spec.out + '_' + i + '.png'));
+  });
+  console.log(`${spec.out}: ${quads.length} quads, ${textures.length} texture(s), bounds ${out.bounds.map(v => v.toFixed(2)).join(', ')}`);
+}
+
+fs.mkdirSync(outModelDir, { recursive: true });
+fs.mkdirSync(outTexDir, { recursive: true });
+for (const spec of models) convert(spec);

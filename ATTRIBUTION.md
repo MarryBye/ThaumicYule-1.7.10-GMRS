@@ -1,0 +1,67 @@
+# Third-party models and textures
+
+Thaumic Yule ships no hand-drawn models or textures. The files under `src/main/resources/assets/thaumicyule/models/`
+and `.../textures/models/` are converted copies of the sources listed here. The conversion scripts are
+`tools/models/convert_models.mjs` and `tools/models/generate_icons.mjs`; both are run manually and their outputs are
+committed. The build itself never downloads anything.
+
+## Sources
+
+### BlockModels.com
+
+These cuboid models were downloaded from BlockModels.com with their creator credits (the download pages state that
+the models may be used in maps/projects when the creator and page are credited):
+
+| Source file | Model | Creator | Source | Changes |
+| --- | --- | --- | --- | --- |
+| `175_christmas_tree` | Christmas Tree | Jannis | https://blockmodels.com/model/175/ | Converted to baked quads, texture atlas copied. |
+| `172_a_modern_wooden_table` | A Modern Wooden Table | Good | https://blockmodels.com/model/172/ | Converted to baked quads; vanilla textures resolved from Minecraft 26.4 assets. |
+| `133_candy_cane` | Candy Cane | Jannis | https://blockmodels.com/model/133/ | Converted, translated, scaled 1.4x for a decoration block. |
+| `141_gingerbreadhouse` | Gingerbreadhouse | Jannis | https://blockmodels.com/model/141/ | Converted to baked quads. |
+| `134_fir_branch_with_candle` | Fir Branch with Candle | Jannis | https://blockmodels.com/model/134/ | Converted to baked quads. |
+| `150_sled` | Sled | Jannis | https://blockmodels.com/model/150/ | Converted to baked quads. |
+| `153_snowman` | Snowman | dragonmaster95 | https://blockmodels.com/model/153/ | Converted, recentred and scaled 0.8x to fit one block; vanilla textures resolved from Minecraft 26.4 assets. |
+
+### Noel by YourMediocrePal (CC0 1.0)
+
+Repository: https://github.com/YourMediocrePal/Noel (branch `1.17.1_Fabric`). The repository `LICENSE` is CC0 1.0 and
+is kept at `tools/models/source/noel/LICENSE-CC0.txt`.
+
+Used for: the wreath model and ribbon texture, stocking model, present model and textures, candle model and texture,
+star topper model, red ornament model and texture, and the item icons for Mulled Wine and Icy Gingerbread, plus the
+base for Magic Mandarin. Changes: converted Minecraft JSON models to baked quads; wall-mounted stocking, wreath and
+candle models were recentred or scaled for free-standing decoration blocks; the star topper uses the gold-block
+texture; the Magic Mandarin icon is the Noel sugar-plum icon with its hue shifted toward orange.
+
+### MightyMail by MrCrayfish (MIT)
+
+Repository: https://github.com/MrCrayfish/MightyMail (branch `multiloader/1.21.8`); the repository `LICENSE` (MIT) is
+kept at `tools/models/source/mighty_mail/LICENSE`. The mailbox model `mail_box.json` and its spruce texture are used
+for Frost's Magic Mailbox. Changes: converted to baked quads. The model file's original header credit is preserved in
+the source copy.
+
+### Mojang / Minecraft 26.4 assets
+
+Vanilla textures are taken from the workspace copy of the Minecraft 26.4 assets at
+`docs/MinecraftReference/_src264/assets/minecraft/textures/`. They include the plank/log/wool/glass/snow/quartz
+textures used by the converted table, snowman and Noel models, plus item icons for Frozen Star (nether star), Naughty
+Coal (coal), Archmage's Olivier (rabbit stew), Yuletide Cake (cake) and the Frozen Solstice Sapling item icon (spruce
+sapling). These textures remain Mojang assets.
+
+### Generated inventory icons
+
+The block item icons under `assets/thaumicyule/textures/items/` are 16x16 renders of the converted models, produced by
+`tools/models/generate_icons.mjs`. They are not hand-drawn; each icon is a downsampled software render of the
+corresponding downloaded model.
+
+## Updating a model
+
+1. Replace the source JSON/texture under `tools/models/source/` and update this file.
+2. Run `node tools/models/convert_models.mjs` from the mod repository root. It expects the workspace's
+   `docs/MinecraftReference/_src264` and `mods/Neorism-1.7.10-GMRS` vanilla texture folders for legacy texture names.
+3. Run `node tools/models/generate_icons.mjs`.
+4. Run `./gradlew build` and commit the source, generated JSON, textures and scripts together.
+
+The compact model format is JSON with `bounds` in model pixels and a list of quads. Each quad stores a texture index,
+four vertex positions and four normalised UVs. `YuleModelRenderer` draws these quads directly and bakes a small
+directional brightness per quad so models remain readable in dark scenes.

@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "Holiday magic powered by Thaumcraft 4: awaken a growing Thaum-Yolka with essentia from nearby jars, choose its beacon-like blessing, receive gifts from Frost's magic mailbox decorated with festive blocks, and set a holiday table with magical dishes. Compatible with Botania and Tinkers' Construct through the shared 1.7.10 stack.",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "https://github.com/MarryBye/ThaumicYule-1.7.10-GMRS",
+		"updateUrl": "",
+		"authorList": ["marrybye"],
+		"credits": "Models: Christmas Tree, Candy Cane, Fir Branch with Candle, Gingerbreadhouse, Sled by Jannis; A Modern Wooden Table by Good; Snowman by dragonmaster95 (BlockModels.com). Wreath, stocking, candle, star and present models by YourMediocrePal (Noel, CC0). Mailbox model by MrCrayfish (MightyMail, MIT). Textures: Mojang and the credited model authors.",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": ["gtnhlib", "hodgepodge", "angelica", "lwjgl3ify", "configui", "Thaumcraft"],
+		"dependencies": [],
+		"dependants": [],
+		"useDependencyInformation": false
+	}]
+}

@@ -1,0 +1,148 @@
+# Creative tab
+itemGroup.thaumicyule=Таум-Святки
+
+# Items
+item.frozen_star.name=Замёрзшая звезда
+item.naughty_coal.name=Уголь для непослушных
+item.magic_mandarin.name=Волшебный мандарин
+item.mulled_wine.name=Глинтвейн из Незера
+item.mage_olivier.name=Оливье Архимага
+item.ice_gingerbread.name=Ледяной пряник
+item.yule_cake.name=Праздничный пирог
+tooltip.thaumicyule.naughty_coal=Для тех, кто плохо себя вёл в этом году.
+
+# Blocks
+tile.yule_tree.name=Замёрзший саженец Солнцестояния
+tile.yule_mailbox.name=Почтовый ящик Мороза
+tile.yule_table.name=Магический новогодний стол
+tile.yule_gift.name=Подарок под ёлкой
+tile.yule_decor.0.name=Праздничный венок
+tile.yule_decor.1.name=Новогодний носок
+tile.yule_decor.2.name=Свеча
+tile.yule_decor.3.name=Леденцовая трость
+tile.yule_decor.4.name=Пряничный домик
+tile.yule_decor.5.name=Еловая ветвь со свечой
+tile.yule_decor.6.name=Сани
+tile.yule_decor.7.name=Снеговик
+tile.yule_decor.8.name=Подарочная коробка
+
+# Config screen
+config.thaumicyule.title=Thaumic Yule
+config.thaumicyule.category.general=Общее
+config.thaumicyule.category.tree=Таум-ёлка
+config.thaumicyule.category.mailbox=Почтовый ящик
+config.thaumicyule.category.table=Новогодний стол
+config.thaumicyule.enabled=Включить Thaumic Yule
+config.thaumicyule.enabled.tooltip=Включает или выключает всю игровую механику мода.
+config.thaumicyule.debugLogging=Отладочный лог
+config.thaumicyule.debugLogging.tooltip=Писать диагностические сообщения в лог. По умолчанию выключено.
+config.thaumicyule.treeJarRadius=Радиус поиска банок
+config.thaumicyule.treeJarRadius.tooltip=На каком расстоянии от ёлки искать банки с эссенцией Thaumcraft, в блоках.
+config.thaumicyule.treeFeedIntervalTicks=Интервал подпитки
+config.thaumicyule.treeFeedIntervalTicks.tooltip=Тиков между подпитками эссенцией. 20 тиков = одна секунда.
+config.thaumicyule.treeBlessingRadius=Максимальный радиус благословения
+config.thaumicyule.treeBlessingRadius.tooltip=Радиус благословения полностью пробуждённой ёлки. На низких стадиях он меньше.
+config.thaumicyule.treeBlessingRefreshTicks=Обновление благословения
+config.thaumicyule.treeBlessingRefreshTicks.tooltip=Тиков между обновлениями благословения.
+config.thaumicyule.mailboxIntervalMinutes=Интервал подарков
+config.thaumicyule.mailboxIntervalMinutes.tooltip=Интервал между подарками в реальных минутах.
+config.thaumicyule.mailboxDecorationRadius=Радиус украшений
+config.thaumicyule.mailboxDecorationRadius.tooltip=На каком расстоянии от ящика считать новогодние украшения.
+config.thaumicyule.mailboxRareDecorations=Порог редкого подарка
+config.thaumicyule.mailboxRareDecorations.tooltip=Сколько украшений нужно для редкого подарка.
+config.thaumicyule.mailboxEpicDecorations=Порог эпического подарка
+config.thaumicyule.mailboxEpicDecorations.tooltip=Сколько украшений нужно для эпического подарка.
+config.thaumicyule.mailboxLegendaryDecorations=Порог легендарного подарка
+config.thaumicyule.mailboxLegendaryDecorations.tooltip=Сколько украшений нужно для легендарного подарка.
+config.thaumicyule.tableBuffDurationSeconds=Длительность праздника
+config.thaumicyule.tableBuffDurationSeconds.tooltip=Длительность благословения «Сытость праздника» в секундах.
+config.thaumicyule.tableServings=Порций на столе
+config.thaumicyule.tableServings.tooltip=Сколько порций даёт полностью накрытый стол.
+config.thaumicyule.tableFeastFood=Сытность угощения
+config.thaumicyule.tableFeastFood.tooltip=Сколько единиц голода восполняет одна порция.
+config.thaumicyule.tableFeastSaturation=Насыщение угощения
+config.thaumicyule.tableFeastSaturation.tooltip=Сколько насыщения восполняет одна порция.
+
+# Tree screen
+gui.thaumicyule.tree.title=Таум-ёлка
+gui.thaumicyule.tree.stage.0=Замёрзший саженец
+gui.thaumicyule.tree.stage.1=Чахлая ель
+gui.thaumicyule.tree.stage.2=Нарядная ель
+gui.thaumicyule.tree.stage.3=Ель с фонариками
+gui.thaumicyule.tree.stage.4=Звёздная ель
+gui.thaumicyule.tree.stage.5=Великая Таум-ёлка
+gui.thaumicyule.tree.stageof=Стадия %s из %s
+gui.thaumicyule.tree.height=Высота: %s бл.
+gui.thaumicyule.tree.jarhint=Ставьте банки с эссенцией Thaumcraft в радиусе %s блоков. Ёлка сама забирает нужную магию.
+gui.thaumicyule.tree.jars=Найдено банок: %s
+gui.thaumicyule.tree.progress=Эссенция: %s / %s
+gui.thaumicyule.tree.awakened=Ёлка полностью пробудилась и делится праздничным благословением.
+gui.thaumicyule.tree.radius=Радиус благословения: %s бл.
+gui.thaumicyule.tree.requirements=Для следующей стадии
+gui.thaumicyule.tree.requirements.done=Все стадии пройдены
+gui.thaumicyule.tree.requirements.done.desc=Ёлка выросла до 28 блоков. Под ней появились подарки, а вокруг действует выбранное благословение.
+gui.thaumicyule.tree.blessing=Благословение
+gui.thaumicyule.tree.blessing.active=Активно, радиус %s
+gui.thaumicyule.tree.blessing.inactive=Пока не активно
+gui.thaumicyule.blessing.warmth=Тепло очага
+gui.thaumicyule.blessing.warmth.desc=Даёт сопротивление и огнестойкость всем рядом с ёлкой.
+gui.thaumicyule.blessing.warmth.short=Сопротивление, огнестойкость
+gui.thaumicyule.blessing.cheer=Праздничное веселье
+gui.thaumicyule.blessing.cheer.desc=Даёт скорость и спешку всем рядом с ёлкой.
+gui.thaumicyule.blessing.cheer.short=Скорость, спешка
+gui.thaumicyule.blessing.harvest=Щедрый стол
+gui.thaumicyule.blessing.harvest.desc=Даёт регенерацию и насыщение всем рядом с ёлкой.
+gui.thaumicyule.blessing.harvest.short=Регенерация, насыщение
+
+# Mailbox screen
+gui.thaumicyule.mailbox.title=Почтовый ящик Мороза
+gui.thaumicyule.mailbox.claim=Открыть подарок
+gui.thaumicyule.mailbox.waiting=Подарок уже ждёт
+gui.thaumicyule.mailbox.next=Следующий подарок через
+gui.thaumicyule.mailbox.realtime=Отсчёт идёт по реальному времени и не останавливается, пока вы не в игре.
+gui.thaumicyule.mailbox.interval=Подарок приходит каждые %s мин.
+gui.thaumicyule.mailbox.decorations=Украшения рядом
+gui.thaumicyule.mailbox.radius=радиус %s
+gui.thaumicyule.mailbox.decorcount=Украшений в радиусе: %s
+gui.thaumicyule.mailbox.maxrarity=Максимальная редкость достигнута
+gui.thaumicyule.mailbox.nextrarity=До следующей редкости: %s
+gui.thaumicyule.mailbox.rollhint=Редкость подарка определяется в момент доставки. Чем больше украшений вокруг ящика, тем ценнее подарок.
+gui.thaumicyule.rarity.common=Обычный
+gui.thaumicyule.rarity.rare=Редкий
+gui.thaumicyule.rarity.epic=Эпический
+gui.thaumicyule.rarity.legendary=Легендарный
+
+# Table screen
+gui.thaumicyule.table.title=Новогодний стол
+gui.thaumicyule.table.eat=Отведать угощение
+gui.thaumicyule.table.clear=Убрать блюда
+gui.thaumicyule.table.ondish=На столе
+gui.thaumicyule.table.needdish=Не хватает
+gui.thaumicyule.table.set=Стол накрыт. Осталось порций: %s
+gui.thaumicyule.table.placed=На столе блюд: %s из %s
+gui.thaumicyule.table.feast=Сытость праздника
+gui.thaumicyule.table.feast.desc=Каждая порция восполняет голод и даёт длительное благословение.
+gui.thaumicyule.table.duration=Длительность: %s
+gui.thaumicyule.table.duration.min=%s мин %s сек
+gui.thaumicyule.table.duration.sec=%s сек
+gui.thaumicyule.table.servings=Порций: %s
+
+# Shared
+gui.thaumicyule.common.closehint=ESC — закрыть
+
+# Chat
+chat.thaumicyule.tree.stageup=Таум-ёлка пробуждается: %s
+chat.thaumicyule.mailbox.claimed=Вы открываете подарок: %s
+chat.thaumicyule.gift.opened=Подарок (%s)! Вы получили: %s.
+chat.thaumicyule.table.ready=Новогодний стол накрыт. Все приглашаются к угощению!
+chat.thaumicyule.table.eat=Сытость праздника согревает вас.
+
+# Commands
+commands.thaumicyule.usage=/yuletide tree <0-5|feed>, /yuletide mailbox ready, /yuletide table <fill|clear>
+commands.thaumicyule.playeronly=Эту команду может использовать только игрок.
+commands.thaumicyule.notfound=Рядом нет подходящего новогоднего объекта в радиусе 16 блоков.
+commands.thaumicyule.tree.fed=Текущая стадия ёлки завершена. Новая стадия: %s
+commands.thaumicyule.tree.stage=Стадия ёлки установлена: %s
+commands.thaumicyule.mailbox.ready=Ящик подготовит подарок в следующем тике.
+commands.thaumicyule.table.filled=Все блюда выставлены на стол.
+commands.thaumicyule.table.cleared=Стол очищен.

@@ -1,0 +1,148 @@
+# Creative tab
+itemGroup.thaumicyule=Thaumic Yule
+
+# Items
+item.frozen_star.name=Frozen Star
+item.naughty_coal.name=Naughty Coal
+item.magic_mandarin.name=Magic Mandarin
+item.mulled_wine.name=Nether Mulled Wine
+item.mage_olivier.name=Archmage's Olivier
+item.ice_gingerbread.name=Icy Gingerbread
+item.yule_cake.name=Yuletide Cake
+tooltip.thaumicyule.naughty_coal=For those who did not behave this year.
+
+# Blocks
+tile.yule_tree.name=Frozen Solstice Sapling
+tile.yule_mailbox.name=Frost's Magic Mailbox
+tile.yule_table.name=Magic Holiday Table
+tile.yule_gift.name=Gift under the Tree
+tile.yule_decor.0.name=Holiday Wreath
+tile.yule_decor.1.name=Holiday Stocking
+tile.yule_decor.2.name=Candle
+tile.yule_decor.3.name=Candy Cane
+tile.yule_decor.4.name=Gingerbread House
+tile.yule_decor.5.name=Fir Branch with Candle
+tile.yule_decor.6.name=Sled
+tile.yule_decor.7.name=Snowman
+tile.yule_decor.8.name=Gift Box
+
+# Config screen
+config.thaumicyule.title=Thaumic Yule
+config.thaumicyule.category.general=General
+config.thaumicyule.category.tree=Thaum-Yolka
+config.thaumicyule.category.mailbox=Mailbox
+config.thaumicyule.category.table=Holiday Table
+config.thaumicyule.enabled=Enable Thaumic Yule
+config.thaumicyule.enabled.tooltip=Turns every gameplay feature of the mod on or off.
+config.thaumicyule.debugLogging=Debug logging
+config.thaumicyule.debugLogging.tooltip=Write diagnostic messages to the log. Off by default.
+config.thaumicyule.treeJarRadius=Jar search radius
+config.thaumicyule.treeJarRadius.tooltip=How far around the tree Thaumcraft essentia jars are searched, in blocks.
+config.thaumicyule.treeFeedIntervalTicks=Feeding interval
+config.thaumicyule.treeFeedIntervalTicks.tooltip=Ticks between essentia feeding passes. 20 ticks = one second.
+config.thaumicyule.treeBlessingRadius=Maximum blessing radius
+config.thaumicyule.treeBlessingRadius.tooltip=Blessing radius of a fully awakened tree. Lower stages scale down.
+config.thaumicyule.treeBlessingRefreshTicks=Blessing refresh
+config.thaumicyule.treeBlessingRefreshTicks.tooltip=Ticks between blessing refreshes.
+config.thaumicyule.mailboxIntervalMinutes=Gift interval
+config.thaumicyule.mailboxIntervalMinutes.tooltip=Real-time minutes between mailbox gifts.
+config.thaumicyule.mailboxDecorationRadius=Decoration radius
+config.thaumicyule.mailboxDecorationRadius.tooltip=How far around a mailbox holiday decorations are counted.
+config.thaumicyule.mailboxRareDecorations=Rare threshold
+config.thaumicyule.mailboxRareDecorations.tooltip=Decorations needed for a rare gift.
+config.thaumicyule.mailboxEpicDecorations=Epic threshold
+config.thaumicyule.mailboxEpicDecorations.tooltip=Decorations needed for an epic gift.
+config.thaumicyule.mailboxLegendaryDecorations=Legendary threshold
+config.thaumicyule.mailboxLegendaryDecorations.tooltip=Decorations needed for a legendary gift.
+config.thaumicyule.tableBuffDurationSeconds=Feast duration
+config.thaumicyule.tableBuffDurationSeconds.tooltip=Duration of the Feast of Yule blessing, in seconds.
+config.thaumicyule.tableServings=Servings per table
+config.thaumicyule.tableServings.tooltip=How many servings a fully set table provides.
+config.thaumicyule.tableFeastFood=Feast hunger
+config.thaumicyule.tableFeastFood.tooltip=Hunger points restored by one serving.
+config.thaumicyule.tableFeastSaturation=Feast saturation
+config.thaumicyule.tableFeastSaturation.tooltip=Saturation restored by one serving.
+
+# Tree screen
+gui.thaumicyule.tree.title=Thaum-Yolka
+gui.thaumicyule.tree.stage.0=Frozen Sapling
+gui.thaumicyule.tree.stage.1=Barren Fir
+gui.thaumicyule.tree.stage.2=Dressed Fir
+gui.thaumicyule.tree.stage.3=Lantern Fir
+gui.thaumicyule.tree.stage.4=Starlit Fir
+gui.thaumicyule.tree.stage.5=Grand Yule Tree
+gui.thaumicyule.tree.stageof=Stage %s of %s
+gui.thaumicyule.tree.height=Height: %s blocks
+gui.thaumicyule.tree.jarhint=Place Thaumcraft essentia jars within %s blocks. The tree draws the magic it needs on its own.
+gui.thaumicyule.tree.jars=Jars found: %s
+gui.thaumicyule.tree.progress=Essentia: %s / %s
+gui.thaumicyule.tree.awakened=The tree is fully awake and shares its holiday blessing.
+gui.thaumicyule.tree.radius=Blessing radius: %s blocks
+gui.thaumicyule.tree.requirements=For the next stage
+gui.thaumicyule.tree.requirements.done=All stages complete
+gui.thaumicyule.tree.requirements.done.desc=The tree has grown to 28 blocks. Gifts appeared beneath it and the chosen blessing is active around it.
+gui.thaumicyule.tree.blessing=Blessing
+gui.thaumicyule.tree.blessing.active=Active, radius %s
+gui.thaumicyule.tree.blessing.inactive=Not active yet
+gui.thaumicyule.blessing.warmth=Warmth of the Hearth
+gui.thaumicyule.blessing.warmth.desc=Grants Resistance and Fire Resistance to everyone near the tree.
+gui.thaumicyule.blessing.warmth.short=Resistance, Fire Resistance
+gui.thaumicyule.blessing.cheer=Holiday Cheer
+gui.thaumicyule.blessing.cheer.desc=Grants Speed and Haste to everyone near the tree.
+gui.thaumicyule.blessing.cheer.short=Speed, Haste
+gui.thaumicyule.blessing.harvest=Bountiful Table
+gui.thaumicyule.blessing.harvest.desc=Grants Regeneration and Saturation to everyone near the tree.
+gui.thaumicyule.blessing.harvest.short=Regeneration, Saturation
+
+# Mailbox screen
+gui.thaumicyule.mailbox.title=Frost's Mailbox
+gui.thaumicyule.mailbox.claim=Open gift
+gui.thaumicyule.mailbox.waiting=A gift is waiting
+gui.thaumicyule.mailbox.next=Next gift in
+gui.thaumicyule.mailbox.realtime=The timer runs in real time and keeps going while you are offline.
+gui.thaumicyule.mailbox.interval=A gift arrives every %s min.
+gui.thaumicyule.mailbox.decorations=Decorations nearby
+gui.thaumicyule.mailbox.radius=radius %s
+gui.thaumicyule.mailbox.decorcount=Decorations in range: %s
+gui.thaumicyule.mailbox.maxrarity=Maximum rarity reached
+gui.thaumicyule.mailbox.nextrarity=To the next rarity: %s
+gui.thaumicyule.mailbox.rollhint=Gift rarity is rolled when the gift arrives. More decorations around the mailbox mean a better gift.
+gui.thaumicyule.rarity.common=Common
+gui.thaumicyule.rarity.rare=Rare
+gui.thaumicyule.rarity.epic=Epic
+gui.thaumicyule.rarity.legendary=Legendary
+
+# Table screen
+gui.thaumicyule.table.title=Holiday Table
+gui.thaumicyule.table.eat=Share a serving
+gui.thaumicyule.table.clear=Remove dishes
+gui.thaumicyule.table.ondish=On the table
+gui.thaumicyule.table.needdish=Missing
+gui.thaumicyule.table.set=The table is set. Servings left: %s
+gui.thaumicyule.table.placed=Dishes on the table: %s of %s
+gui.thaumicyule.table.feast=Feast of Yule
+gui.thaumicyule.table.feast.desc=Each serving restores hunger and grants a long-lasting blessing.
+gui.thaumicyule.table.duration=Duration: %s
+gui.thaumicyule.table.duration.min=%s min %s sec
+gui.thaumicyule.table.duration.sec=%s sec
+gui.thaumicyule.table.servings=Servings: %s
+
+# Shared
+gui.thaumicyule.common.closehint=ESC - close
+
+# Chat
+chat.thaumicyule.tree.stageup=The Thaum-Yolka awakens: %s
+chat.thaumicyule.mailbox.claimed=You open the gift: %s
+chat.thaumicyule.gift.opened=A %s gift! You received %s.
+chat.thaumicyule.table.ready=The holiday table is set. Everyone is welcome to the feast!
+chat.thaumicyule.table.eat=The Feast of Yule warms you.
+
+# Commands
+commands.thaumicyule.usage=/yuletide tree <0-5|feed>, /yuletide mailbox ready, /yuletide table <fill|clear>
+commands.thaumicyule.playeronly=This command can only be used by a player.
+commands.thaumicyule.notfound=No matching Yule object within 16 blocks.
+commands.thaumicyule.tree.fed=Current tree stage completed. New stage: %s
+commands.thaumicyule.tree.stage=Tree stage set to %s
+commands.thaumicyule.mailbox.ready=The mailbox will prepare a gift on the next tick.
+commands.thaumicyule.table.filled=All dishes placed on the table.
+commands.thaumicyule.table.cleared=The table has been cleared.

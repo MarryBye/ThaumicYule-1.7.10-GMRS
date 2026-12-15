@@ -1,0 +1,102 @@
+package com.marrybye.thaumicyule.common.block;
+
+import net.minecraft.block.BlockContainer;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.IIcon;
+import net.minecraft.world.World;
+
+import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import com.marrybye.thaumicyule.common.game.YuleLoot;
+import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
+import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
+
+/** A wrapped gift placed around a fully awakened tree. Right-click opens it once. */
+public class BlockYuleGift extends BlockContainer {
+
+    private IIcon icon;
+
+    public BlockYuleGift() {
+        super(Material.cloth);
+        setBlockName("yule_gift");
+        setHardness(0.6F);
+        setStepSound(soundTypeCloth);
+        setCreativeTab(ModCreativeTabs.TAB);
+        setBlockBounds(0.2F, 0.0F, 0.2F, 0.8F, 0.7F, 0.8F);
+    }
+
+    @Override
+    public boolean isOpaqueCube() {
+        return false;
+    }
+
+    @Override
+    public boolean renderAsNormalBlock() {
+        return false;
+    }
+
+    @Override
+    public int getRenderType() {
+        return -1;
+    }
+
+    @Override
+    public void registerBlockIcons(IIconRegister register) {
+        icon = register.registerIcon("thaumicyule:items/yule_present");
+    }
+
+    @Override
+    public IIcon getIcon(int side, int meta) {
+        return icon;
+    }
+
+    @Override
+    public TileEntity createNewTileEntity(World world, int meta) {
+        return new TileEntityYuleDecor();
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX,
+        float hitY, float hitZ) {
+        if (player.isSneaking()) {
+            return false;
+        }
+        if (!world.isRemote) {
+            int roll = world.rand.nextInt(100);
+            YuleMailboxRarity rarity = roll < 55 ? YuleMailboxRarity.COMMON
+                : roll < 88 ? YuleMailboxRarity.RARE : roll < 98 ? YuleMailboxRarity.EPIC : YuleMailboxRarity.LEGENDARY;
+            ItemStack reward = YuleLoot.roll(world.rand, rarity);
+            ItemStack stars = new ItemStack(
+                com.marrybye.thaumicyule.common.item.ModItems.frozenStar,
+                1 + world.rand.nextInt(2));
+            if (!player.inventory.addItemStackToInventory(reward)) {
+                player.entityDropItem(reward, 0.5F);
+            }
+            if (!player.inventory.addItemStackToInventory(stars)) {
+                player.entityDropItem(stars, 0.5F);
+            }
+            player.addChatMessage(
+                new ChatComponentTranslation(
+                    "chat.thaumicyule.gift.opened",
+                    new ChatComponentTranslation(rarity.getNameKey()),
+                    reward.getDisplayName()));
+            world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.chestopen", 0.9F, 1.25F);
+            for (int i = 0; i < 14; i++) {
+                world.spawnParticle(
+                    "fireworksSpark",
+                    x + 0.5D + (world.rand.nextDouble() - 0.5D),
+                    y + 0.6D + world.rand.nextDouble() * 0.5D,
+                    z + 0.5D + (world.rand.nextDouble() - 0.5D),
+                    (world.rand.nextDouble() - 0.5D) * 0.2D,
+                    0.08D,
+                    (world.rand.nextDouble() - 0.5D) * 0.2D);
+            }
+            world.setBlockToAir(x, y, z);
+        }
+        return true;
+    }
+}

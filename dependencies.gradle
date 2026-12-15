@@ -1,0 +1,38 @@
+/*
+ * Dependencies of Thaumic Yule.
+ *
+ * Required runtime stack: GTNHLib, Hodgepodge, Angelica, lwjgl3ify, Config UI,
+ * Thaumcraft 4 and Baubles-Expanded (the runtime Baubles provider used by the
+ * GTNH Thaumcraft 4 package).
+ *
+ * Optional mod integrations (Botania, Tinkers' Construct, Thaumcraft addons)
+ * are added as compileOnly only when the corresponding bridge is implemented.
+ */
+dependencies {
+    // Required GTNH runtime stack.
+    api("com.github.GTNewHorizons:GTNHLib:0.12.17:dev")
+    compileOnly("com.github.GTNewHorizons:Angelica:2.2.52:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.8.23:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.52:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:lwjgl3ify:3.1.1:dev")
+
+    // Shared in-game configuration screen.
+    implementation("com.github.MarryBye:ConfigUI-1.7.10-GMRS:1.3.0:dev")
+
+    // Thaumcraft 4 is the source of holiday magic. The runtime copy comes from
+    // the modpack; the dev runtime below supplies it for local testing.
+    compileOnly("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev") {
+        transitive = false
+    }
+    devOnlyNonPublishable("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev") {
+        transitive = false
+    }
+
+    // Baubles API used by Thaumcraft; expanded build is the workspace baseline.
+    compileOnly("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev") {
+        transitive = false
+    }
+    devOnlyNonPublishable("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev") {
+        transitive = false
+    }
+}
