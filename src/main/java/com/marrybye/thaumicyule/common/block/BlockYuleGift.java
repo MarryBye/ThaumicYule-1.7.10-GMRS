@@ -27,7 +27,8 @@ public class BlockYuleGift extends BlockContainer {
         setHardness(0.6F);
         setStepSound(soundTypeCloth);
         setCreativeTab(ModCreativeTabs.TAB);
-        setBlockBounds(0.2F, 0.0F, 0.2F, 0.8F, 0.7F, 0.8F);
+        // Matches the present model bounds: x/z 2..14, y 0..16.
+        setBlockBounds(0.125F, 0.0F, 0.125F, 0.875F, 1.0F, 0.875F);
     }
 
     @Override

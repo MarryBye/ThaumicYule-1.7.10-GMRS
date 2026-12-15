@@ -30,8 +30,13 @@ gifts from Frost's magic mailbox decorated with holiday blocks, and set a holida
 - **Magic Holiday Table.** Put Nether Mulled Wine, Archmage's Olivier, Icy Gingerbread and Yuletide Cake on the
   table. A complete table becomes a buffet with five servings; every serving restores hunger and grants the
   long-lasting Feast of Yule blessing (Regeneration, Resistance and Saturation).
-- **Decorations.** Holiday wreath, stocking, candle, candy cane, gingerbread house, fir branch with candle, sled,
-  snowman and gift box. All of them count towards the mailbox's gift rarity.
+- **World decorations.** 32 placeable decoration variants across two metadata blocks. `yule_decor` holds 16: holiday
+  wreath, stocking, candle, candy cane, gingerbread house, fir branch with candle, sled, snowman, gift box, mistletoe
+  ball, red/green/blue gumdrops, spiced tea kettle, holiday lantern and miniature spruce. `yule_decor_festive` holds
+  16: giant red/gold/blue/green baubles, red/gold/silver/green jingle bells, nutcracker, holiday elf, milk and
+  cookies, yule log cake, holiday ham, Christmas pudding, gift wrapping station and music box. Every variant is a
+  purely decorative block with its own craft and model-fitted selection/collision hitbox; each placed decoration adds
+  +2 festival points in the covering tree's zone and contributes to mailbox rarity through the festival level.
 - **Item interactions.** Right-click a Frozen Star to open the shared Holiday Almanac, or right-click a tree with it
   to feed a spark of essence into the current stage. Every dish grants its own potion effect when eaten; Naughty Coal
   crumbles into black smoke. Placeable blocks use their real 3D models in inventory slots, while ordinary items stay
@@ -119,6 +124,20 @@ placing and on the server. Crafts:
   silver = paper + string + iron ingot.
 - Holiday Planning Table: 4 paper + book + feather (shaped).
 - Frost's Gift Finder: 4 Frozen Stars + compass (shaped).
+
+#### World decorations
+
+All 32 world decorations are crafted at a normal crafting table; placement has no GUI and only adds festival points.
+
+- Mistletoe ball: spruce leaves + string + bone meal. Gumdrops (2 each): sugar + slime ball + red, green or lapis-blue
+  dye. Spiced tea kettle: 4 iron ingots + bowl (shaped). Holiday lantern: 4 glass + torch (shaped). Miniature spruce:
+  spruce sapling + flower pot + red dye.
+- Giant baubles: 4 glass + red, blue or green dye; the gold bauble also needs a gold nugget.
+- Jingle bells (2 each): 4 gold nuggets + string + red, green, yellow or light-gray dye.
+- Nutcracker: sticks, oak planks and a gold nugget (shaped). Holiday elf: red wool + white wool + green dye + gold
+  nugget. Milk and cookies: milk bucket + 2 cookies. Yule log cake: cake + cocoa beans + sugar. Holiday ham: 2 cooked
+  porkchops + bowl + sugar. Christmas pudding: sugar + wheat + egg + cocoa beans. Gift wrapping station: 6 oak planks +
+  chest + 2 sticks (shaped). Music box: 4 spruce planks + note block (shaped).
 
 ### Frost's Magic Mailbox
 

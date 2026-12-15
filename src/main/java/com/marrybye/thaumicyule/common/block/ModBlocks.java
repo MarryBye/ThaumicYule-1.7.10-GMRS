@@ -16,6 +16,7 @@ public final class ModBlocks {
     public static Block yuleTable;
     public static Block yuleGift;
     public static Block yuleDecor;
+    public static Block yuleDecorFestive;
 
     private ModBlocks() {}
 
@@ -30,6 +31,8 @@ public final class ModBlocks {
         GameRegistry.registerBlock(yuleGift, "yule_gift");
         yuleDecor = new BlockYuleDecor();
         GameRegistry.registerBlock(yuleDecor, ItemYuleDecor.class, "yule_decor");
+        yuleDecorFestive = new BlockYuleDecorFestive();
+        GameRegistry.registerBlock(yuleDecorFestive, ItemYuleDecor.class, "yule_decor_festive");
 
         GameRegistry.registerTileEntity(TileEntityYuleTree.class, "thaumicyule.yule_tree");
         GameRegistry.registerTileEntity(TileEntityYuleMailbox.class, "thaumicyule.yule_mailbox");

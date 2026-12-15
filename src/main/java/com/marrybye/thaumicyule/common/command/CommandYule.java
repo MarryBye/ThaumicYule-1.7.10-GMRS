@@ -12,6 +12,8 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.common.block.BlockYuleDecor;
+import com.marrybye.thaumicyule.common.block.BlockYuleDecorFestive;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
@@ -244,8 +246,11 @@ public class CommandYule extends CommandBase {
         kit.add(new ItemStack(ModBlocks.yuleMailbox));
         kit.add(new ItemStack(ModBlocks.yuleTable));
         kit.add(new ItemStack(ModBlocks.yuleGift));
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < BlockYuleDecor.NAMES.length; i++) {
             kit.add(new ItemStack(ModBlocks.yuleDecor, 1, i));
+        }
+        for (int i = 0; i < BlockYuleDecorFestive.NAMES.length; i++) {
+            kit.add(new ItemStack(ModBlocks.yuleDecorFestive, 1, i));
         }
         kit.add(new ItemStack(ModItems.frozenStar, 64));
         kit.add(new ItemStack(ModItems.naughtyCoal, 4));

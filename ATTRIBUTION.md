@@ -17,9 +17,9 @@ the models may be used in maps/projects when the creator and page are credited):
 | `172_a_modern_wooden_table` | A Modern Wooden Table | Good | https://blockmodels.com/model/172/ | Converted to baked quads; vanilla textures resolved from Minecraft 26.4 assets. |
 | `133_candy_cane` | Candy Cane | Jannis | https://blockmodels.com/model/133/ | Converted, translated, scaled 1.4x for a decoration block. |
 | `141_gingerbreadhouse` | Gingerbreadhouse | Jannis | https://blockmodels.com/model/141/ | Converted to baked quads. |
-| `134_fir_branch_with_candle` | Fir Branch with Candle | Jannis | https://blockmodels.com/model/134/ | Converted to baked quads. |
-| `150_sled` | Sled | Jannis | https://blockmodels.com/model/150/ | Converted to baked quads. |
-| `153_snowman` | Snowman | dragonmaster95 | https://blockmodels.com/model/153/ | Converted, recentred and scaled 0.8x to fit one block; vanilla textures resolved from Minecraft 26.4 assets. |
+| `134_fir_branch_with_candle` | Fir Branch with Candle | Jannis | https://blockmodels.com/model/134/ | Converted to baked quads, scaled 0.72x to fit one block. |
+| `150_sled` | Sled | Jannis | https://blockmodels.com/model/150/ | Converted to baked quads, scaled 0.52x and recentred to fit one block. |
+| `153_snowman` | Snowman | dragonmaster95 | https://blockmodels.com/model/153/ | Converted, recentred and scaled 0.72x to fit one block; vanilla textures resolved from Minecraft 26.4 assets. |
 
 ### Noel by YourMediocrePal (CC0 1.0)
 
@@ -29,20 +29,27 @@ is kept at `tools/models/source/noel/LICENSE-CC0.txt`.
 Used for: the wreath model and ribbon texture, stocking model, present model and textures, candle model and texture,
 star topper model, red ornament model and texture, the hangable bauble models and textures (`ornament_red_floor`,
 `ornament_gold_floor`, `ornament_blue_floor`, `ornament_green_floor`, `ornament_diamond_floor`,
-`ornament_emerald_floor` and their block textures; `ornament_floor.json` is the shared parent geometry), and the item
-icons for Mulled Wine and Icy Gingerbread, plus the base for Magic Mandarin. Changes: converted Minecraft JSON models
-to baked quads; wall-mounted stocking, wreath and candle models were recentred or scaled for free-standing decoration
-blocks; the star topper uses the gold-block texture; the Magic Mandarin icon is the Noel sugar-plum icon with its hue
-shifted toward orange.
+`ornament_emerald_floor` and their block textures; `ornament_floor.json` is the shared parent geometry), the world
+decoration models and textures `mistletoe_floor`, `red_gumdrop_floor`, `green_gumdrop_floor`, `blue_gumdrop_floor`,
+`tea_kettle`, `lamp` and `shrub_tree` (`mistletoe`, `red_gumdrop`, `green_gumdrop`, `blue_gumdrop`, `kettle_side` and
+`kettle_top` textures), and the item icons for Mulled Wine and Icy Gingerbread, plus the base for Magic Mandarin.
+Changes: converted Minecraft JSON models to baked quads; wall-mounted stocking, wreath and candle models were
+recentred or scaled for free-standing decoration blocks; the mistletoe, tea kettle and mini spruce were recentred or
+scaled to fit one block; the star topper uses the gold-block texture; the Magic Mandarin icon is the Noel sugar-plum
+icon with its hue shifted toward orange.
 
 ### Happy Holidays by jumpcutfindo (MIT)
 
 Repository: https://github.com/jumpcutfindo/happy-holidays (branch `master`); the repository `LICENSE.txt` (MIT) is
 kept at `tools/models/source/happy_holidays/LICENSE.txt`. Used for the hangable garland and tinsel models and textures:
 `red_christmas_lights`, `gold_christmas_lights`, `blue_christmas_lights`, `silver_christmas_lights`, `red_tinsel`,
-`gold_tinsel`, `green_tinsel` and `silver_tinsel`. Changes: converted Minecraft JSON models to baked quads for
-repeating around the Thaum-Yolka; textures copied. The garland light-string models are rendered unlit/emissive on the
-tree and the tree block emits light when one is hung.
+`gold_tinsel`, `green_tinsel` and `silver_tinsel`; and for the festive world decoration models and textures
+`big_red_bauble`, `big_gold_bauble`, `big_blue_bauble`, `big_green_bauble`, `red_christmas_bells`,
+`gold_christmas_bells`, `silver_christmas_bells`, `green_christmas_bells`, `nutcracker_ornament`, `santa_elf_ornament`,
+`milk_and_cookies`, `log_cake`, `christmas_ham`, `christmas_pudding`, `gift_wrapping_station` and `music_box`. Changes:
+converted Minecraft JSON models to baked quads for repeating around the Thaum-Yolka and for free-standing decoration
+blocks; textures copied; the holiday elf was recentred, and the ham and gift station were scaled to fit one block. The
+garland light-string models are rendered unlit/emissive on the tree and the tree block emits light when one is hung.
 
 ### MightyMail by MrCrayfish (MIT)
 
@@ -64,10 +71,12 @@ and `spruce_log.png` textures. The cone heights, radii and ornament ring positio
 
 Vanilla textures are taken from the workspace copy of the Minecraft 26.4 assets at
 `docs/MinecraftReference/_src264/assets/minecraft/textures/`. They include the plank/log/wool/glass/snow/quartz
-textures used by the converted table, snowman and Noel models, the spruce leaves/log textures used by the generated
-Thaum-Yolka model, plus item icons for Frozen Star (nether star), Naughty Coal (coal), Archmage's Olivier (rabbit
-stew), Yuletide Cake (cake), the Frozen Solstice Sapling item icon (spruce sapling), the Holiday Planning Table
-(writable book) and Frost's Gift Finder (clock). These textures remain Mojang assets.
+textures used by the converted table, snowman, Noel and Happy Holidays models (including anvil, red terracotta, brown
+wool, glass, torch, oak log/planks, red stained glass and lime terracotta for the tea kettle, lantern and miniature
+spruce), the spruce leaves/log textures used by the generated Thaum-Yolka model, plus item icons for Frozen Star
+(nether star), Naughty Coal (coal), Archmage's Olivier (rabbit stew), Yuletide Cake (cake), the Frozen Solstice Sapling
+item icon (spruce sapling), the Holiday Planning Table (writable book) and Frost's Gift Finder (clock). These textures
+remain Mojang assets.
 
 ### Generated inventory icons
 

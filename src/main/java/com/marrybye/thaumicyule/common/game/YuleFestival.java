@@ -128,7 +128,7 @@ public final class YuleFestival {
                     }
                     for (int y = minY; y <= maxY; y++) {
                         Block block = world.getBlock(x, y, z);
-                        if (block == ModBlocks.yuleDecor) {
+                        if (ModBlocks.isYuleDecoration(block)) {
                             decorations++;
                         } else if (block == ModBlocks.yuleTable) {
                             tables++;

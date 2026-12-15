@@ -39,7 +39,7 @@ public class ClientProxy extends CommonProxy {
 
         YuleBlockItemRenderer blockRenderer = new YuleBlockItemRenderer();
         Block[] blockItems = { ModBlocks.yuleTree, ModBlocks.yuleMailbox, ModBlocks.yuleTable, ModBlocks.yuleGift,
-            ModBlocks.yuleDecor };
+            ModBlocks.yuleDecor, ModBlocks.yuleDecorFestive };
         for (Block block : blockItems) {
             MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(block), blockRenderer);
         }

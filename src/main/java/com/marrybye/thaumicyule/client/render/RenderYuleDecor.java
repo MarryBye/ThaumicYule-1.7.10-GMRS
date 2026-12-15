@@ -29,6 +29,7 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         }
         int meta = tile.getWorldObj()
             .getBlockMetadata(tile.xCoord, tile.yCoord, tile.zCoord);
-        YuleModelRenderer.renderBlockModel(BlockYuleDecor.getModelName(meta), x, y, z);
+        BlockYuleDecor decor = (BlockYuleDecor) block;
+        YuleModelRenderer.renderBlockModel(decor.getModelName(meta), x, y, z);
     }
 }

@@ -25,7 +25,7 @@ public class BlockYuleTable extends BlockContainer {
         setHardness(2.0F);
         setStepSound(soundTypeWood);
         setCreativeTab(ModCreativeTabs.TAB);
-        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.95F, 1.0F);
+        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
     }
 
     @Override

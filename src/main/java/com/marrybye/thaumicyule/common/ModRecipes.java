@@ -73,6 +73,111 @@ public final class ModRecipes {
             Items.paper,
             new ItemStack(Items.dye, 1, 1),
             new ItemStack(Items.gold_nugget));
+        // Extra world decorations: mistletoe, gumdrops, tea kettle, lantern and mini spruce.
+        GameRegistry.addShapelessRecipe(
+            decor(9, 1),
+            new ItemStack(Blocks.leaves, 1, 1),
+            Items.string,
+            new ItemStack(Items.dye, 1, 15));
+        GameRegistry.addShapelessRecipe(decor(10, 2), Items.sugar, Items.slime_ball, new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(decor(11, 2), Items.sugar, Items.slime_ball, new ItemStack(Items.dye, 1, 2));
+        GameRegistry.addShapelessRecipe(decor(12, 2), Items.sugar, Items.slime_ball, new ItemStack(Items.dye, 1, 4));
+        GameRegistry.addShapedRecipe(decor(13, 1), " I ", "IBI", " I ", 'I', Items.iron_ingot, 'B', Items.bowl);
+        GameRegistry.addShapedRecipe(decor(14, 1), " G ", "GTG", " G ", 'G', Blocks.glass, 'T', Blocks.torch);
+        GameRegistry.addShapelessRecipe(decor(15, 1), spruceSapling, Items.flower_pot, new ItemStack(Items.dye, 1, 1));
+
+        // Festive world decorations: giant baubles, bells, nutcracker, elf, foods, gift station and music box.
+        GameRegistry.addShapelessRecipe(
+            festive(0, 1),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(
+            festive(1, 1),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 11),
+            new ItemStack(Items.gold_nugget));
+        GameRegistry.addShapelessRecipe(
+            festive(2, 1),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 4));
+        GameRegistry.addShapelessRecipe(
+            festive(3, 1),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Blocks.glass),
+            new ItemStack(Items.dye, 1, 2));
+        GameRegistry.addShapelessRecipe(
+            festive(4, 2),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            Items.string,
+            new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(
+            festive(5, 2),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            Items.string,
+            new ItemStack(Items.dye, 1, 11));
+        GameRegistry.addShapelessRecipe(
+            festive(6, 2),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            Items.string,
+            new ItemStack(Items.dye, 1, 7));
+        GameRegistry.addShapelessRecipe(
+            festive(7, 2),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            new ItemStack(Items.gold_nugget),
+            Items.string,
+            new ItemStack(Items.dye, 1, 2));
+        GameRegistry.addShapedRecipe(
+            festive(8, 1),
+            " S ",
+            "PGP",
+            " S ",
+            'S',
+            Items.stick,
+            'P',
+            oakPlanks,
+            'G',
+            Items.gold_nugget);
+        GameRegistry.addShapelessRecipe(
+            festive(9, 1),
+            new ItemStack(Blocks.wool, 1, 14),
+            new ItemStack(Blocks.wool, 1, 0),
+            new ItemStack(Items.dye, 1, 2),
+            new ItemStack(Items.gold_nugget));
+        GameRegistry.addShapelessRecipe(festive(10, 1), Items.milk_bucket, Items.cookie, new ItemStack(Items.cookie));
+        GameRegistry.addShapelessRecipe(festive(11, 1), Items.cake, new ItemStack(Items.dye, 1, 3), Items.sugar);
+        GameRegistry.addShapelessRecipe(
+            festive(12, 1),
+            Items.cooked_porkchop,
+            new ItemStack(Items.cooked_porkchop),
+            Items.bowl,
+            Items.sugar);
+        GameRegistry
+            .addShapelessRecipe(festive(13, 1), Items.sugar, Items.wheat, Items.egg, new ItemStack(Items.dye, 1, 3));
+        GameRegistry
+            .addShapedRecipe(festive(14, 1), "PPP", "PCP", "S S", 'P', oakPlanks, 'C', Blocks.chest, 'S', Items.stick);
+        GameRegistry.addShapedRecipe(festive(15, 1), " P ", "PBP", " P ", 'P', sprucePlanks, 'B', Blocks.noteblock);
 
         // Festive dishes.
         GameRegistry.addShapelessRecipe(
@@ -193,6 +298,10 @@ public final class ModRecipes {
 
     private static ItemStack decor(int meta, int count) {
         return new ItemStack(ModBlocks.yuleDecor, count, meta);
+    }
+
+    private static ItemStack festive(int meta, int count) {
+        return new ItemStack(ModBlocks.yuleDecorFestive, count, meta);
     }
 
     private static ItemStack hanging(Item item, int meta) {

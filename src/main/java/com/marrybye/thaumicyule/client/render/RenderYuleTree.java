@@ -37,7 +37,10 @@ public class RenderYuleTree extends TileEntitySpecialRenderer {
 
         YuleModelRenderer.beginModelPass();
         YuleModelRenderer.applyBlockSpace(x, y, z);
+        // Scale around the model's horizontal centre (8, 8) so tall stages stay centred on the block.
+        GL11.glTranslatef(8.0F, 0.0F, 8.0F);
         GL11.glScalef(scale, scale, scale);
+        GL11.glTranslatef(-8.0F, 0.0F, -8.0F);
 
         float tintR = 1.0F;
         float tintG = 1.0F;

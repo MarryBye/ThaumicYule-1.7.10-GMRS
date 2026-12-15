@@ -81,7 +81,7 @@ public class YuleBlockItemRenderer implements IItemRenderer {
             return "yule_present";
         }
         if (block instanceof BlockYuleDecor) {
-            return BlockYuleDecor.getModelName(stack.getItemDamage());
+            return ((BlockYuleDecor) block).getModelName(stack.getItemDamage());
         }
         return null;
     }

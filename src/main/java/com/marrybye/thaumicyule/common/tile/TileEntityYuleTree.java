@@ -511,7 +511,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
 
     private boolean isBadGiftGround(Block block, int x, int y, int z) {
         if (block == ModBlocks.yuleTree || block == ModBlocks.yuleGift
-            || block == ModBlocks.yuleDecor
+            || ModBlocks.isYuleDecoration(block)
             || block == ModBlocks.yuleTable
             || block == ModBlocks.yuleMailbox) {
             return true;

@@ -23,7 +23,8 @@ public class BlockYuleMailbox extends BlockContainer {
         setHardness(1.5F);
         setStepSound(soundTypeWood);
         setCreativeTab(ModCreativeTabs.TAB);
-        setBlockBounds(0.2F, 0.0F, 0.2F, 0.8F, 0.95F, 0.8F);
+        // Matches the baked mailbox model bounds (scaled into one block): x 3.57..12.43, y 0..15.80, z 4..12.
+        setBlockBounds(0.2231F, 0.0F, 0.25F, 0.7769F, 0.9875F, 0.75F);
     }
 
     @Override

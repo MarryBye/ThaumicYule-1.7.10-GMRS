@@ -33,6 +33,9 @@ const vanillaMap = {
   wool_colored_black: 'block/black_wool',
   wool_colored_green: 'block/green_wool',
   wool_colored_silver: 'block/light_gray_wool',
+  wool_colored_brown: 'block/brown_wool',
+  hardened_clay_stained_red: 'block/red_terracotta',
+  torch_on: 'block/torch',
   quartz_block_chiseled: 'block/chiseled_quartz_block',
   quartz_block_side: 'block/quartz_block_side',
   quartz_block_bottom: 'block/quartz_block_bottom',
@@ -76,7 +79,7 @@ const directTextures = {
 
 // The yule_tree model is generated separately by tools/models/generate_tree.mjs.
 const models = [
-  { out: 'yule_mailbox', file: 'mighty_mail/mail_box.json', extraTextures: { texture: 'mighty_mail:block/spruce_mail_box' } },
+  { out: 'yule_mailbox', file: 'mighty_mail/mail_box.json', extraTextures: { texture: 'mighty_mail:block/spruce_mail_box' }, bakeScale: 0.8, bakePivot: [8, 0, 8] },
   { out: 'yule_table', file: 'blockmodels/172_a_modern_wooden_table.json' },
   { out: 'yule_wreath', file: 'noel/wreath.json', bakeTranslate: [0, 0, 5.875] },
   { out: 'yule_stocking', file: 'noel/model_stocking.json', bakeTranslate: [0, -2.55, -7.5] },
@@ -84,9 +87,34 @@ const models = [
   { out: 'yule_candle', file: 'noel/candle.json', bakeScale: 1.5, bakePivot: [8, 0, 8] },
   { out: 'yule_candy_cane', file: 'blockmodels/133_candy_cane.json', customTexture: 'blockmodels/133_candy_cane.png', bakeTranslate: [0, 0, -1.915], bakeScale: 1.4, bakePivot: [8, 0, 8] },
   { out: 'yule_gingerbread_house', file: 'blockmodels/141_gingerbreadhouse.json', customTexture: 'blockmodels/141_gingerbreadhouse.png' },
-  { out: 'yule_fir_candle', file: 'blockmodels/134_fir_branch_with_candle.json', customTexture: 'blockmodels/134_fir_branch_with_candle.png' },
-  { out: 'yule_sled', file: 'blockmodels/150_sled.json', customTexture: 'blockmodels/150_sled.png' },
-  { out: 'yule_snowman', file: 'blockmodels/153_snowman.json', bakeTranslate: [-1.125, 0, 1.125], bakeScale: 0.8, bakePivot: [8, 0, 8] },
+  { out: 'yule_fir_candle', file: 'blockmodels/134_fir_branch_with_candle.json', customTexture: 'blockmodels/134_fir_branch_with_candle.png', bakeScale: 0.72, bakePivot: [8, 0, 8] },
+  { out: 'yule_sled', file: 'blockmodels/150_sled.json', customTexture: 'blockmodels/150_sled.png', bakeTranslate: [0, 0.1, 0], bakeScale: 0.52, bakePivot: [8, 0, 8] },
+  { out: 'yule_snowman', file: 'blockmodels/153_snowman.json', bakeTranslate: [-1.125, 0, 1.125], bakeScale: 0.72, bakePivot: [8, 0, 8] },
+  // Extra world decorations for yule_decor metadata 9..15 (Noel CC0).
+  { out: 'yule_mistletoe', file: 'noel/mistletoe_floor.json', bakeTranslate: [0, -0.33, 0] },
+  { out: 'yule_gumdrop_red', file: 'noel/red_gumdrop_floor.json' },
+  { out: 'yule_gumdrop_green', file: 'noel/green_gumdrop_floor.json' },
+  { out: 'yule_gumdrop_blue', file: 'noel/blue_gumdrop_floor.json' },
+  { out: 'yule_tea_kettle', file: 'noel/tea_kettle.json', bakeTranslate: [0, 0, -1.135] },
+  { out: 'yule_lantern', file: 'noel/lamp.json' },
+  { out: 'yule_mini_spruce', file: 'noel/shrub_tree.json', bakeTranslate: [-1.76, 0, 0] },
+  // Festive world decorations for yule_decor_festive metadata 0..15 (Happy Holidays MIT).
+  { out: 'yule_giant_bauble_red', file: 'happy_holidays/big_red_bauble.json' },
+  { out: 'yule_giant_bauble_gold', file: 'happy_holidays/big_gold_bauble.json' },
+  { out: 'yule_giant_bauble_blue', file: 'happy_holidays/big_blue_bauble.json' },
+  { out: 'yule_giant_bauble_green', file: 'happy_holidays/big_green_bauble.json' },
+  { out: 'yule_bells_red', file: 'happy_holidays/red_christmas_bells.json' },
+  { out: 'yule_bells_gold', file: 'happy_holidays/gold_christmas_bells.json' },
+  { out: 'yule_bells_silver', file: 'happy_holidays/silver_christmas_bells.json' },
+  { out: 'yule_bells_green', file: 'happy_holidays/green_christmas_bells.json' },
+  { out: 'yule_nutcracker', file: 'happy_holidays/nutcracker_ornament.json' },
+  { out: 'yule_holiday_elf', file: 'happy_holidays/santa_elf_ornament.json', bakeTranslate: [0, 0, 1.25] },
+  { out: 'yule_milk_and_cookies', file: 'happy_holidays/milk_and_cookies.json' },
+  { out: 'yule_log_cake', file: 'happy_holidays/log_cake.json' },
+  { out: 'yule_christmas_ham', file: 'happy_holidays/christmas_ham.json', bakeScale: 0.91, bakePivot: [8, 0, 8] },
+  { out: 'yule_christmas_pudding', file: 'happy_holidays/christmas_pudding.json' },
+  { out: 'yule_gift_station', file: 'happy_holidays/gift_wrapping_station.json', bakeScale: 0.92, bakePivot: [8, 0, 8] },
+  { out: 'yule_music_box', file: 'happy_holidays/music_box.json' },
   { out: 'yule_star', file: 'noel/model_star.json', extraTextures: { star: 'block/gold_block' } },
   { out: 'yule_ornament', file: 'noel/ornament_floor.json', extraTextures: { '0': 'noel:block/red_stained_ornament', '1': 'block/anvil' } },
   // Hangable ornaments for the tree GUI: Noel CC0 baubles and Happy Holidays MIT garlands/tinsel.
@@ -136,6 +164,10 @@ function resolveTexture(rawValue, ctx) {
   if (directTextures[key]) return path.join(srcRoot, directTextures[key]);
   if (key.startsWith('noel:block/')) {
     const candidate = path.join(srcRoot, 'noel', 'tex_' + key.substring('noel:block/'.length) + '.png');
+    if (fs.existsSync(candidate) && pngInfo(candidate)) return candidate;
+  }
+  if (key.startsWith('happyholidays:block/')) {
+    const candidate = path.join(srcRoot, 'happy_holidays', key.substring('happyholidays:block/'.length) + '.png');
     if (fs.existsSync(candidate) && pngInfo(candidate)) return candidate;
   }
   if (ctx.customTexture && ctx.customTextureKeys && ctx.customTextureKeys.includes(key)) {
