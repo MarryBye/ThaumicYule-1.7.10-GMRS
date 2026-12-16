@@ -362,41 +362,45 @@ function saveModel(name, part) {
   return model.bounds;
 }
 
-// Static body: red box, open decorated lid, hinges, interior and comb.
+// Static body: red box, open decorated lid, hinges, interior and comb. Overlapping decorative parts use distinct
+// coordinates so no two visible faces are coplanar (prevents Z-fighting on the clasp, rims and crank bracket).
 const body = makePart();
 addBox(body, TEX.trim, 0.8, 0, 4.8, 15.2, 1.2, 15.2, 16); // base plinth
-addBox(body, TEX.interior, 2.0, 1.2, 5.8, 14.0, 1.9, 14.2, 16); // interior floor
 addBox(body, TEX.red, 1.0, 1.2, 5.0, 2.4, 7.5, 15.0, 16); // left wall
 addBox(body, TEX.red, 13.6, 1.2, 5.0, 15.0, 7.5, 15.0, 16); // right wall
 addBox(body, TEX.red, 2.4, 1.2, 14.0, 13.6, 7.5, 15.0, 16); // front wall
 addBox(body, TEX.red, 2.4, 1.2, 5.0, 13.6, 7.5, 5.9, 16); // back wall
-// Corner trim brackets.
+// Corner trim posts.
 for (const [x0, z0] of [[0.9, 4.9], [14.0, 4.9], [0.9, 14.0], [14.0, 14.0]]) {
-  addBox(body, TEX.trim, x0, 1.0, z0, x0 + 1.1, 7.7, z0 + 1.1, 8);
+  addBox(body, TEX.trim, x0, 1.0, z0, x0 + 1.1, 7.6, z0 + 1.1, 8);
 }
-// Top rim.
-addBox(body, TEX.trim, 0.9, 7.3, 14.1, 15.1, 7.9, 15.1, 8);
-addBox(body, TEX.trim, 0.9, 7.3, 4.9, 15.1, 7.9, 5.9, 8);
-addBox(body, TEX.trim, 0.9, 7.3, 5.9, 2.3, 7.9, 14.1, 8);
-addBox(body, TEX.trim, 13.7, 7.3, 5.9, 15.1, 7.9, 14.1, 8);
-// Interior lining panels.
-addBox(body, TEX.interior, 2.4, 1.9, 5.9, 2.55, 7.3, 14.0, 16);
-addBox(body, TEX.interior, 13.45, 1.9, 5.9, 13.6, 7.3, 14.0, 16);
-addBox(body, TEX.interior, 2.55, 1.9, 5.9, 13.45, 7.3, 6.05, 16);
+// Top rim frame (four edge-to-edge strips).
+addBox(body, TEX.trim, 0.85, 7.3, 14.85, 15.15, 7.9, 15.15, 8);
+addBox(body, TEX.trim, 0.85, 7.3, 4.85, 15.15, 7.9, 5.15, 8);
+addBox(body, TEX.trim, 0.85, 7.3, 5.15, 1.15, 7.9, 14.85, 8);
+addBox(body, TEX.trim, 14.85, 7.3, 5.15, 15.15, 7.9, 14.85, 8);
+// Interior floor and lining panels (slightly sunk into the shell with distinct coordinates to avoid coplanar faces).
+addBox(body, TEX.interior, 2.3, 1.1, 5.8, 13.7, 1.91, 14.1, 16);
+addBox(body, TEX.interior, 2.35, 1.85, 5.85, 2.55, 7.28, 14.05, 16);
+addBox(body, TEX.interior, 13.45, 1.85, 5.85, 13.65, 7.28, 14.05, 16);
+addBox(body, TEX.interior, 2.5, 1.88, 5.85, 13.5, 7.3, 6.05, 16);
 // Hinges at the back and a small gold clasp on the front.
-addBox(body, TEX.gold, 3.0, 7.6, 4.7, 5.2, 8.3, 5.3, 8);
-addBox(body, TEX.gold, 10.8, 7.6, 4.7, 13.0, 8.3, 5.3, 8);
-addBox(body, TEX.gold, 7.2, 5.0, 15.0, 8.8, 6.4, 15.35, 8);
-addBox(body, TEX.gold, 7.8, 5.5, 15.35, 8.2, 5.9, 15.6, 8);
+addBox(body, TEX.gold, 3.0, 7.55, 4.72, 5.2, 8.35, 5.08, 8);
+addBox(body, TEX.gold, 10.8, 7.55, 4.72, 13.0, 8.35, 5.08, 8);
+addBox(body, TEX.gold, 7.2, 5.0, 14.9, 8.8, 6.4, 15.35, 8);
+addBox(body, TEX.gold, 7.8, 5.5, 15.3, 8.2, 5.9, 15.6, 8);
 // Comb bracket at the back of the mechanism.
 addBox(body, TEX.gold, 4.8, 4.7, 6.4, 11.2, 5.4, 7.1, 8);
-addBox(body, TEX.trim, 5.2, 5.4, 6.5, 10.8, 5.8, 6.95, 8);
+addBox(body, TEX.trim, 5.2, 5.35, 6.5, 10.8, 5.8, 6.95, 8);
+// Inner bearing blocks on the left and right walls that support the drum axle.
+addBox(body, TEX.gold, 2.5, 4.55, 9.55, 2.8, 5.45, 10.45, 8);
+addBox(body, TEX.gold, 13.2, 4.55, 9.55, 13.5, 5.45, 10.45, 8);
 // Open decorated lid hinged at the back, tilted back ~100 degrees.
 addRotatedBox(body, TEX.lid, 1.2, 8.2, 5.2, 14.8, 9.4, 12.8, 8.2, 5.2, -100, 32);
-// Crank side bracket/axle hole.
-addBox(body, TEX.gold, 15.0, 4.6, 9.6, 15.35, 5.4, 10.4, 8);
+// Outer crank mounting plate on the right wall.
+addBox(body, TEX.gold, 14.9, 4.3, 9.3, 15.18, 5.7, 10.7, 8);
 
-// Rotating inside drum with pins/stripes.
+// Rotating inside drum with pins/stripes, axle, cog collars and the hand crank linked through the right wall.
 const drum = makePart();
 addCylinderX(drum, TEX.gold, 8.0, 5.0, 10.0, 1.7, 5.0, 11.0, 8);
 addBox(drum, TEX.trim, 5.2, 6.45, 9.4, 10.8, 6.95, 10.6, 8);
@@ -406,13 +410,18 @@ for (const x of [6.2, 8.0, 9.8]) {
   addBox(drum, TEX.trim, x - 0.3, 6.9, 9.0, x + 0.3, 7.25, 9.5, 8);
   addBox(drum, TEX.trim, x - 0.3, 2.6, 10.5, x + 0.3, 2.95, 11.0, 8);
 }
+// Connecting element: brass axle from the left bearing through the drum and right wall to the crank hub.
+addCylinderX(drum, TEX.gold, 8.0, 5.0, 10.0, 0.42, 2.55, 15.36, 8);
+// Small cog collars flanking the drum so the mechanism visibly drives the cylinder.
+addCylinderX(drum, TEX.gold, 8.0, 5.0, 10.0, 0.82, 4.68, 4.95, 8);
+addCylinderX(drum, TEX.gold, 8.0, 5.0, 10.0, 0.82, 11.05, 11.32, 8);
 
-// Rotating crank handle on the right side.
+// Rotating crank handle on the right side with clean non-overlapping boxes.
 const crank = makePart();
-addBox(crank, TEX.gold, 15.0, 4.4, 9.4, 15.55, 5.6, 10.6, 8);
-addBox(crank, TEX.trim, 15.4, 5.0, 9.55, 15.85, 8.2, 10.45, 8);
-addBox(crank, TEX.gold, 15.55, 5.2, 9.75, 16.0, 8.0, 10.25, 8);
-addBox(crank, TEX.trim, 15.45, 7.4, 9.35, 16.0, 8.7, 10.65, 8);
+addBox(crank, TEX.gold, 15.08, 4.33, 9.33, 15.56, 5.67, 10.67, 8); // hub
+addBox(crank, TEX.trim, 15.44, 5.0, 9.8, 15.76, 8.1, 10.2, 8); // arm
+addBox(crank, TEX.gold, 15.69, 5.2, 9.86, 15.95, 7.9, 10.14, 8); // gold arm inlay
+addBox(crank, TEX.trim, 15.71, 7.3, 9.55, 16.0, 8.55, 10.45, 8); // knob
 
 // Full static model for the inventory icon: body + drum + crank (unrotated).
 const full = makePart();

@@ -15,6 +15,7 @@ import com.marrybye.thaumicyule.client.render.RenderYuleMailbox;
 import com.marrybye.thaumicyule.client.render.RenderYulePlanner;
 import com.marrybye.thaumicyule.client.render.RenderYuleTable;
 import com.marrybye.thaumicyule.client.render.RenderYuleTree;
+import com.marrybye.thaumicyule.client.render.RenderYuleWrappedGift;
 import com.marrybye.thaumicyule.client.render.YuleBlockItemRenderer;
 import com.marrybye.thaumicyule.client.render.YuleRegionRenderer;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
@@ -26,6 +27,7 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
+import com.marrybye.thaumicyule.common.tile.TileEntityYuleWrappedGift;
 
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -57,6 +59,7 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleTable.class, new RenderYuleTable());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleDecor.class, new RenderYuleDecor());
         ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleCrate.class, new RenderYuleCrate());
+        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityYuleWrappedGift.class, new RenderYuleWrappedGift());
         cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
             com.marrybye.thaumicyule.common.entity.EntityYuleSeat.class,
             new com.marrybye.thaumicyule.client.render.RenderYuleSeat());
@@ -67,9 +70,9 @@ public class ClientProxy extends CommonProxy {
 
         YuleBlockItemRenderer blockRenderer = new YuleBlockItemRenderer();
         Block[] blockItems = { ModBlocks.yuleTree, ModBlocks.yuleMailbox, ModBlocks.yulePlanner, ModBlocks.yuleTable,
-            ModBlocks.yuleGift, ModBlocks.yuleDecor, ModBlocks.yuleDecorFestive, ModBlocks.yuleDecorCozy,
-            ModBlocks.yuleDecorExtra, ModBlocks.yuleFurniture, ModBlocks.yuleCrate, ModBlocks.yuleKitchen,
-            ModBlocks.yuleWallCabinet };
+            ModBlocks.yuleGift, ModBlocks.yuleWrappedGift, ModBlocks.yuleDecor, ModBlocks.yuleDecorFestive,
+            ModBlocks.yuleDecorCozy, ModBlocks.yuleDecorExtra, ModBlocks.yuleFurniture, ModBlocks.yuleCrate,
+            ModBlocks.yuleKitchen, ModBlocks.yuleWallCabinet };
         for (Block block : blockItems) {
             MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(block), blockRenderer);
         }

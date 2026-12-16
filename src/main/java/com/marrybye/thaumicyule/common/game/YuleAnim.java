@@ -24,6 +24,8 @@ public final class YuleAnim {
     public static final int CABINET_OPEN = 17;
     /** Sent when a music box stops or reaches the end of its selected tune. */
     public static final int MUSIC_BOX_STOP = 18;
+    /** Sent when a player-wrapped gift is opened; the client plays the lid-popping unwrap animation. */
+    public static final int GIFT_UNWRAP = 19;
 
     private YuleAnim() {}
 
@@ -65,6 +67,8 @@ public final class YuleAnim {
                 return 20;
             case MUSIC_BOX_STOP:
                 return 1;
+            case GIFT_UNWRAP:
+                return 24;
             default:
                 return 32;
         }

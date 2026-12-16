@@ -4,6 +4,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.common.block.ModBlocks;
+import com.marrybye.thaumicyule.common.container.ContainerYuleGiftWrap;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
@@ -142,6 +144,17 @@ public class YuleActionServerHandler implements IMessageHandler<YuleActionMessag
                         }
                     } else {
                         musicBox.stopMusicBox();
+                    }
+                }
+                break;
+            case YuleActions.GIFT_WRAP:
+                if (world.getBlock(x, y, z) == ModBlocks.yuleDecorFestive && world.getBlockMetadata(x, y, z) == 14) {
+                    if (!YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+                        YuleAccess.sendDenied(player);
+                        break;
+                    }
+                    if (player.openContainer instanceof ContainerYuleGiftWrap) {
+                        ((ContainerYuleGiftWrap) player.openContainer).wrapSelectedGift(world, x, y, z, player);
                     }
                 }
                 break;

@@ -9,6 +9,7 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlannerPart;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
+import com.marrybye.thaumicyule.common.tile.TileEntityYuleWrappedGift;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
@@ -19,6 +20,7 @@ public final class ModBlocks {
     public static Block yulePlanner;
     public static Block yuleTable;
     public static Block yuleGift;
+    public static Block yuleWrappedGift;
     public static Block yuleDecor;
     public static Block yuleDecorFestive;
     public static Block yuleDecorCozy;
@@ -41,6 +43,8 @@ public final class ModBlocks {
         GameRegistry.registerBlock(yuleTable, "yule_table");
         yuleGift = new BlockYuleGift();
         GameRegistry.registerBlock(yuleGift, "yule_gift");
+        yuleWrappedGift = new BlockYuleWrappedGift();
+        GameRegistry.registerBlock(yuleWrappedGift, ItemYuleWrappedGift.class, "yule_wrapped_gift");
         yuleDecor = new BlockYuleDecor();
         GameRegistry.registerBlock(yuleDecor, ItemYuleDecor.class, "yule_decor");
         yuleDecorFestive = new BlockYuleDecorFestive();
@@ -65,6 +69,7 @@ public final class ModBlocks {
         GameRegistry.registerTileEntity(TileEntityYuleTable.class, "thaumicyule.yule_table");
         GameRegistry.registerTileEntity(TileEntityYuleDecor.class, "thaumicyule.yule_decor");
         GameRegistry.registerTileEntity(TileEntityYuleCrate.class, "thaumicyule.yule_crate");
+        GameRegistry.registerTileEntity(TileEntityYuleWrappedGift.class, "thaumicyule.yule_wrapped_gift");
     }
 
     public static boolean isYuleDecoration(Block block) {

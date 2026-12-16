@@ -201,7 +201,6 @@ public class BlockYuleCrate extends BlockContainer {
                 YuleAccess.sendDenied(player);
                 return true;
             }
-            YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, YuleSounds.GUI_OPEN, 0.65F, 1.0F);
             YuleSounds.playAt(
                 world,
                 x + 0.5D,

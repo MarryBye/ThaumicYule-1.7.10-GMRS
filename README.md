@@ -118,14 +118,24 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   show unlock state with mailbox/gift odds; both point to the Holiday Almanac (Mailbox tab) for the full drop lists.
   Treat drops: Baking (Gingerbread Bell, Snowglazed Star Bun, Yule Log Roll), Sweets (Peppermint Swirl, Frostberry
   Truffle, Aurora Caramel), Toys (Painted Spinning Top, Clockwork Snowman, Toy Drum).
+- **Player-wrapped gifts.** Right-click the Gift Wrapping Table (`yule_decor_festive` meta 14) to open a dedicated
+  wrapping screen: put any item or stack in the left slot, check the materials list on the right (1 paper, 1 string and
+  1 gold nugget per wrapped stack; creative players wrap for free) and press Wrap. The slot then contains a Wrapped Gift
+  item that stores the original stack and shows its contents in the tooltip; closing the screen returns anything left in
+  the slot. Place the Wrapped Gift in the world (it is a dedicated block, distinct from the region-spawned Gift under
+  the Tree and the decorative present boxes), then right-click it to unwrap: the box shakes, its lid pops off and spins
+  away, and the stored item/stack drops with a gift-open sound and particles. Breaking an unopened placed gift drops
+  the Wrapped Gift item with the original stack still inside; wrapped gifts cannot be nested and do not stack.
 - **3D region display.** The planning-table screen has a "Show region in 3D" button that toggles a translucent gold
   box around the current region bounds in the world; open the table again to show or hide it.
 - **Models and lighting.** All decoration, ornament, table and tree models convert Blockbench UVs in the standard
   0..16 space (fixing non-16px texture sheets), remove duplicate faces from zero-thickness planes to prevent Z-fighting,
   and bake a per-face directional shade with a soft bottom-to-top gradient. Non-uniform scale options fill blocks with
   small source models such as the sled, kettle, baubles and nutcracker. The music box is a scripted red open-lid
-  jewellery box with a decorated winter-scene lid, brass latch and hinges, soft cream lining, a rotating pinned brass
-  drum and a hand crank on its right side. The connectable fir branch is a scripted asymmetric bough with alpha-cutout
+  jewellery box with an upright decorated winter-scene lid, brass latch and hinges, soft cream lining, a rotating pinned
+  brass drum linked by a visible brass axle and bearing blocks to a hand crank on its right side. The player-wrapped
+  gift is a scripted blue snowflake-patterned box with a gold ribbon cross, a 3D satin bow and a cream gift tag, split
+  into body and lid models for the unwrap animation. The connectable fir branch is a scripted asymmetric bough with alpha-cutout
   needle sprays, holly sprigs with red berries and hanging pinecones. The Thaum-Yolka uses a calmer, low-contrast 4x4 alpha-cutout
   Mojang spruce-leaves and paint sheet with larger leaf clusters and non-shearing UVs (constant U along vertical
   generator edges, whole-number texture repeats per shell) on five widely spaced, twelve-sided overlapping branch
@@ -142,27 +152,31 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   candles and candle ornaments draw an animated 8-frame flame strip, and lit decorations emit embers, smoke and light.
   The whole multi-block tree is solid and selectable along its full current height through World mixins, clicks work
   anywhere on the tree, and decorated trees cast a radius-scaled glow through chunk and entity light hooks.
-- **Immersive reactions and holiday audio.** Decorations stay static between interactions and have short right-click
-  reactions instead of constant motion or exaggerated squash/bounce/spin transforms. Clicking any decoration plays its
-  distinct sound (leaves rustle, candles whoosh, cookies crunch, glass chimes, bell rings, kettle whistle, wood creak,
-  wrapping paper rustle and so on). The snow globe swirls snowflakes inside its glass without shaking the model;
-  stockings sway gently and ring bells sway a little more softly; the nutcracker waves both arms and clacks its jaw;
-  the holiday elf bobs and turns; bells chime; chairs, firewood, beds, fireplaces, giant baubles, gift station and the
-  mailbox react with sound only. Tables (furniture tables, the festive table, plain kitchen tables) and decorative
-  foods are inert on right-click with no animation, sound or GUI. Right-clicking the music box opens a dedicated
-  screen with ten public-domain holiday and New Year melodies (Jingle Bells, Deck the Halls, Silent Night, We Wish You
-  a Merry Christmas, O Christmas Tree, Joy to the World, Auld Lang Syne, The Little Fir Tree / В лесу родилась
-  ёлочка, Carol of the Bells and Jolly Old Saint Nicholas, all original synthesized music-box arrangements): pick a
-  melody and press Play, and press Stop before choosing another. Its interior brass drum and side crank rotate only
-  while a tune is playing. The tree, mailbox, table, Almanac, music box and planning board screens share one opening
-  sound; crates, kitchen cabinets and wall cabinets add drawer-slide or door-creak mechanisms as they open. Ambient
-  sparkle/glint effects were removed from decorations, mailbox, planner, crates, dishes/table and the tree itself; only
-  fireplaces and candles keep logical fire/smoke effects, and hanging ornaments keep their own mechanical
-  animations/glints. The tree is static, chimes when ornaments are hung or removed, plays a fanfare on stage-ups and
-  only shows sparkles through the selected Aura slot. The holiday table's centrepiece candle burns;
-  mailbox/planner/table reactions are sound or short model motion without ambient particles. A waiting mailbox gift is
-  a smaller present that slowly turns and gently bobs above the mailbox. All audio is original synthesized material
-  generated by `tools/audio/generate_audio.mjs` (no third-party recordings; traditional public-domain melodies only).
+- **Immersive reactions and holiday audio.** Decorations stay static between interactions instead of constant motion or
+  exaggerated squash/bounce/spin transforms. Only the previously approved reactions remain: the snow globe swirls
+  snowflakes inside its glass without shaking the model; stockings sway gently; jingle bells ring with a slightly
+  softer sway; the nutcracker waves both arms and clacks its jaw; the holiday elf bobs and turns. Right-clicking the
+  Gift Wrapping Table opens its wrapping screen (item slot, paper/string/gold-nugget materials and Wrap button). Every
+  other world decoration is inert on right-click with no custom sound, animation or GUI: wreath, candles, candy cane,
+  gingerbread house, sled, snowman, presents, mistletoe, gumdrops, tea kettle, lantern, miniature spruce, giant baubles,
+  decorative foods, fireplaces, firewood stack, ribbons, benches, tables, chairs, beds and cushions, mailbox, crates and
+  kitchen blocks. Right-clicking the music box opens a dedicated screen with ten public-domain
+  holiday and New Year melodies (Jingle Bells, Deck the Halls, Silent Night, We Wish You a Merry Christmas,
+  O Christmas Tree, Joy to the World, Auld Lang Syne, The Little Fir Tree / В лесу родилась ёлочка, Carol of the Bells
+  and Jolly Old Saint Nicholas, all original synthesized music-box arrangements): pick a melody and press Play, and
+  press Stop before choosing another. Its interior brass drum, connecting axle and side crank rotate only while a tune
+  is playing. The tree, mailbox, table, Almanac, gift wrapping table, music box and planning board screens share one
+  opening sound; crates,
+  kitchen cabinets and wall cabinets do not use that shared sound — they play only the mechanical drawer-slide or
+  door-creak sound as they open, while sink water drawing plays the water-pour sound. Ambient sparkle/glint effects were removed from
+  decorations, mailbox, planner, crates, dishes/table and the tree itself; only fireplaces and candles keep logical
+  fire/smoke effects, and hanging ornaments keep their own mechanical animations/glints. The tree and the 3x2 planning
+  board are completely static (the planning board never bounces on click); the tree chimes when ornaments are hung or
+  removed, plays a fanfare on stage-ups and only shows sparkles through the selected Aura slot. The holiday table's
+  centrepiece candle burns; mailbox/table reactions are short model motion or sound without ambient particles. A
+  waiting mailbox gift is a smaller present that slowly turns and gently bobs above the mailbox. All audio is original
+  synthesized material generated by `tools/audio/generate_audio.mjs` (no third-party recordings; traditional
+  public-domain melodies only).
 - **Frost's Magic Mailbox.** Once per real-time interval (10 minutes by default, 15% faster with Quick Mail) it rolls
   one gift using weighted rarity tables. Common is always available; Uncommon, Rare, Super Rare and Unique unlock at
   mood levels 2, 3, 5 and 7 (configurable). Higher mood levels keep all unlocked tiers in the roll and improve the
@@ -188,10 +202,11 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   tall), fir branch with candle, sled (2 blocks long), snowman (now 1x2), gift box, mistletoe ball, red/green/blue
   gumdrops, spiced tea kettle, holiday lantern and miniature spruce (now 1x2). `yule_decor_festive` holds 16: giant red/gold/blue/green baubles,
   red/gold/silver/green jingle bells, nutcracker, holiday elf, milk and cookies, yule log cake, holiday ham, Christmas
-  pudding, gift wrapping station and music box. `yule_decor_cozy` holds 13: brick and stone fireplaces (identical
+  pudding, gift wrapping table and music box. `yule_decor_cozy` holds 13: brick and stone fireplaces (identical
   adjacent floor fireplaces merge into a rectangular multiblock up to 3 wide x 2 high with a wider/taller firebox,
   more logs and a larger animated fire), red/green/blue/gold/white gift stockings, red/green/blue gift boxes, a 2x2
-  firewood pile, a snow globe and a lit candle cluster. `yule_decor_extra` holds 10: connectable natural fir boughs
+  firewood pile, a snow globe and a lit candle cluster. Light-emitting decorations (candles, fir branch candle lamps,
+  lantern and candle cluster) emit maximum light level 15 like glowstone, matching the already max-light fireplaces. `yule_decor_extra` holds 10: connectable natural fir boughs
   with needle sprays, holly leaves, red berries and pinecones, red and gold ribbons, a sitting holiday bench, festive
   table, red/green/blue sitting holiday beds and red/gold floor cushions. `yule_furniture` adds same-wood oak, spruce
   and dark-oak cushioned chairs and stools, plain wooden chairs and stools and connectable full-height tables
@@ -220,7 +235,8 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   orange dye and a gold nugget, and its tooltip shows the recipe. Placeable blocks use their real 3D models in inventory
   slots, in the hand and as dropped items (scaled to fit the slot), while ordinary items stay 2D.
 - **In-game screens.** Each object has its own frost-and-gold screen built from the shared `client.ui` components
-  (including the music box screen listing all ten melodies with Play/Stop); question-mark badges and row tooltips carry short explanations
+  (including the Gift Wrapping Table screen and the music box screen listing all ten melodies with Play/Stop); question-mark
+  badges and row tooltips carry short explanations
   and point to the Almanac where details live. The
   360x304 Almanac has tabbed pages for tree stages/aspects, effects, mailbox rarity loot pools (click a rarity row) and
   dishes, with extra spacing between the tabs, sections and wrapped lines. All options are also available on the
@@ -329,8 +345,9 @@ level 9+).
 - Jingle bells (2 each): 4 gold nuggets + string + red, green, yellow or light-gray dye.
 - Nutcracker: sticks, oak planks and a gold nugget (shaped). Holiday elf: red wool + white wool + green dye + gold
   nugget. Milk and cookies: milk bucket + 2 cookies. Yule log cake: cake + cocoa beans + sugar. Holiday ham: 2 cooked
-  porkchops + bowl + sugar. Christmas pudding: sugar + wheat + egg + cocoa beans. Gift wrapping station: 6 oak planks +
-  chest + 2 sticks (shaped). Music box: 4 spruce planks + note block (shaped).
+  porkchops + bowl + sugar. Christmas pudding: sugar + wheat + egg + cocoa beans. Gift wrapping table: 6 oak planks +
+  chest + 2 sticks (shaped). Music box: 4 spruce planks + note block (shaped). Wrapping any item or stack at the table
+  costs 1 paper, 1 string and 1 gold nugget (creative players wrap for free) and produces a placeable Wrapped Gift.
 - Cozy decorations: brick fireplace: bricks + spruce log (shaped); stone fireplace: stone bricks + spruce log (shaped).
   Gift stockings: matching colored wool + white wool + string. Gift boxes: paper + matching dye + gold nugget. Firewood
   stack (2): 2 spruce logs. Snow globe: 3 glass + snowball + oak planks (shaped). Candle cluster: 2 candles + red dye.
@@ -492,7 +509,7 @@ Holiday Imp wave events, Botania and Tinkers' integration, additional gift table
 
 Models were downloaded from BlockModels.com, Noel, MightyMail and Happy Holidays, and the layered Thaum-Yolka model is
 generated from Mojang spruce textures; the Holiday Almanac book, Winter Star, festive treats, Naughty Coal, 33 Gift
-Finder compass frames, the 3x2 Holiday Planning Table board/textures, the scripted red music box and the natural fir
-bough with needle sprays, holly and pinecones are scripted generated assets. See
+Finder compass frames, the 3x2 Holiday Planning Table board/textures, the scripted red music box, the scripted blue
+player-wrapped gift box and the natural fir bough with needle sprays, holly and pinecones are scripted generated assets. See
 [`ATTRIBUTION.md`](ATTRIBUTION.md) for creators, source links, licences and the generation pipeline. The mod's own code
 and documentation are released under the MIT licence; see [`LICENSE`](LICENSE).

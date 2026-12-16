@@ -476,7 +476,6 @@ public class BlockYulePlanner extends BlockContainer {
                 planner.refreshRegionNow();
                 planner.sync();
             }
-            world.addBlockEvent(mx, my, mz, this, com.marrybye.thaumicyule.common.game.YuleAnim.BOUNCE, 0);
             com.marrybye.thaumicyule.common.game.YuleSounds.playAt(
                 world,
                 mx + 0.5D,

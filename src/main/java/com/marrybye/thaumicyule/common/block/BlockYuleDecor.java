@@ -61,7 +61,7 @@ public class BlockYuleDecor extends BlockContainer {
         { 0.0625F, 0.0F, 0.125F, 0.9375F, 1.875F, 0.875F }, // mini_spruce 1x2
     };
 
-    public static final int[] LIGHT = { 0, 0, 12, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0 };
+    public static final int[] LIGHT = { 0, 0, 15, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0 };
 
     private final String[] names;
     private final String[] models;
@@ -369,21 +369,28 @@ public class BlockYuleDecor extends BlockContainer {
         return getBoundsForMeta(world, x, y, z);
     }
 
-    /** Pure decorative tables and foods do nothing on right-click: no animation, no sound, no GUI. */
-    public static boolean isSilentInteraction(Block block, int meta) {
-        if (block == ModBlocks.yuleDecorFestive && meta >= 10 && meta <= 13) {
-            return true;
+    /**
+     * Only the previously approved decor reactions remain interactive (plus the music box and gift wrapping GUIs):
+     * stockings, jingle bells, nutcracker, holiday elf and snow globe. Every other decoration is inert on right-click:
+     * no animation, no custom sound and no GUI.
+     */
+    public static boolean hasClickReaction(Block block, int meta) {
+        if (block == ModBlocks.yuleDecor) {
+            return meta == 1; // stockings
         }
-        if (block == ModBlocks.yuleDecorExtra && meta == 4) {
-            return true;
+        if (block == ModBlocks.yuleDecorFestive) {
+            return (meta >= 4 && meta <= 9) || meta == 14 || meta == 15; // bells, nutcracker, elf, gift wrap, music box
         }
-        return block == ModBlocks.yuleFurniture && BlockYuleFurniture.isTableMeta(meta);
+        if (block == ModBlocks.yuleDecorCozy) {
+            return (meta >= 2 && meta <= 6) || meta == 11; // stockings, snow globe
+        }
+        return false;
     }
 
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX,
         float hitY, float hitZ) {
-        if (isSilentInteraction(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z))) {
+        if (!hasClickReaction(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z))) {
             return false;
         }
         if (world.isRemote) {
@@ -413,6 +420,17 @@ public class BlockYuleDecor extends BlockContainer {
             }
         }
         Block actual = world.getBlock(mx, my, mz);
+        if (actual == ModBlocks.yuleDecorFestive && meta == 14) {
+            YuleSounds.playAt(world, mx + 0.5D, my + 0.5D, mz + 0.5D, YuleSounds.GUI_OPEN, 0.75F, 1.0F);
+            player.openGui(
+                ThaumicYule.instance,
+                com.marrybye.thaumicyule.common.handler.YuleGuiHandler.GUI_GIFT_WRAP,
+                world,
+                mx,
+                my,
+                mz);
+            return true;
+        }
         if (actual == ModBlocks.yuleDecorFestive && meta == 15) {
             YuleSounds.playAt(world, mx + 0.5D, my + 0.5D, mz + 0.5D, YuleSounds.GUI_OPEN, 0.75F, 1.0F);
             player.openGui(
@@ -444,59 +462,10 @@ public class BlockYuleDecor extends BlockContainer {
     private static void triggerDecorReaction(World world, int x, int y, int z, Block block, int meta,
         TileEntityYuleDecor tile) {
         if (block == ModBlocks.yuleDecor) {
-            switch (meta) {
-                case 0:
-                    sound(world, x, y, z, YuleSounds.LEAF_RUSTLE, 0.55F, 1.25F);
-                    return;
-                case 1:
-                    react(world, x, y, z, block, YuleAnim.SWAY, 1, YuleSounds.CLOTH_RUSTLE, 0.55F, 1.35F);
-                    return;
-                case 2:
-                    sound(world, x, y, z, YuleSounds.CANDLE_WHOOSH, 0.6F, 1.2F);
-                    return;
-                case 3:
-                    sound(world, x, y, z, YuleSounds.CANDY_TAP, 0.65F, 1.3F);
-                    return;
-                case 4:
-                    sound(world, x, y, z, YuleSounds.COOKIE_CRUNCH, 0.8F, 1.0F);
-                    return;
-                case 5:
-                    sound(world, x, y, z, YuleSounds.CANDLE_WHOOSH, 0.6F, 1.1F);
-                    return;
-                case 6:
-                    sound(world, x, y, z, YuleSounds.SLEIGH_BELL, 0.75F, 1.0F);
-                    return;
-                case 7:
-                    sound(world, x, y, z, YuleSounds.FROST_PUFF, 0.75F, 0.95F);
-                    return;
-                case 8:
-                    sound(world, x, y, z, YuleSounds.WRAP_RUSTLE, 0.75F, 1.2F);
-                    return;
-                case 9:
-                    sound(world, x, y, z, YuleSounds.LEAF_RUSTLE, 0.5F, 1.4F);
-                    return;
-                case 10:
-                case 11:
-                case 12:
-                    sound(world, x, y, z, YuleSounds.CANDY_TAP, 0.6F, 1.15F + (meta - 10) * 0.12F);
-                    return;
-                case 13:
-                    sound(world, x, y, z, YuleSounds.KETTLE_WHISTLE, 0.8F, 1.0F);
-                    return;
-                case 14:
-                    sound(world, x, y, z, YuleSounds.METAL_CLINK, 0.65F, 1.0F);
-                    return;
-                case 15:
-                    sound(world, x, y, z, YuleSounds.LEAF_RUSTLE, 0.6F, 1.15F);
-                    return;
-                default:
-                    break;
+            if (meta == 1) {
+                react(world, x, y, z, block, YuleAnim.SWAY, 1, YuleSounds.CLOTH_RUSTLE, 0.55F, 1.35F);
             }
         } else if (block == ModBlocks.yuleDecorFestive) {
-            if (meta >= 0 && meta <= 3) {
-                sound(world, x, y, z, YuleSounds.GLASS_CHIME, 0.85F, 0.95F + meta * 0.05F);
-                return;
-            }
             if (meta >= 4 && meta <= 7) {
                 react(
                     world,
@@ -509,31 +478,12 @@ public class BlockYuleDecor extends BlockContainer {
                     YuleSounds.BELL_RING,
                     0.9F,
                     1.0F + (meta - 4) * 0.08F);
-                return;
-            }
-            if (meta == 8) {
+            } else if (meta == 8) {
                 react(world, x, y, z, block, YuleAnim.CHOMP, 0, YuleSounds.NUTCRACKER_CLACK, 0.9F, 1.0F);
-                return;
-            }
-            if (meta == 9) {
+            } else if (meta == 9) {
                 react(world, x, y, z, block, YuleAnim.DANCE, 1, YuleSounds.SLEIGH_BELL, 0.75F, 1.25F);
-                return;
-            }
-            if (meta >= 10 && meta <= 13) {
-                return;
-            }
-            if (meta == 14) {
-                sound(world, x, y, z, YuleSounds.WRAP_RUSTLE, 0.85F, 1.0F);
-                return;
-            }
-            if (meta == 15) {
-                return;
             }
         } else if (block == ModBlocks.yuleDecorCozy) {
-            if (meta == 0 || meta == 1) {
-                sound(world, x, y, z, YuleSounds.FIRE_STOKE, 0.8F, 1.0F);
-                return;
-            }
             if (meta >= 2 && meta <= 6) {
                 react(
                     world,
@@ -546,49 +496,15 @@ public class BlockYuleDecor extends BlockContainer {
                     YuleSounds.CLOTH_RUSTLE,
                     0.55F,
                     1.2F + (meta - 2) * 0.04F);
-                return;
-            }
-            if (meta >= 7 && meta <= 9) {
-                sound(world, x, y, z, YuleSounds.WRAP_RUSTLE, 0.65F, 1.15F);
-                return;
-            }
-            if (meta == 10) {
-                sound(world, x, y, z, YuleSounds.WOOD_CREAK, 0.7F, 0.7F);
-                return;
-            }
-            if (meta == 11) {
+            } else if (meta == 11) {
                 react(world, x, y, z, block, YuleAnim.SHAKE, 0, YuleSounds.SNOW_GLOBE_SHAKE, 0.85F, 1.0F);
-                return;
             }
-            if (meta == 12) {
-                sound(world, x, y, z, YuleSounds.CANDLE_WHOOSH, 0.6F, 1.05F);
-                return;
-            }
-        } else if (block == ModBlocks.yuleDecorExtra) {
-            if (meta == 0) {
-                sound(world, x, y, z, YuleSounds.LEAF_RUSTLE, 0.55F, 1.25F);
-                return;
-            }
-            if (meta == 1 || meta == 2) {
-                sound(world, x, y, z, YuleSounds.CLOTH_RUSTLE, 0.55F, 1.25F);
-                return;
-            }
-            if (meta == 4) {
-                return;
-            }
-        } else if (block == ModBlocks.yuleFurniture) {
-            return;
         }
-        sound(world, x, y, z, YuleSounds.SPARKLE, 0.55F, 1.2F);
     }
 
     private static void react(World world, int x, int y, int z, Block block, int anim, int param, String sound,
         float volume, float pitch) {
         world.addBlockEvent(x, y, z, block, anim, param);
-        YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, sound, volume, pitch);
-    }
-
-    private static void sound(World world, int x, int y, int z, String sound, float volume, float pitch) {
         YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, sound, volume, pitch);
     }
 

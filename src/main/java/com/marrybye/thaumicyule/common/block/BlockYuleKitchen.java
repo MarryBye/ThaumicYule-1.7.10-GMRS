@@ -160,7 +160,6 @@ public final class BlockYuleKitchen extends BlockYuleDecor {
             }
         }
         String sound = hasDrawer(meta) ? YuleSounds.CABINET_OPEN : YuleSounds.DOOR_CREAK;
-        YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, YuleSounds.GUI_OPEN, 0.65F, 1.0F);
         YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, sound, 0.65F, 1.0F);
         player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_CRATE, world, x, y, z);
         return true;

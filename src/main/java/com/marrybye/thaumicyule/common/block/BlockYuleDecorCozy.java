@@ -40,7 +40,7 @@ public final class BlockYuleDecorCozy extends BlockYuleDecor {
         { 0.25F, 0.0F, 0.25F, 0.75F, 0.3875F, 0.75F }, // candle_cluster
     };
 
-    private static final int[] LIGHT = { 15, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12 };
+    private static final int[] LIGHT = { 15, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15 };
 
     public BlockYuleDecorCozy() {
         super("yule_decor_cozy", NAMES, MODELS, BOUNDS, LIGHT, "decor_");

@@ -152,7 +152,12 @@ scripted alpha-cutout 32x32 needle-spray textures (`yule_fir_spray.png`, `yule_f
 sprig with red berries (`yule_fir_holly.png`) and a scripted 16x16 pinecone scale texture
 (`yule_fir_pinecone.png`), all drawn procedurally in the generator. The five colored stockings reuse the converted
 Noel stocking geometry with Mojang 26.4 colored `*_wool` textures, and the red/green/blue gift boxes reuse the
-converted Noel present geometry with a recoloured present texture. The `bounds` values in `BlockYuleDecorCozy` and
+converted Noel present geometry with a recoloured present texture. The script also builds the scripted
+player-wrapped gift models (`yule_wrapped_gift`, `yule_wrapped_gift_body`, `yule_wrapped_gift_lid`) and three 16x16
+textures drawn procedurally in the script: blue snowflake wrapping paper with a gold ribbon cross
+(`yule_wrapped_gift_wrap.png`), a satin gold ribbon for the 3D bow (`yule_wrapped_gift_ribbon.png`) and a cream gift
+tag with red greeting lines (`yule_wrapped_gift_tag.png`). The split body and lid models drive the unwrap animation
+and are not derived from any third-party model. The `bounds` values in `BlockYuleDecorCozy` and
 `BlockYuleDecorExtra` are copied from the generator output.
 
 ### Generated Holiday Music Box
@@ -162,9 +167,10 @@ five 16x16/32x32 pixel-art textures: red ornamented walls (`yule_music_box_red.p
 (`yule_music_box_trim.png`), brass gold (`yule_music_box_gold.png`), cream interior lining
 (`yule_music_box_interior.png`) and a 32x32 winter-scene lid (`yule_music_box_lid.png`, with a snowman, Christmas tree,
 reindeer, snow and stars in a gold frame). It builds `yule_music_box` (inventory/static icon model),
-`yule_music_box_body` (open red box with hinged decorated lid and brass clasp), `yule_music_box_drum` (rotating
-pinned brass pin drum) and `yule_music_box_crank` (rotating side hand crank). No external textures or source models
-are used; the drum and crank are animated only while the selected melody plays.
+`yule_music_box_body` (open red box with hinged decorated lid, brass clasp, interior lining and wall bearings),
+`yule_music_box_drum` (rotating pinned brass pin drum with a visible connecting axle, cog collars and the right-wall
+spindle link) and `yule_music_box_crank` (rotating side hand crank). No external textures or source models are used;
+the drum and crank are animated only while the selected melody plays.
 
 ### Generated furniture, food and enlarged decoration models
 
@@ -254,8 +260,9 @@ while ordinary items keep 2D item textures.
 3. Run `node tools/models/generate_tree.mjs` (regenerates the Thaum-Yolka model).
 4. Run `node tools/models/generate_ornament_assets.mjs` (24-colour baubles/garlands/tinsel/toppers, cycle models,
    unique animated baubles and 480 catalog item icons).
-5. Run `node tools/models/generate_cozy_decor.mjs` (cozy decor models and textures, scripted fir bough textures and
-   fireplace multiblock variants; it reuses textures from step 4).
+5. Run `node tools/models/generate_cozy_decor.mjs` (cozy decor models and textures, scripted fir bough textures,
+   fireplace multiblock variants and the scripted player-wrapped gift body/lid models and textures; it reuses textures
+   from step 4).
 6. Run `node tools/models/generate_music_box_assets.mjs` (scripted red open-lid Holiday Music Box body, drum, crank
    and textures).
 7. Run `node tools/models/generate_furniture_assets.mjs` (furniture, per-wood trim textures, commode crates,

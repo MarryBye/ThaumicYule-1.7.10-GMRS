@@ -17,6 +17,7 @@ public final class YuleActions {
     public static final int MUSIC_BOX_SELECT = 10;
     public static final int MUSIC_BOX_PLAY = 11;
     public static final int MUSIC_BOX_STOP = 12;
+    public static final int GIFT_WRAP = 13;
 
     private YuleActions() {}
 }

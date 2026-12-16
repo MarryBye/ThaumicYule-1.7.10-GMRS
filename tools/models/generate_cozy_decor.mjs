@@ -859,9 +859,10 @@ buildRibbon('yule_ribbon_gold', 'yule_extra_gold.png');
   addBox(b, 0, 13.6, 0, 2.2, 15.3, 5.5, 4.0, 8);
   addBox(b, 0, 13.6, 0, 12.0, 15.3, 5.5, 13.5, 8);
   addBox(b, 0, 0, 5.5, 1.5, 16, 7.0, 14.5, 8);
-  addBox(b, 1, 0, 7.0, 2.0, 16, 8.0, 14.0, 8);
-  addBox(b, 2, 0, 6.75, 2.0, 16, 7.25, 2.5, 8);
-  addBox(b, 2, 0, 6.75, 13.5, 16, 7.25, 14.0, 8);
+  addBox(b, 1, 0, 7.0, 2.0, 16, 7.85, 14.0, 8);
+  // Gold piping sits on the cushion front/back edges with distinct coordinates (no coplanar outer faces).
+  addBox(b, 2, 0.15, 7.8, 1.95, 15.85, 8.0, 2.35, 8);
+  addBox(b, 2, 0.15, 7.8, 13.65, 15.85, 8.0, 14.05, 8);
   bounds.yule_bench = saveModel('yule_bench', textures, b);
 }
 
@@ -891,19 +892,18 @@ function buildHolidayBed(name, blanketTex) {
   addBox(b, 0, 0.0, 0.3, 0.8, 16.0, 4.6, 15.5, 8);
   // Mattress and white sheet.
   addBox(b, 2, 0.4, 4.2, 0.2, 15.6, 6.8, 15.4, 8);
-  // Plush blanket with overhanging sides and a gold folded trim (head at -Z, foot toward +Z).
-  addBox(b, 1, 0.0, 6.2, 4.2, 16.0, 8.5, 16.0, 8);
-  addBox(b, 1, 0.0, 4.8, 4.2, 0.45, 7.0, 16.0, 8);
-  addBox(b, 1, 15.55, 4.8, 4.2, 16.0, 7.0, 16.0, 8);
-  addBox(b, 3, 0.35, 8.35, 3.9, 15.65, 8.75, 4.8, 8);
-  // Puffed double pillow near the headboard.
-  addBox(b, 2, 2.2, 6.8, 1.0, 13.8, 8.7, 4.2, 8);
-  addBox(b, 2, 2.8, 8.7, 1.4, 13.2, 9.6, 3.5, 8);
+  // Plush blanket: a single overhanging box (no separate side drapes with coplanar outer faces) and a gold folded
+  // trim band sunk slightly into the top edge (head at -Z, foot toward +Z).
+  addBox(b, 1, 0.0, 4.8, 4.2, 16.0, 8.5, 15.5, 8);
+  addBox(b, 3, 0.35, 8.45, 4.15, 15.65, 8.85, 4.95, 8);
+  // Puffed double pillow near the headboard (slightly overlapped to avoid coplanar seams).
+  addBox(b, 2, 2.2, 6.8, 0.9, 13.8, 8.7, 4.25, 8);
+  addBox(b, 2, 2.8, 8.65, 1.4, 13.2, 9.6, 3.5, 8);
   // Headboard posts, panel and gold medallion at the -Z (back) side.
   addBox(b, 0, 0.2, 0.0, 0.0, 2.0, 12.8, 2.0, 8);
   addBox(b, 0, 14.0, 0.0, 0.0, 15.8, 12.8, 2.0, 8);
   addBox(b, 0, 2.0, 6.6, 0.3, 14.0, 12.2, 1.4, 8);
-  addBox(b, 3, 6.9, 8.4, 0.35, 9.1, 10.4, 0.85, 8);
+  addBox(b, 3, 6.9, 9.8, 1.35, 9.1, 11.6, 1.65, 8);
   // Footboard rail and corner posts at the +Z (front) side.
   addBox(b, 0, 0.2, 0.0, 14.6, 2.0, 8.2, 16.0, 8);
   addBox(b, 0, 14.0, 0.0, 14.6, 15.8, 8.2, 16.0, 8);
@@ -924,6 +924,123 @@ function buildCushion(name, tex) {
 }
 buildCushion('yule_cushion_red', 'yule_extra_red.png');
 buildCushion('yule_cushion_gold', 'yule_extra_gold.png');
+
+// ---- Gift Wrapping Table output: player-wrapped gift ----
+// Distinct blue wrapping paper with a gold ribbon cross, a cream gift tag and a 3D gold bow. The body and lid are
+// separate models so the lid can pop off in the unwrap animation. Coordinates are deliberately non-overlapping on
+// visible faces to avoid any Z-fighting.
+function drawWrappedGiftTextures() {
+  // Wrapping paper: blue snowflake pattern with a centered gold ribbon cross.
+  {
+    const c = scriptCanvas(16, 16);
+    const rand = rng(812);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const t = (x + y) / 30;
+        const n = (rand() - 0.5) * 10;
+        let col = [
+          22 + (14 - 22) * t + n,
+          92 + (66 - 92) * t + n,
+          124 + (94 - 124) * t + n
+        ];
+        if ((x + y * 2) % 7 === 0) col = [col[0] + 10, col[1] + 14, col[2] + 12];
+        // Snowflakes tucked into the four corners around the ribbon.
+        for (const [sx, sy] of [[3, 3], [12, 3], [3, 12], [12, 12]]) {
+          if (x === sx && y === sy) col = [238, 248, 255];
+          else if (Math.abs(x - sx) === 1 && y === sy) col = [196, 226, 244];
+          else if (x === sx && Math.abs(y - sy) === 1) col = [196, 226, 244];
+        }
+        if ((x === 5 && y === 5) || (x === 10 && y === 10) || (x === 5 && y === 10) || (x === 10 && y === 5)) {
+          col = [236, 204, 116];
+        }
+        c.set(x, y, col);
+      }
+    }
+    // Vertical and horizontal ribbon bands.
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const vertical = x >= 6 && x <= 9;
+        const horizontal = y >= 6 && y <= 9;
+        if (vertical || horizontal) {
+          const edge = vertical ? (x === 6 || x === 9) : (y === 6 || y === 9);
+          let gold = edge ? [142, 102, 38] : (vertical ? (x === 7 ? [244, 208, 122] : [218, 176, 86])
+            : (y === 7 ? [244, 208, 122] : [218, 176, 86]));
+          if (vertical && horizontal) gold = [252, 230, 160];
+          else if ((x + y) % 4 === 0) gold = [255, 236, 172];
+          c.set(x, y, gold);
+        }
+      }
+    }
+    writeRgbaPng('yule_wrapped_gift_wrap.png', 16, 16, c.rgba);
+  }
+  // Satin gold ribbon for the bow.
+  {
+    const c = scriptCanvas(16, 16);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const stripe = Math.sin((x + y * 0.6) * 0.95) * 0.5 + 0.5;
+        const col = [
+          186 + stripe * 58,
+          144 + stripe * 60,
+          68 + stripe * 52
+        ];
+        c.set(x, y, col);
+      }
+    }
+    writeRgbaPng('yule_wrapped_gift_ribbon.png', 16, 16, c.rgba);
+  }
+  // Cream gift tag with a gold border and red greeting lines.
+  {
+    const c = scriptCanvas(16, 16);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        let col = [244, 232, 202];
+        if (x < 2 || y < 2 || x > 13 || y > 13) col = [194, 154, 82];
+        else if (x === 2 || y === 2 || x === 13 || y === 13) col = [224, 198, 142];
+        if (y === 5 && x >= 4 && x <= 11) col = [158, 42, 42];
+        if (y === 8 && x >= 4 && x <= 9) col = [158, 42, 42];
+        if (y === 11 && x >= 4 && x <= 11) col = [158, 42, 42];
+        if ((x === 5 || x === 10) && y === 12) col = [52, 110, 62];
+        if (x === 5 && y === 12) col = [176, 36, 40];
+        c.set(x, y, col);
+      }
+    }
+    writeRgbaPng('yule_wrapped_gift_tag.png', 16, 16, c.rgba);
+  }
+}
+drawWrappedGiftTextures();
+{
+  const textures = ['yule_wrapped_gift_wrap.png', 'yule_wrapped_gift_ribbon.png', 'yule_wrapped_gift_tag.png'];
+  function addFullFaceBox(b, tex, x0, y0, z0, x1, y1, z1) {
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    b.addQuad(tex, [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]], uv, [0, 0, -1]);
+    b.addQuad(tex, [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], uv, [0, 0, 1]);
+    b.addQuad(tex, [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]], uv, [1, 0, 0]);
+    b.addQuad(tex, [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]], uv, [-1, 0, 0]);
+    b.addQuad(tex, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], uv, [0, 1, 0]);
+    b.addQuad(tex, [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]], uv, [0, -1, 0]);
+  }
+  function buildGiftBody(b) {
+    addFullFaceBox(b, 0, 2, 0, 2, 14, 9, 14);
+    addFullFaceBox(b, 2, 9.6, 2.2, 1.8, 11.8, 4.0, 2.08);
+  }
+  function buildGiftLid(b) {
+    addFullFaceBox(b, 0, 1.8, 8.6, 1.8, 14.2, 12.2, 14.2);
+    addBox(b, 1, 4.3, 12.3, 6.2, 7.2, 13.4, 9.8, 8);
+    addBox(b, 1, 8.8, 12.3, 6.2, 11.7, 13.4, 9.8, 8);
+    addBox(b, 1, 7.1, 12.15, 7.1, 8.9, 13.3, 8.9, 8);
+  }
+  const body = makeBuilder();
+  buildGiftBody(body);
+  bounds.yule_wrapped_gift_body = saveModel('yule_wrapped_gift_body', textures, body);
+  const lid = makeBuilder();
+  buildGiftLid(lid);
+  bounds.yule_wrapped_gift_lid = saveModel('yule_wrapped_gift_lid', textures, lid);
+  const full = makeBuilder();
+  buildGiftBody(full);
+  buildGiftLid(full);
+  bounds.yule_wrapped_gift = saveModel('yule_wrapped_gift', textures, full);
+}
 
 console.log('Generated cozy decor models. Bounds:');
 for (const [name, b] of Object.entries(bounds)) {

@@ -831,3 +831,24 @@ tooltip.thaumicyule.loot.paint=Краски кроны
 tooltip.thaumicyule.loot.trunk_paint=Краски ствола
 tooltip.thaumicyule.loot.stand=Подставки
 nei.thaumicyule.ornamentUpgrade=Улучшение редкости игрушки
+
+# Gift Wrapping Table and player-wrapped gifts
+tile.yule_wrapped_gift.name=Подарок
+tooltip.thaumicyule.wrapped_gift.unwrap=Поставьте на землю и нажмите ПКМ, чтобы распаковать.
+tooltip.thaumicyule.wrapped_gift.contains=Внутри: %s x%s
+gui.thaumicyule.giftwrap.title=Упаковка подарков
+gui.thaumicyule.giftwrap.item_header=Предмет
+gui.thaumicyule.giftwrap.materials_header=Материалы
+gui.thaumicyule.giftwrap.button=Упаковать
+gui.thaumicyule.giftwrap.button.tooltip=Упаковать предмет из слота в подарок.
+gui.thaumicyule.giftwrap.hint=Положите предмет или стак в слот слева, затем нажмите «Упаковать». Готовый подарок можно забрать из слота.
+gui.thaumicyule.giftwrap.materials_hint=Материалы берутся из инвентаря.
+gui.thaumicyule.giftwrap.status.empty=Слот пуст
+gui.thaumicyule.giftwrap.status.wrapped=Подарок готов — заберите из слота
+gui.thaumicyule.giftwrap.status.ready=Готово к упаковке
+gui.thaumicyule.giftwrap.status.missing=Не хватает материалов
+gui.thaumicyule.giftwrap.tooltip.no_item=Сначала положите предмет в слот.
+gui.thaumicyule.giftwrap.tooltip.already_wrapped=В слоте уже лежит подарок. Сначала заберите его.
+gui.thaumicyule.giftwrap.tooltip.cannot_wrap=Этот предмет нельзя упаковать.
+gui.thaumicyule.giftwrap.tooltip.missing=В инвентаре не хватает материалов.
+gui.thaumicyule.giftwrap.count=В наличии: %s, нужно: %s

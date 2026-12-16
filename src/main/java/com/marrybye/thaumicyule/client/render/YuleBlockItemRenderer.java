@@ -12,6 +12,7 @@ import com.marrybye.thaumicyule.common.block.BlockYuleMailbox;
 import com.marrybye.thaumicyule.common.block.BlockYulePlanner;
 import com.marrybye.thaumicyule.common.block.BlockYuleTable;
 import com.marrybye.thaumicyule.common.block.BlockYuleTree;
+import com.marrybye.thaumicyule.common.block.BlockYuleWrappedGift;
 
 /**
  * Renders every placeable Thaumic Yule block as its real 3D model in GUI inventory slots, in the hand and as a dropped
@@ -178,6 +179,9 @@ public class YuleBlockItemRenderer implements IItemRenderer {
         }
         if (block instanceof BlockYuleGift) {
             return "yule_present";
+        }
+        if (block instanceof BlockYuleWrappedGift) {
+            return "yule_wrapped_gift";
         }
         if (block instanceof BlockYuleDecor) {
             return ((BlockYuleDecor) block).getModelName(stack.getItemDamage());

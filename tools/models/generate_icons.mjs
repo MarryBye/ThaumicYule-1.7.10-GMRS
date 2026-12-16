@@ -33,6 +33,7 @@ const jobs = [
   ['yule_snowman', 'decor_snowman.png', 'blocks'],
   ['yule_present', 'decor_present.png', 'blocks'],
   ['yule_present', 'yule_present.png', 'blocks'],
+  ['yule_wrapped_gift', 'yule_wrapped_gift.png', 'blocks'],
   ['yule_mistletoe', 'decor_mistletoe.png', 'blocks'],
   ['yule_gumdrop_red', 'decor_red_gumdrop.png', 'blocks'],
   ['yule_gumdrop_green', 'decor_green_gumdrop.png', 'blocks'],
