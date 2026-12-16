@@ -44,7 +44,7 @@ public class TileEntityYuleDecor extends TileEntity {
     private int animType;
     private int animParam;
     private int animTicks;
-    /** Music-box song selection (0..2), controlled from the music-box GUI. */
+    /** Music-box song selection, controlled from the music-box GUI. */
     private int musicSong;
     private boolean musicPlaying;
     private int musicTicksLeft;

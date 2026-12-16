@@ -15,17 +15,21 @@ public final class YuleSounds {
     public static final String MUSIC_BOX_ELOCHKA = "thaumicyule:music_box.elochka";
     public static final String MUSIC_BOX_CAROL = "thaumicyule:music_box.carol";
     public static final String MUSIC_BOX_JOLLY = "thaumicyule:music_box.jolly";
+    public static final String MUSIC_BOX_OCOME = "thaumicyule:music_box.ocome";
+    public static final String MUSIC_BOX_HERALD = "thaumicyule:music_box.herald";
     public static final String[] MUSIC_BOX_TRACKS = { MUSIC_BOX_JINGLE, MUSIC_BOX_DECK, MUSIC_BOX_SILENT,
         MUSIC_BOX_WEWISH, MUSIC_BOX_TANNENBAUM, MUSIC_BOX_JOY, MUSIC_BOX_AULD, MUSIC_BOX_ELOCHKA, MUSIC_BOX_CAROL,
-        MUSIC_BOX_JOLLY };
+        MUSIC_BOX_JOLLY, MUSIC_BOX_OCOME, MUSIC_BOX_HERALD };
     /** Music-box song lengths in ticks (slightly padded for the tail). */
-    public static final int[] MUSIC_BOX_DURATION_TICKS = { 580, 670, 1000, 396, 372, 460, 929, 895, 622, 684 };
+    public static final int[] MUSIC_BOX_DURATION_TICKS = { 580, 670, 1000, 396, 372, 460, 929, 895, 622, 684, 832,
+        879 };
     public static final String[] MUSIC_BOX_SONG_KEYS = { "gui.thaumicyule.musicbox.song.jingle",
         "gui.thaumicyule.musicbox.song.deck", "gui.thaumicyule.musicbox.song.silent",
         "gui.thaumicyule.musicbox.song.wewish", "gui.thaumicyule.musicbox.song.tannenbaum",
         "gui.thaumicyule.musicbox.song.joy", "gui.thaumicyule.musicbox.song.auld",
         "gui.thaumicyule.musicbox.song.elochka", "gui.thaumicyule.musicbox.song.carol",
-        "gui.thaumicyule.musicbox.song.jolly" };
+        "gui.thaumicyule.musicbox.song.jolly", "gui.thaumicyule.musicbox.song.ocome",
+        "gui.thaumicyule.musicbox.song.herald" };
 
     public static final String JINGLE_BELLS = "thaumicyule:fx.jingle_bells";
     public static final String SPARKLE = "thaumicyule:fx.sparkle";

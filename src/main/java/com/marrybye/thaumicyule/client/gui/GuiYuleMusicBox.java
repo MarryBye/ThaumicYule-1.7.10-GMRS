@@ -19,15 +19,18 @@ public class GuiYuleMusicBox extends GuiYuleBase {
 
     private static final int PLAY_BUTTON = 1;
     private static final int LIST_X = 20;
-    private static final int LIST_Y = 36;
+    private static final int LIST_Y = 33;
     private static final int ROW_WIDTH = 260;
-    private static final int ROW_HEIGHT = 22;
-    private static final int ROW_STEP = 25;
+    private static final int ROW_HEIGHT = 15;
+    private static final int ROW_STEP = 16;
+    private static final int HINT_Y = 228;
+    private static final int BUTTON_Y = 261;
+    private static final int BUTTON_HEIGHT = 20;
     private int selectedSong;
 
     public GuiYuleMusicBox(int x, int y, int z) {
         super(x, y, z);
-        this.ySize = 386;
+        this.ySize = 300;
     }
 
     @Override
@@ -54,7 +57,7 @@ public class GuiYuleMusicBox extends GuiYuleBase {
 
     @Override
     protected void buildButtons() {
-        addButton(PLAY_BUTTON, 20, 326, 260, 24, "gui.thaumicyule.musicbox.play");
+        addButton(PLAY_BUTTON, LIST_X, BUTTON_Y, ROW_WIDTH, BUTTON_HEIGHT, "gui.thaumicyule.musicbox.play");
     }
 
     @Override
@@ -76,19 +79,19 @@ public class GuiYuleMusicBox extends GuiYuleBase {
             boolean selected = i == selectedSong;
             boolean hovered = !playing && YuleUiTooltip.isOver(mouseX, mouseY, rowX, rowY, ROW_WIDTH, ROW_HEIGHT);
             YuleUiPanel.drawRow(rowX, rowY, ROW_WIDTH, ROW_HEIGHT, selected, hovered);
-            YuleUiItem.drawColorSwatch(rowX + 9, rowY + 7, 8, selected ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.GOLD);
+            YuleUiItem.drawColorSwatch(rowX + 7, rowY + 5, 6, selected ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.GOLD);
             int nameColor = selected ? YuleUiTheme.GOLD_LIGHT : (hovered ? YuleUiTheme.TEXT_HOVER : YuleUiTheme.TEXT);
-            fontRendererObj.drawString(tr(YuleSounds.MUSIC_BOX_SONG_KEYS[i]), rowX + 24, rowY + 7, nameColor);
+            fontRendererObj.drawString(tr(YuleSounds.MUSIC_BOX_SONG_KEYS[i]), rowX + 19, rowY + 4, nameColor);
             String duration = formatDuration(YuleSounds.musicBoxDurationTicks(i));
             fontRendererObj.drawString(
                 duration,
                 rowX + ROW_WIDTH - 8 - fontRendererObj.getStringWidth(duration),
-                rowY + 7,
+                rowY + 4,
                 selected ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.MUTED);
         }
 
         String hintKey = playing ? "gui.thaumicyule.musicbox.stop_hint" : "gui.thaumicyule.musicbox.hint";
-        drawWrapped(tr(hintKey), guiLeft + LIST_X, guiTop + 294, ROW_WIDTH, YuleUiTheme.MUTED);
+        drawWrapped(tr(hintKey), guiLeft + LIST_X, guiTop + HINT_Y, ROW_WIDTH, YuleUiTheme.MUTED);
 
         YuleUiButton button = getButton(PLAY_BUTTON);
         if (button != null) {

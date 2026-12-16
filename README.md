@@ -160,11 +160,11 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   other world decoration is inert on right-click with no custom sound, animation or GUI: wreath, candles, candy cane,
   gingerbread house, sled, snowman, presents, mistletoe, gumdrops, tea kettle, lantern, miniature spruce, giant baubles,
   decorative foods, fireplaces, firewood stack, ribbons, benches, tables, chairs, beds and cushions, mailbox, crates and
-  kitchen blocks. Right-clicking the music box opens a dedicated screen with ten public-domain
+  kitchen blocks. Right-clicking the music box opens a compact dedicated screen with twelve public-domain
   holiday and New Year melodies (Jingle Bells, Deck the Halls, Silent Night, We Wish You a Merry Christmas,
-  O Christmas Tree, Joy to the World, Auld Lang Syne, The Little Fir Tree / В лесу родилась ёлочка, Carol of the Bells
-  and Jolly Old Saint Nicholas, all original synthesized music-box arrangements): pick a melody and press Play, and
-  press Stop before choosing another. Its interior brass drum, connecting axle and side crank rotate only while a tune
+  O Christmas Tree, Joy to the World, Auld Lang Syne, The Little Fir Tree / В лесу родилась ёлочка, Carol of the Bells,
+  Jolly Old Saint Nicholas, O Come, All Ye Faithful and Hark! The Herald Angels Sing, all original synthesized
+  music-box arrangements): pick a melody and press Play, and press Stop before choosing another. Its interior brass drum, connecting axle and side crank rotate only while a tune
   is playing. The tree, mailbox, table, Almanac, gift wrapping table, music box and planning board screens share one
   opening sound; crates,
   kitchen cabinets and wall cabinets do not use that shared sound — they play only the mechanical drawer-slide or
@@ -235,7 +235,7 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   orange dye and a gold nugget, and its tooltip shows the recipe. Placeable blocks use their real 3D models in inventory
   slots, in the hand and as dropped items (scaled to fit the slot), while ordinary items stay 2D.
 - **In-game screens.** Each object has its own frost-and-gold screen built from the shared `client.ui` components
-  (including the Gift Wrapping Table screen and the music box screen listing all ten melodies with Play/Stop); question-mark
+  (including the Gift Wrapping Table screen and the compact music box screen listing all twelve melodies with Play/Stop); question-mark
   badges and row tooltips carry short explanations
   and point to the Almanac where details live. The
   360x304 Almanac has tabbed pages for tree stages/aspects, effects, mailbox rarity loot pools (click a rarity row) and

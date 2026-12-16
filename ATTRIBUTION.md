@@ -205,14 +205,16 @@ existing generated cozy decor textures; `generate_icons.mjs` renders the unique 
 
 `tools/audio/generate_audio.mjs` synthesizes all `.ogg` files under `assets/thaumicyule/sounds/` from scratch with
 Node and encodes them with ffmpeg (ffmpeg is only a build-time local tool and is not shipped). No recordings, samples
-or third-party audio are used. The ten music-box tunes are original synthesized arrangements of traditional
+or third-party audio are used. The twelve music-box tunes are original synthesized arrangements of traditional
 public-domain melodies: Jingle Bells (James Lord Pierpont, 1857), Deck the Halls (traditional Welsh melody, 16th
 century), Silent Night (Franz Xaver Gruber / Joseph Mohr, 1818), We Wish You a Merry Christmas (traditional English
 carol), O Christmas Tree / O Tannenbaum (traditional German melody, 16th century; words Ernst Anschütz, 1824), Joy to
 the World (ANTIOCH, Lowell Mason 1836 after Handel; words Isaac Watts, 1719), Auld Lang Syne (traditional Scottish
 melody; words Robert Burns, 1788), В лесу родилась ёлочка / The Little Fir Tree (music Leonid Beckman, 1905; words
 Raisa Kudasheva, 1903), Carol of the Bells / Shchedryk (Mykola Leontovych, 1916, from a traditional Ukrainian New
-Year song) and Jolly Old Saint Nicholas (traditional; first printed in James R. Murray's School Chimes, 1874).
+Year song), Jolly Old Saint Nicholas (traditional; first printed in James R. Murray's School Chimes, 1874),
+O Come, All Ye Faithful / Adeste Fideles (John Francis Wade, c. 1743) and Hark! The Herald Angels Sing (Felix
+Mendelssohn, 1840; words Charles Wesley, 1739).
 The sound effects (jingle bells, sparkle, bell ring,
 nutcracker clack, snow globe shake, kettle whistle, music-box click, ornament chime, tree/festival/table fanfares,
 mailbox open, gift open, feast blessing, paper rustle, fireplace stoke, planner open, leaf/cloth rustles, candy tap,

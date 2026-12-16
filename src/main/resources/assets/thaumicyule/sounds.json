@@ -59,6 +59,18 @@
       { "name": "thaumicyule:music_box/jolly" }
     ]
   },
+  "music_box.ocome": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:music_box/ocome" }
+    ]
+  },
+  "music_box.herald": {
+    "category": "block",
+    "sounds": [
+      { "name": "thaumicyule:music_box/herald" }
+    ]
+  },
   "fx.jingle_bells": {
     "category": "block",
     "sounds": [
