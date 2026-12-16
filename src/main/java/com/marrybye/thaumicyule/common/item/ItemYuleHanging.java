@@ -14,8 +14,9 @@ import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
 import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
 import com.marrybye.thaumicyule.common.game.YuleHangingVariant;
+import com.marrybye.thaumicyule.common.game.YuleOrnamentAnimation;
 
-/** Metadata item family for ornaments, garlands and tinsel hung on the Thaum-Yolka. */
+/** Metadata item family for ornaments, garlands, tinsel and toppers hung on the Thaum-Yolka. */
 public class ItemYuleHanging extends Item {
 
     private final YuleHangingCategory category;
@@ -60,6 +61,20 @@ public class ItemYuleHanging extends Item {
     }
 
     @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        YuleHangingVariant variant = YuleHangingRegistry.byItemStack(stack);
+        if (variant == null) {
+            return super.getItemStackDisplayName(stack);
+        }
+        return StatCollector.translateToLocalFormatted(
+            variant.getDisplayNameKey(),
+            variant.getRarity()
+                .getLocalizedName(),
+            variant.getColorName(),
+            String.valueOf(variant.getLevel()));
+    }
+
+    @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void getSubItems(Item item, CreativeTabs tab, List list) {
         for (int i = 0; i < YuleHangingRegistry.getVariantCount(category); i++) {
@@ -75,11 +90,33 @@ public class ItemYuleHanging extends Item {
             return;
         }
         tooltip.add(
-            "\u00A77" + StatCollector
-                .translateToLocalFormatted("tooltip.thaumicyule.hanging.requirement", variant.getTier()));
+            variant.getRarity()
+                .getColor()
+                + StatCollector.translateToLocalFormatted(
+                    "tooltip.thaumicyule.rarity",
+                    variant.getRarity()
+                        .getLocalizedName()));
         tooltip.add(
-            "\u00A7b" + StatCollector
-                .translateToLocalFormatted("tooltip.thaumicyule.hanging.points", variant.getMoodPoints()));
+            "\u00A77"
+                + StatCollector.translateToLocalFormatted("tooltip.thaumicyule.hanging.level", variant.getLevel()));
+        tooltip.add(
+            "\u00A7b"
+                + StatCollector.translateToLocalFormatted("tooltip.thaumicyule.points", variant.getBaseMoodPoints()));
+        tooltip.add(
+            "\u00A7b" + StatCollector.translateToLocalFormatted(
+                "tooltip.thaumicyule.hanging.native",
+                variant.getLevel(),
+                variant.getNativeMoodPoints()));
+        tooltip.add(
+            "\u00A7e" + StatCollector.translateToLocalFormatted(
+                "tooltip.thaumicyule.hanging.property",
+                StatCollector.translateToLocal(variant.getPropertyKey())));
+        YuleOrnamentAnimation animation = variant.getAnimation();
+        if (animation != YuleOrnamentAnimation.NONE) {
+            tooltip.add(
+                "\u00A7d" + StatCollector
+                    .translateToLocalFormatted("tooltip.thaumicyule.hanging.animation", animation.getLocalizedName()));
+        }
         if (variant.isEmissive()) {
             tooltip.add("\u00A7e" + StatCollector.translateToLocal("tooltip.thaumicyule.hanging.glows"));
         }

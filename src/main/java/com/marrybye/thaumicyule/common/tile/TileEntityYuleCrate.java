@@ -1,17 +1,32 @@
 package com.marrybye.thaumicyule.common.tile;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.StatCollector;
 
-/** 27-slot storage for the three wooden holiday crates. */
-public class TileEntityYuleCrate extends TileEntity implements IInventory {
+import com.marrybye.thaumicyule.common.block.BlockYuleCrate;
+import com.marrybye.thaumicyule.common.block.BlockYuleKitchen;
+import com.marrybye.thaumicyule.common.block.BlockYuleWallCabinet;
+import com.marrybye.thaumicyule.common.game.YuleAnim;
 
-    private ItemStack[] contents = new ItemStack[27];
+/**
+ * Shared 27-slot storage tile for wooden crates, standing kitchen cabinets and hanging wall cabinets. It extends the
+ * decoration tile so placement rotation/mount data and client sync work the same way; the open amount drives the
+ * drawer/door opening animation while the screen is open.
+ */
+public class TileEntityYuleCrate extends TileEntityYuleDecor implements IInventory {
+
+    private static final int SLOT_COUNT = 27;
+
+    private ItemStack[] contents = new ItemStack[SLOT_COUNT];
+    private boolean targetOpen;
+    private float openAmount;
+    private float prevOpenAmount;
 
     @Override
     public int getSizeInventory() {
@@ -66,8 +81,18 @@ public class TileEntityYuleCrate extends TileEntity implements IInventory {
 
     @Override
     public String getInventoryName() {
+        Block block = worldObj == null ? null : worldObj.getBlock(xCoord, yCoord, zCoord);
         int meta = worldObj == null ? 0 : worldObj.getBlockMetadata(xCoord, yCoord, zCoord);
-        return StatCollector.translateToLocal("tile.yule_crate." + Math.max(0, Math.min(2, meta)) + ".name");
+        if (block instanceof BlockYuleKitchen) {
+            return StatCollector.translateToLocal(
+                "tile.yule_kitchen." + Math.max(0, Math.min(BlockYuleKitchen.NAMES.length - 1, meta)) + ".name");
+        }
+        if (block instanceof BlockYuleWallCabinet) {
+            return StatCollector.translateToLocal(
+                "tile.yule_wall_cabinet." + Math.max(0, Math.min(BlockYuleWallCabinet.NAMES.length - 1, meta))
+                    + ".name");
+        }
+        return StatCollector.translateToLocal("tile.yule_crate." + BlockYuleCrate.clampMeta(meta) + ".name");
     }
 
     @Override
@@ -87,10 +112,34 @@ public class TileEntityYuleCrate extends TileEntity implements IInventory {
     }
 
     @Override
-    public void openInventory() {}
+    public void openInventory() {
+        if (worldObj == null) {
+            return;
+        }
+        if (worldObj.isRemote) {
+            targetOpen = true;
+        } else {
+            Block block = worldObj.getBlock(xCoord, yCoord, zCoord);
+            if (block != null) {
+                worldObj.addBlockEvent(xCoord, yCoord, zCoord, block, YuleAnim.CABINET_OPEN, 1);
+            }
+        }
+    }
 
     @Override
-    public void closeInventory() {}
+    public void closeInventory() {
+        if (worldObj == null) {
+            return;
+        }
+        if (worldObj.isRemote) {
+            targetOpen = false;
+        } else {
+            Block block = worldObj.getBlock(xCoord, yCoord, zCoord);
+            if (block != null) {
+                worldObj.addBlockEvent(xCoord, yCoord, zCoord, block, YuleAnim.CABINET_OPEN, 0);
+            }
+        }
+    }
 
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
@@ -98,10 +147,45 @@ public class TileEntityYuleCrate extends TileEntity implements IInventory {
     }
 
     @Override
+    public void triggerAnimation(int type, int param) {
+        if (type == YuleAnim.CABINET_OPEN) {
+            targetOpen = param != 0;
+            return;
+        }
+        super.triggerAnimation(type, param);
+    }
+
+    public boolean isOpen() {
+        return targetOpen;
+    }
+
+    public float getOpenAmount(float partialTicks) {
+        return prevOpenAmount + (openAmount - prevOpenAmount) * partialTicks;
+    }
+
+    @Override
+    public boolean canUpdate() {
+        return true;
+    }
+
+    @Override
+    public void updateEntity() {
+        if (worldObj == null || !worldObj.isRemote) {
+            return;
+        }
+        prevOpenAmount = openAmount;
+        float target = targetOpen ? 1.0F : 0.0F;
+        openAmount += (target - openAmount) * 0.22F;
+        if (Math.abs(target - openAmount) < 0.002F) {
+            openAmount = target;
+        }
+    }
+
+    @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         NBTTagList list = tag.getTagList("Items", 10);
-        contents = new ItemStack[27];
+        contents = new ItemStack[SLOT_COUNT];
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound itemTag = list.getCompoundTagAt(i);
             int slot = itemTag.getByte("Slot") & 255;
@@ -125,5 +209,11 @@ public class TileEntityYuleCrate extends TileEntity implements IInventory {
             list.appendTag(itemTag);
         }
         tag.setTag("Items", list);
+    }
+
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        // Covers double-wide crates and doors/drawers that swing or slide out beyond the one-block cell.
+        return AxisAlignedBB.getBoundingBox(xCoord - 1, yCoord, zCoord - 1, xCoord + 2, yCoord + 1, zCoord + 2);
     }
 }

@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -78,96 +79,559 @@ function copyMc(src, dest) {
   fs.copyFileSync(path.join(mcBlock, src), path.join(texDir, dest));
 }
 
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c;
+  }
+  return table;
+})();
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(td));
+  return Buffer.concat([len, td, crc]);
+}
+function encodePng(rgba, w, h) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const raw = Buffer.alloc(h * (1 + w * 4));
+  for (let y = 0; y < h; y++) {
+    raw[y * (1 + w * 4)] = 0;
+    Buffer.from(rgba.buffer, rgba.byteOffset + y * w * 4, w * 4).copy(raw, y * (1 + w * 4) + 1);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+}
+function decodePng(file) {
+  const b = fs.readFileSync(file);
+  if (b.length < 24 || b.readUInt32BE(0) !== 0x89504e47) throw new Error('Not a PNG: ' + file);
+  let pos = 8, w = 0, h = 0, bitDepth = 0, colorType = 0;
+  const idat = [];
+  let palette = null, transparency = null;
+  while (pos < b.length) {
+    const len = b.readUInt32BE(pos);
+    const type = b.toString('ascii', pos + 4, pos + 8);
+    const data = b.subarray(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') {
+      w = data.readUInt32BE(0); h = data.readUInt32BE(4); bitDepth = data[8]; colorType = data[9];
+    } else if (type === 'PLTE') palette = data;
+    else if (type === 'tRNS') transparency = data;
+    else if (type === 'IDAT') idat.push(data);
+    else if (type === 'IEND') break;
+    pos += 12 + len;
+  }
+  const channels = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 0 ? 1 : colorType === 4 ? 2 : 0;
+  const indexed = colorType === 3;
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const bitsPerPixel = indexed ? bitDepth : channels * 8;
+  const stride = Math.ceil((w * bitsPerPixel) / 8);
+  const bpp = Math.max(1, Math.ceil(bitsPerPixel / 8));
+  const rgba = new Uint8Array(w * h * 4);
+  let prev = new Uint8Array(stride);
+  for (let y = 0; y < h; y++) {
+    const filter = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const cur = new Uint8Array(stride);
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0;
+      const bb = prev[i];
+      const c = i >= bpp ? prev[i - bpp] : 0;
+      let val = line[i];
+      if (filter === 1) val += a;
+      else if (filter === 2) val += bb;
+      else if (filter === 3) val += (a + bb) >> 1;
+      else if (filter === 4) {
+        const p = a + bb - c;
+        const pa = Math.abs(p - a), pb = Math.abs(p - bb), pc = Math.abs(p - c);
+        val += pa <= pb && pa <= pc ? a : pb <= pc ? bb : c;
+      }
+      cur[i] = val & 255;
+    }
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      if (indexed) {
+        let idx;
+        if (bitDepth === 8) idx = cur[x];
+        else {
+          const perByte = 8 / bitDepth;
+          const byte = cur[Math.floor(x / perByte)];
+          const shift = 8 - bitDepth * ((x % perByte) + 1);
+          idx = (byte >> shift) & ((1 << bitDepth) - 1);
+        }
+        const p = idx * 3;
+        if (palette && p + 2 < palette.length) {
+          rgba[o] = palette[p]; rgba[o + 1] = palette[p + 1]; rgba[o + 2] = palette[p + 2];
+        }
+        rgba[o + 3] = transparency && idx < transparency.length ? transparency[idx] : 255;
+      } else if (colorType === 2) {
+        const s = x * 3;
+        rgba[o] = cur[s]; rgba[o + 1] = cur[s + 1]; rgba[o + 2] = cur[s + 2]; rgba[o + 3] = 255;
+      } else if (channels === 4) {
+        const s = x * 4;
+        rgba[o] = cur[s]; rgba[o + 1] = cur[s + 1]; rgba[o + 2] = cur[s + 2]; rgba[o + 3] = cur[s + 3];
+      } else if (channels === 2) {
+        const s = x * 2;
+        rgba[o] = rgba[o + 1] = rgba[o + 2] = cur[s]; rgba[o + 3] = cur[s + 1];
+      } else if (channels === 1) {
+        const g = cur[x];
+        rgba[o] = rgba[o + 1] = rgba[o + 2] = g; rgba[o + 3] = 255;
+      }
+    }
+    prev = cur;
+  }
+  return { w, h, rgba };
+}
+function makeTrimTexture(srcName, destName) {
+  const src = decodePng(path.join(texDir, srcName));
+  const out = new Uint8Array(src.w * src.h * 4);
+  for (let y = 0; y < src.h; y++) {
+    for (let x = 0; x < src.w; x++) {
+      const o = (y * src.w + x) * 4;
+      const edge = x === 0 || y === 0 || x === src.w - 1 || y === src.h - 1;
+      const scale = edge ? 0.66 : 0.80;
+      const warm = edge ? 0.94 : 0.98;
+      out[o] = Math.max(0, Math.min(255, Math.round(src.rgba[o] * scale)));
+      out[o + 1] = Math.max(0, Math.min(255, Math.round(src.rgba[o + 1] * scale * warm)));
+      out[o + 2] = Math.max(0, Math.min(255, Math.round(src.rgba[o + 2] * scale * warm * 0.94)));
+      out[o + 3] = src.rgba[o + 3];
+    }
+  }
+  fs.writeFileSync(path.join(texDir, destName), encodePng(out, src.w, src.h));
+}
+function makeKitchenWaterTexture() {
+  const size = 16;
+  const rgba = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const o = (y * size + x) * 4;
+      const wave = Math.sin((x + y * 0.55) * 0.9) * 0.5 + Math.sin((x * 0.35 - y) * 1.1) * 0.5;
+      const h = 0.5 + 0.5 * wave;
+      rgba[o] = Math.round(34 + 34 * h);
+      rgba[o + 1] = Math.round(98 + 62 * h);
+      rgba[o + 2] = Math.round(152 + 74 * h);
+      rgba[o + 3] = 255;
+      if ((x + y * 3) % 11 === 0) {
+        rgba[o] = Math.min(255, rgba[o] + 32);
+        rgba[o + 1] = Math.min(255, rgba[o + 1] + 36);
+        rgba[o + 2] = Math.min(255, rgba[o + 2] + 30);
+      }
+    }
+  }
+  fs.writeFileSync(path.join(texDir, 'yule_kitchen_water.png'), encodePng(rgba, size, size));
+}
+
 const bounds = {};
 copyMc('oak_planks.png', 'yule_furn_oak.png');
 copyMc('spruce_planks.png', 'yule_furn_spruce.png');
 copyMc('dark_oak_planks.png', 'yule_furn_dark_oak.png');
+makeTrimTexture('yule_furn_oak.png', 'yule_furn_oak_trim.png');
+makeTrimTexture('yule_furn_spruce.png', 'yule_furn_spruce_trim.png');
+makeTrimTexture('yule_furn_dark_oak.png', 'yule_furn_dark_oak_trim.png');
+copyMc('iron_block.png', 'yule_kitchen_metal.png');
+makeKitchenWaterTexture();
 
 const WOODS = [
-  { key: 'oak', tex: 'yule_furn_oak.png' },
-  { key: 'spruce', tex: 'yule_furn_spruce.png' },
-  { key: 'dark_oak', tex: 'yule_furn_dark_oak.png' }
+  { key: 'oak', tex: 'yule_furn_oak.png', trim: 'yule_furn_oak_trim.png' },
+  { key: 'spruce', tex: 'yule_furn_spruce.png', trim: 'yule_furn_spruce_trim.png' },
+  { key: 'dark_oak', tex: 'yule_furn_dark_oak.png', trim: 'yule_furn_dark_oak_trim.png' }
 ];
 
 function buildChair(wood) {
   const b = makeBuilder();
   const textures = [wood.tex, 'yule_extra_red.png', 'yule_cozy_gold.png'];
-  // Four legs.
-  addBox(b, 0, 3.0, 0, 3.0, 4.5, 7.0, 4.5, 8);
-  addBox(b, 0, 11.5, 0, 3.0, 13.0, 7.0, 4.5, 8);
-  addBox(b, 0, 3.0, 0, 11.5, 4.5, 7.0, 13.0, 8);
-  addBox(b, 0, 11.5, 0, 11.5, 13.0, 7.0, 13.0, 8);
-  // Seat and red cushion.
-  addBox(b, 0, 3.0, 7.0, 4.0, 13.0, 8.4, 13.0, 8);
-  addBox(b, 1, 4.0, 8.4, 5.0, 12.0, 9.2, 12.5, 8);
-  // Backrest posts and slats.
-  addBox(b, 0, 3.0, 8.4, 3.5, 4.5, 14.0, 5.0, 8);
-  addBox(b, 0, 11.5, 8.4, 3.5, 13.0, 14.0, 5.0, 8);
-  addBox(b, 0, 4.5, 10.0, 3.8, 11.5, 11.4, 4.8, 8);
-  addBox(b, 0, 4.5, 12.4, 3.8, 11.5, 13.6, 4.8, 8);
-  addBox(b, 2, 7.4, 14.0, 4.0, 8.6, 14.4, 4.8, 8);
+  // Four chunky legs with side stretchers.
+  addBox(b, 0, 3.0, 0, 3.0, 4.5, 7.2, 4.5, 8);
+  addBox(b, 0, 11.5, 0, 3.0, 13.0, 7.2, 4.5, 8);
+  addBox(b, 0, 3.0, 0, 11.5, 4.5, 7.2, 13.0, 8);
+  addBox(b, 0, 11.5, 0, 11.5, 13.0, 7.2, 13.0, 8);
+  addBox(b, 0, 3.0, 2.6, 4.5, 4.5, 3.7, 11.5, 8);
+  addBox(b, 0, 11.5, 2.6, 4.5, 13.0, 3.7, 11.5, 8);
+  // Seat frame, plush red cushion and gold piping.
+  addBox(b, 0, 2.5, 7.0, 3.5, 13.5, 8.6, 13.2, 8);
+  addBox(b, 1, 3.2, 8.6, 4.2, 12.8, 9.8, 12.8, 8);
+  addBox(b, 2, 3.0, 9.1, 4.0, 13.0, 9.55, 4.55, 8);
+  addBox(b, 2, 3.0, 9.1, 12.45, 13.0, 9.55, 13.0, 8);
+  // Backrest posts, crest rail and three vertical slats.
+  addBox(b, 0, 3.0, 8.6, 3.2, 4.5, 14.4, 4.8, 8);
+  addBox(b, 0, 11.5, 8.6, 3.2, 13.0, 14.4, 4.8, 8);
+  addBox(b, 0, 3.0, 12.8, 3.4, 13.0, 14.4, 4.8, 8);
+  addBox(b, 0, 4.5, 9.4, 3.5, 5.9, 12.8, 4.5, 8);
+  addBox(b, 0, 7.3, 9.4, 3.5, 8.7, 12.8, 4.5, 8);
+  addBox(b, 0, 10.1, 9.4, 3.5, 11.5, 12.8, 4.5, 8);
+  addBox(b, 2, 7.1, 13.1, 3.85, 8.9, 14.1, 4.35, 8);
   saveModel(`yule_chair_${wood.key}`, textures, b);
+}
+
+function buildPlainChair(wood) {
+  const b = makeBuilder();
+  const textures = [wood.tex, wood.trim, 'yule_cozy_gold.png'];
+  addBox(b, 0, 3.0, 0, 3.0, 4.5, 7.2, 4.5, 8);
+  addBox(b, 0, 11.5, 0, 3.0, 13.0, 7.2, 4.5, 8);
+  addBox(b, 0, 3.0, 0, 11.5, 4.5, 7.2, 13.0, 8);
+  addBox(b, 0, 11.5, 0, 11.5, 13.0, 7.2, 13.0, 8);
+  addBox(b, 1, 3.0, 2.6, 4.5, 4.5, 3.7, 11.5, 8);
+  addBox(b, 1, 11.5, 2.6, 4.5, 13.0, 3.7, 11.5, 8);
+  addBox(b, 0, 2.5, 7.0, 3.0, 13.5, 8.6, 13.2, 8);
+  addBox(b, 1, 2.5, 7.7, 12.9, 13.5, 8.4, 13.4, 8);
+  addBox(b, 0, 3.0, 8.6, 3.2, 4.5, 14.4, 4.8, 8);
+  addBox(b, 0, 11.5, 8.6, 3.2, 13.0, 14.4, 4.8, 8);
+  addBox(b, 0, 3.0, 12.8, 3.4, 13.0, 14.4, 4.8, 8);
+  addBox(b, 0, 4.5, 9.0, 3.5, 5.9, 12.8, 4.5, 8);
+  addBox(b, 0, 7.3, 9.0, 3.5, 8.7, 12.8, 4.5, 8);
+  addBox(b, 0, 10.1, 9.0, 3.5, 11.5, 12.8, 4.5, 8);
+  addBox(b, 2, 7.1, 13.1, 3.85, 8.9, 14.1, 4.35, 8);
+  saveModel(`yule_chair_plain_${wood.key}`, textures, b);
 }
 
 function buildStool(wood) {
   const b = makeBuilder();
-  const textures = [wood.tex, 'yule_extra_gold.png'];
-  addBox(b, 0, 3.0, 0, 3.0, 4.5, 5.5, 4.5, 8);
-  addBox(b, 0, 11.5, 0, 3.0, 13.0, 5.5, 4.5, 8);
-  addBox(b, 0, 3.0, 0, 11.5, 4.5, 5.5, 13.0, 8);
-  addBox(b, 0, 11.5, 0, 11.5, 13.0, 5.5, 13.0, 8);
-  addBox(b, 0, 3.0, 5.5, 3.5, 13.0, 6.8, 12.5, 8);
-  addBox(b, 1, 4.0, 6.8, 4.5, 12.0, 7.5, 11.5, 8);
+  const textures = [wood.tex, 'yule_extra_gold.png', 'yule_cozy_gold.png'];
+  addBox(b, 0, 3.0, 0, 3.0, 4.5, 6.0, 4.5, 8);
+  addBox(b, 0, 11.5, 0, 3.0, 13.0, 6.0, 4.5, 8);
+  addBox(b, 0, 3.0, 0, 11.5, 4.5, 6.0, 13.0, 8);
+  addBox(b, 0, 11.5, 0, 11.5, 13.0, 6.0, 13.0, 8);
+  addBox(b, 0, 3.0, 2.0, 4.5, 4.5, 3.0, 11.5, 8);
+  addBox(b, 0, 11.5, 2.0, 4.5, 13.0, 3.0, 11.5, 8);
+  addBox(b, 0, 2.5, 6.0, 3.0, 13.5, 7.4, 13.2, 8);
+  addBox(b, 1, 3.2, 7.4, 3.8, 12.8, 8.8, 12.4, 8);
+  addBox(b, 2, 3.0, 8.1, 3.6, 13.0, 8.55, 4.2, 8);
   saveModel(`yule_stool_${wood.key}`, textures, b);
+}
+
+function buildPlainStool(wood) {
+  const b = makeBuilder();
+  const textures = [wood.tex, wood.trim, 'yule_cozy_gold.png'];
+  addBox(b, 0, 3.0, 0, 3.0, 4.5, 6.0, 4.5, 8);
+  addBox(b, 0, 11.5, 0, 3.0, 13.0, 6.0, 4.5, 8);
+  addBox(b, 0, 3.0, 0, 11.5, 4.5, 6.0, 13.0, 8);
+  addBox(b, 0, 11.5, 0, 11.5, 13.0, 6.0, 13.0, 8);
+  addBox(b, 1, 3.0, 2.0, 4.5, 4.5, 3.0, 11.5, 8);
+  addBox(b, 1, 11.5, 2.0, 4.5, 13.0, 3.0, 11.5, 8);
+  addBox(b, 0, 2.5, 6.0, 2.5, 13.5, 7.4, 13.5, 8);
+  addBox(b, 1, 2.5, 6.7, 12.8, 13.5, 7.3, 13.5, 8);
+  addBox(b, 2, 7.1, 6.2, 7.0, 8.9, 7.1, 9.0, 8);
+  saveModel(`yule_stool_plain_${wood.key}`, textures, b);
 }
 
 function buildTableTop(wood) {
   const b = makeBuilder();
   const textures = [wood.tex];
-  // Full edge-to-edge tabletop so adjacent tables meet with no gap or inner trim seam.
-  addBox(b, 0, 0.0, 12.0, 0.0, 16.0, 14.0, 16.0, 16);
-  addBox(b, 0, 1.2, 11.2, 1.2, 14.8, 12.0, 14.8, 16);
+  // Full edge-to-edge tabletop at full block height (top at y=16) so it lines up with crates and kitchen counters.
+  addBox(b, 0, 0.0, 14.0, 0.0, 16.0, 16.0, 16.0, 16);
+  addBox(b, 0, 1.2, 13.2, 1.2, 14.8, 14.0, 14.8, 16);
   saveModel(`yule_table_top_${wood.key}`, textures, b);
 }
 
 function buildTableLeg(wood) {
   const b = makeBuilder();
   const textures = [wood.tex];
-  addBox(b, 0, 0.5, 0, 0.5, 3.0, 12.0, 3.0, 8);
+  addBox(b, 0, 0.5, 0, 0.5, 3.0, 14.0, 3.0, 8);
   saveModel(`yule_table_leg_${wood.key}`, textures, b);
 }
 
 function buildTableFull(wood) {
   const b = makeBuilder();
   const textures = [wood.tex];
-  addBox(b, 0, 0.0, 12.0, 0.0, 16.0, 14.0, 16.0, 16);
-  addBox(b, 0, 1.2, 11.2, 1.2, 14.8, 12.0, 14.8, 16);
-  addBox(b, 0, 0.5, 0, 0.5, 3.0, 12.0, 3.0, 8);
-  addBox(b, 0, 13.0, 0, 0.5, 15.5, 12.0, 3.0, 8);
-  addBox(b, 0, 0.5, 0, 13.0, 3.0, 12.0, 15.5, 8);
-  addBox(b, 0, 13.0, 0, 13.0, 15.5, 12.0, 15.5, 8);
+  addBox(b, 0, 0.0, 14.0, 0.0, 16.0, 16.0, 16.0, 16);
+  addBox(b, 0, 1.2, 13.2, 1.2, 14.8, 14.0, 14.8, 16);
+  addBox(b, 0, 0.5, 0, 0.5, 3.0, 14.0, 3.0, 8);
+  addBox(b, 0, 13.0, 0, 0.5, 15.5, 14.0, 3.0, 8);
+  addBox(b, 0, 0.5, 0, 13.0, 3.0, 14.0, 15.5, 8);
+  addBox(b, 0, 13.0, 0, 13.0, 15.5, 14.0, 15.5, 8);
   saveModel(`yule_furniture_table_${wood.key}`, textures, b);
 }
 
+function savePart(name, textures, builder) {
+  const model = { name, bounds: builder.bounds.map(round), textures, quads: builder.quads };
+  fs.writeFileSync(path.join(modelDir, name + '.json'), JSON.stringify(model) + '\n');
+  return model.bounds;
+}
+
+// ---- improved commode/dresser crates: split into body + sliding drawers ----
+function addCrateBody(b, width) {
+  // Full-height wooden carcass and edge-to-edge top counter (top at y=16 like a furnace), no side stiles/gaps.
+  addBox(b, 1, 0.0, 0.0, 0.0, width, 1.2, 15.2, 8);
+  addBox(b, 0, 0.0, 1.2, 0.0, width, 15.0, 15.2, 16);
+  addBox(b, 0, 0.0, 15.0, 0.0, width, 16.0, 16.0, 16);
+}
+
+function addCrateDrawer(b, x0, x1, y0, y1) {
+  // Dark recessed surround makes each drawer read clearly against the plank carcass.
+  addBox(b, 1, x0 - 0.5, y0 - 0.5, 15.22, x1 + 0.5, y1 + 0.5, 15.42, 16);
+  addBox(b, 0, x0, y0, 15.42, x1, y1, 15.92, 16);
+  addBox(b, 2, x0 + 0.6, y0 + 0.55, 15.92, x1 - 0.6, y0 + 0.85, 16.0, 16);
+  addBox(b, 2, x0 + 0.6, y1 - 0.85, 15.92, x1 - 0.6, y1 - 0.55, 16.0, 16);
+  const cx = (x0 + x1) * 0.5;
+  addBox(b, 2, cx - 2.1, y0 + 1.7, 15.92, cx + 2.1, y0 + 2.35, 16.0, 16);
+}
+
 function buildCrate(wood) {
-  const b = makeBuilder();
-  const textures = [wood.tex, 'yule_cozy_gold.png', 'yule_cozy_spruce_log.png'];
-  addBox(b, 0, 1.0, 0, 1.0, 15.0, 9.5, 15.0, 8);
-  addBox(b, 2, 1.0, 0, 1.0, 2.2, 9.5, 15.0, 8);
-  addBox(b, 2, 13.8, 0, 1.0, 15.0, 9.5, 15.0, 8);
-  addBox(b, 2, 1.0, 0, 13.8, 15.0, 9.5, 15.0, 8);
-  addBox(b, 0, 0.6, 9.5, 0.6, 15.4, 12.2, 15.4, 8);
-  addBox(b, 1, 6.9, 9.2, 14.9, 9.1, 10.7, 15.4, 8);
-  saveModel(`yule_crate_${wood.key}`, textures, b);
+  const textures = [wood.tex, wood.trim, 'yule_cozy_gold.png'];
+  const full = makeBuilder();
+  addCrateBody(full, 16);
+  addCrateDrawer(full, 1.2, 14.8, 2.2, 7.4);
+  addCrateDrawer(full, 1.2, 14.8, 8.2, 13.6);
+  saveModel(`yule_crate_${wood.key}`, textures, full);
+
+  const body = makeBuilder();
+  addCrateBody(body, 16);
+  savePart(`yule_crate_body_${wood.key}`, textures, body);
+
+  const drawers = makeBuilder();
+  addCrateDrawer(drawers, 1.2, 14.8, 2.2, 7.4);
+  addCrateDrawer(drawers, 1.2, 14.8, 8.2, 13.6);
+  savePart(`yule_crate_drawers_${wood.key}`, textures, drawers);
+
+  const fullDouble = makeBuilder();
+  addCrateBody(fullDouble, 32);
+  addCrateDrawer(fullDouble, 1.2, 15.2, 2.2, 7.4);
+  addCrateDrawer(fullDouble, 16.8, 30.8, 2.2, 7.4);
+  addCrateDrawer(fullDouble, 1.2, 15.2, 8.2, 13.6);
+  addCrateDrawer(fullDouble, 16.8, 30.8, 8.2, 13.6);
+  savePart(`yule_crate_double_${wood.key}`, textures, fullDouble);
+
+  const bodyDouble = makeBuilder();
+  addCrateBody(bodyDouble, 32);
+  savePart(`yule_crate_double_body_${wood.key}`, textures, bodyDouble);
+
+  const drawersDouble = makeBuilder();
+  addCrateDrawer(drawersDouble, 1.2, 15.2, 2.2, 7.4);
+  addCrateDrawer(drawersDouble, 16.8, 30.8, 2.2, 7.4);
+  addCrateDrawer(drawersDouble, 1.2, 15.2, 8.2, 13.6);
+  addCrateDrawer(drawersDouble, 16.8, 30.8, 8.2, 13.6);
+  savePart(`yule_crate_double_drawers_${wood.key}`, textures, drawersDouble);
+}
+
+function kitchenTextures(wood) {
+  return [
+    wood.tex,
+    wood.trim,
+    'yule_cozy_gold.png',
+    'yule_cozy_soot.png',
+    'yule_kitchen_metal.png',
+    'yule_kitchen_water.png',
+    'yule_extra_white.png'
+  ];
+}
+
+function addKitchenCarcass(b) {
+  // Clean full-width body and edge-to-edge top; no dark side stiles so adjacent kitchen blocks meet seamlessly.
+  addBox(b, 1, 0.0, 0.0, 0.0, 16.0, 1.2, 15.2, 8);
+  addBox(b, 0, 0.0, 1.2, 0.0, 16.0, 15.0, 15.2, 16);
+  addBox(b, 0, 0.0, 15.0, 0.0, 16.0, 16.0, 16.0, 16);
+}
+
+function addDarkCavity(b, y0, y1, shelves = []) {
+  addBox(b, 3, 1.0, y0, 15.2, 15.0, y1, 15.28, 8);
+  for (const sy of shelves) {
+    addBox(b, 0, 1.1, sy, 15.28, 14.9, sy + 0.55, 15.65, 8);
+  }
+}
+
+function addDrawerFront(b, x0, x1, y0, y1, zFront = 15.2) {
+  addBox(b, 1, x0 - 0.5, y0 - 0.5, zFront + 0.02, x1 + 0.5, y1 + 0.5, zFront + 0.22, 16);
+  addBox(b, 0, x0, y0, zFront + 0.22, x1, y1, zFront + 0.74, 16);
+  const cx = (x0 + x1) * 0.5;
+  addBox(b, 2, cx - 2.1, (y0 + y1) * 0.5 - 0.35, zFront + 0.74, cx + 2.1, (y0 + y1) * 0.5 + 0.35, zFront + 0.80, 16);
+}
+
+function addKitchenDoorPanel(b, x0, y0, x1, y1, knobX0, knobX1, knobY0, knobY1) {
+  addBox(b, 1, x0 - 0.3, y0 - 0.3, 15.35, x1 + 0.3, y1 + 0.3, 15.53, 16);
+  addBox(b, 0, x0, y0, 15.53, x1, y1, 15.95, 16);
+  addBox(b, 2, knobX0, knobY0, 15.95, knobX1, knobY1, 16.0, 16);
+}
+
+function buildKitchenVariant(wood, style) {
+  const textures = kitchenTextures(wood);
+  const key = `${style}_${wood.key}`;
+  const full = makeBuilder();
+  const body = makeBuilder();
+  const drawer = makeBuilder();
+  const doorL = makeBuilder();
+  const doorR = makeBuilder();
+  let hasDrawer = false;
+  let hasDoors = false;
+
+  function addBodyBase(b) {
+    addKitchenCarcass(b);
+  }
+
+  if (style === 'counter') {
+    // Plain kitchen table/counter module: full-height clean plank block with no drawers or cabinet front.
+    addBodyBase(full);
+    addBodyBase(body);
+  } else if (style === 'drawers') {
+    addBodyBase(full);
+    addBodyBase(body);
+    for (const [y0, y1] of [[1.8, 5.3], [5.7, 9.2], [9.6, 14.2]]) {
+      addDrawerFront(full, 1.0, 15.0, y0, y1);
+      addDrawerFront(drawer, 1.0, 15.0, y0, y1);
+    }
+    hasDrawer = true;
+  } else if (style === 'doors') {
+    addBodyBase(full);
+    addBodyBase(body);
+    addDarkCavity(full, 1.8, 13.8, [4.6, 9.2]);
+    addDarkCavity(body, 1.8, 13.8, [4.6, 9.2]);
+    addKitchenDoorPanel(full, 1.0, 1.8, 7.55, 13.8, 6.75, 7.25, 6.4, 7.8);
+    addKitchenDoorPanel(full, 8.45, 1.8, 15.0, 13.8, 8.75, 9.25, 6.4, 7.8);
+    addKitchenDoorPanel(doorL, 1.0, 1.8, 7.55, 13.8, 6.75, 7.25, 6.4, 7.8);
+    addKitchenDoorPanel(doorR, 8.45, 1.8, 15.0, 13.8, 8.75, 9.25, 6.4, 7.8);
+    hasDoors = true;
+  } else if (style === 'hybrid') {
+    addBodyBase(full);
+    addBodyBase(body);
+    addDarkCavity(full, 1.8, 8.8, [4.9]);
+    addDarkCavity(body, 1.8, 8.8, [4.9]);
+    addDrawerFront(full, 1.0, 15.0, 9.4, 14.2);
+    addDrawerFront(drawer, 1.0, 15.0, 9.4, 14.2);
+    addKitchenDoorPanel(full, 1.0, 1.8, 7.55, 8.8, 6.75, 7.25, 4.6, 5.8);
+    addKitchenDoorPanel(full, 8.45, 1.8, 15.0, 8.8, 8.75, 9.25, 4.6, 5.8);
+    addKitchenDoorPanel(doorL, 1.0, 1.8, 7.55, 8.8, 6.75, 7.25, 4.6, 5.8);
+    addKitchenDoorPanel(doorR, 8.45, 1.8, 15.0, 8.8, 8.75, 9.25, 4.6, 5.8);
+    hasDrawer = true;
+    hasDoors = true;
+  } else if (style === 'sink') {
+    // Sink cabinet: cabinet base with doors and a split countertop around a steel basin with water and a tap.
+    for (const b of [full, body]) {
+      addBox(b, 1, 0.0, 0.0, 0.0, 16.0, 1.2, 15.2, 8);
+      addBox(b, 0, 0.0, 1.2, 0.0, 16.0, 14.6, 15.2, 16);
+      addBox(b, 0, 0.0, 14.6, 12.2, 16.0, 16.0, 16.0, 16);
+      addBox(b, 0, 0.0, 14.6, 0.0, 16.0, 16.0, 4.4, 16);
+      addBox(b, 0, 0.0, 14.6, 4.4, 4.2, 16.0, 12.2, 16);
+      addBox(b, 0, 11.8, 14.6, 4.4, 16.0, 16.0, 12.2, 16);
+      addBox(b, 4, 4.2, 13.8, 4.4, 11.8, 14.85, 12.2, 8);
+      addBox(b, 5, 4.6, 14.85, 4.8, 11.4, 15.25, 11.8, 8);
+      addBox(b, 4, 7.25, 14.6, 4.3, 8.75, 16.0, 5.1, 8);
+      addBox(b, 4, 7.25, 15.35, 5.1, 8.75, 16.0, 6.4, 8);
+    }
+    addDarkCavity(full, 1.8, 13.4, [4.6, 9.2]);
+    addDarkCavity(body, 1.8, 13.4, [4.6, 9.2]);
+    addKitchenDoorPanel(full, 1.0, 1.8, 7.55, 13.4, 6.75, 7.25, 6.2, 7.6);
+    addKitchenDoorPanel(full, 8.45, 1.8, 15.0, 13.4, 8.75, 9.25, 6.2, 7.6);
+    addKitchenDoorPanel(doorL, 1.0, 1.8, 7.55, 13.4, 6.75, 7.25, 6.2, 7.6);
+    addKitchenDoorPanel(doorR, 8.45, 1.8, 15.0, 13.4, 8.75, 9.25, 6.2, 7.6);
+    hasDoors = true;
+  }
+
+  const boundsFull = saveModel(`yule_kitchen_${key}`, textures, full);
+  savePart(`yule_kitchen_body_${key}`, textures, body);
+  if (hasDrawer) savePart(`yule_kitchen_drawer_${key}`, textures, drawer);
+  if (hasDoors) {
+    savePart(`yule_kitchen_door_left_${key}`, textures, doorL);
+    savePart(`yule_kitchen_door_right_${key}`, textures, doorR);
+  }
+  return boundsFull;
+}
+
+// ---- wall-mounted kitchen cabinets (drawers, doors, hybrid) ----
+function addWallBody(b, cavityY0, cavityY1, shelves) {
+  // Clean full-width cabinet back/body without vertical stiles that would show as gaps between cabinets.
+  addBox(b, 0, 0.0, 0.6, 0.0, 16.0, 15.4, 7.4, 16);
+  addBox(b, 1, 0.0, 0.0, 0.0, 16.0, 0.8, 7.9, 8);
+  addBox(b, 1, 0.0, 15.2, 0.0, 16.0, 16.0, 8.2, 8);
+  if (cavityY0 != null) {
+    addBox(b, 3, 1.0, cavityY0, 7.4, 15.0, cavityY1, 7.48, 8);
+    for (const sy of shelves || []) {
+      addBox(b, 0, 1.1, sy, 7.48, 14.9, sy + 0.45, 7.82, 8);
+    }
+  }
+}
+
+function addWallDrawer(b, y0, y1) {
+  addBox(b, 1, 0.5, y0 - 0.5, 7.42, 15.5, y1 + 0.5, 7.62, 16);
+  addBox(b, 0, 1.0, y0, 7.62, 15.0, y1, 8.02, 16);
+  addBox(b, 2, 5.9, (y0 + y1) * 0.5 - 0.3, 8.02, 10.1, (y0 + y1) * 0.5 + 0.3, 8.17, 16);
+}
+
+function addWallDoorPanel(b, x0, y0, x1, y1, knobX0, knobX1, knobY0, knobY1) {
+  addBox(b, 1, x0 - 0.3, y0 - 0.3, 7.65, x1 + 0.3, y1 + 0.3, 7.83, 16);
+  addBox(b, 0, x0, y0, 7.83, x1, y1, 8.18, 16);
+  addBox(b, 2, knobX0, knobY0, 8.18, knobX1, knobY1, 8.28, 16);
+}
+
+function buildWallCabinet(wood, style) {
+  const textures = kitchenTextures(wood);
+  const key = `${style}_${wood.key}`;
+  const full = makeBuilder();
+  const body = makeBuilder();
+  const drawer = makeBuilder();
+  const doorL = makeBuilder();
+  const doorR = makeBuilder();
+  let hasDrawer = false;
+  let hasDoors = false;
+
+  if (style === 'drawers') {
+    addWallBody(full, null, null, []);
+    addWallBody(body, null, null, []);
+    for (const [y0, y1] of [[1.6, 7.4], [8.2, 14.4]]) {
+      addWallDrawer(full, y0, y1);
+      addWallDrawer(drawer, y0, y1);
+    }
+    hasDrawer = true;
+  } else if (style === 'doors') {
+    addWallBody(full, 1.4, 14.4, [6.2]);
+    addWallBody(body, 1.4, 14.4, [6.2]);
+    addWallDoorPanel(full, 1.0, 1.4, 7.55, 14.4, 6.75, 7.25, 5.2, 6.4);
+    addWallDoorPanel(full, 8.45, 1.4, 15.0, 14.4, 8.75, 9.25, 5.2, 6.4);
+    addWallDoorPanel(doorL, 1.0, 1.4, 7.55, 14.4, 6.75, 7.25, 5.2, 6.4);
+    addWallDoorPanel(doorR, 8.45, 1.4, 15.0, 14.4, 8.75, 9.25, 5.2, 6.4);
+    hasDoors = true;
+  } else if (style === 'hybrid') {
+    addWallBody(full, 1.4, 8.8, [4.6]);
+    addWallBody(body, 1.4, 8.8, [4.6]);
+    addWallDrawer(full, 9.2, 14.4);
+    addWallDrawer(drawer, 9.2, 14.4);
+    addWallDoorPanel(full, 1.0, 1.4, 7.55, 8.8, 6.75, 7.25, 4.2, 5.2);
+    addWallDoorPanel(full, 8.45, 1.4, 15.0, 8.8, 8.75, 9.25, 4.2, 5.2);
+    addWallDoorPanel(doorL, 1.0, 1.4, 7.55, 8.8, 6.75, 7.25, 4.2, 5.2);
+    addWallDoorPanel(doorR, 8.45, 1.4, 15.0, 8.8, 8.75, 9.25, 4.2, 5.2);
+    hasDrawer = true;
+    hasDoors = true;
+  }
+
+  const boundsFull = saveModel(`yule_wall_cabinet_${key}`, textures, full);
+  savePart(`yule_wall_cabinet_body_${key}`, textures, body);
+  if (hasDrawer) savePart(`yule_wall_cabinet_drawer_${key}`, textures, drawer);
+  if (hasDoors) {
+    savePart(`yule_wall_cabinet_door_left_${key}`, textures, doorL);
+    savePart(`yule_wall_cabinet_door_right_${key}`, textures, doorR);
+  }
+  return boundsFull;
 }
 
 for (const wood of WOODS) {
   buildChair(wood);
+  buildPlainChair(wood);
   buildStool(wood);
+  buildPlainStool(wood);
   buildTableTop(wood);
   buildTableLeg(wood);
   buildTableFull(wood);
   buildCrate(wood);
+  for (const style of ['counter', 'drawers', 'doors', 'hybrid', 'sink']) {
+    buildKitchenVariant(wood, style);
+  }
+  for (const style of ['drawers', 'doors', 'hybrid']) {
+    buildWallCabinet(wood, style);
+  }
 }
 
 // Chair connector rail: from the block centre toward +X; rotated in the renderer.

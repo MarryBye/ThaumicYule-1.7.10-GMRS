@@ -12,23 +12,27 @@ import com.marrybye.thaumicyule.ThaumicYule;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
 
-/** Frozen Star, the holiday currency, almanac key and crafting catalyst. Tinted icy blue at runtime. */
+/** Holiday Almanac, a craftable non-stacking book item (registry id remains frozen_star). */
 public class ItemYuleStar extends Item {
 
     public ItemYuleStar() {
         setUnlocalizedName("frozen_star");
         setTextureName("thaumicyule:frozen_star");
+        setMaxStackSize(1);
         setCreativeTab(ModCreativeTabs.TAB);
-    }
-
-    @Override
-    public int getColorFromItemStack(ItemStack stack, int renderPass) {
-        return 0xBFE9FF;
     }
 
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
         if (!world.isRemote) {
+            com.marrybye.thaumicyule.common.game.YuleSounds.playAt(
+                world,
+                player.posX,
+                player.posY,
+                player.posZ,
+                com.marrybye.thaumicyule.common.game.YuleSounds.GUI_OPEN,
+                0.75F,
+                1.0F);
             player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_ALMANAC, world, 0, 0, 0);
         }
         return stack;

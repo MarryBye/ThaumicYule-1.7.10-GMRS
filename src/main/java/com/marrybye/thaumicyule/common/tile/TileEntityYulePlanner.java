@@ -21,8 +21,8 @@ import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
+import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
-import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YulePassive;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 
@@ -80,7 +80,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     private int animType;
     private int animParam;
     private int animTicks;
-    private int clientTickCounter;
 
     public void triggerAnimation(int type, int param) {
         animType = type;
@@ -549,28 +548,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         }
         if (worldObj.isRemote) {
             if (animTicks > 0) {
-                if (animTicks % 3 == 0) {
-                    worldObj.spawnParticle(
-                        animTicks % 6 == 0 ? "fireworksSpark" : "magicCrit",
-                        xCoord + 0.2D + worldObj.rand.nextDouble() * 0.6D,
-                        yCoord + 0.2D + worldObj.rand.nextDouble() * 0.6D,
-                        zCoord + 0.35D + worldObj.rand.nextDouble() * 0.3D,
-                        0.0D,
-                        0.02D,
-                        0.0D);
-                }
                 animTicks--;
-            }
-            clientTickCounter++;
-            if (clientTickCounter % 37 == 0) {
-                worldObj.spawnParticle(
-                    "magicCrit",
-                    xCoord + 0.15D + worldObj.rand.nextDouble() * 0.7D,
-                    yCoord + 0.15D + worldObj.rand.nextDouble() * 0.7D,
-                    zCoord + 0.3D + worldObj.rand.nextDouble() * 0.4D,
-                    0.0D,
-                    0.01D,
-                    0.0D);
             }
             return;
         }
@@ -688,18 +666,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         YuleSounds
             .playAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YuleSounds.FESTIVAL_LEVELUP, 1.0F, 1.0F);
         worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yulePlanner, YuleAnim.PLANNER_LEVEL, moodLevel);
-        for (int i = 0; i < 16; i++) {
-            double angle = (Math.PI * 2.0D * i) / 16.0D;
-            YuleParticles.spawn(
-                worldObj,
-                i % 2 == 0 ? "fireworksSpark" : "happyVillager",
-                xCoord + 0.5D + Math.cos(angle) * 0.55D,
-                yCoord + 0.5D + Math.sin(angle) * 0.55D,
-                zCoord + 0.4D,
-                0.0D,
-                0.035D,
-                0.0D);
-        }
     }
 
     /** Drops selections and invested levels that are no longer allowed after a mood level change. */
@@ -794,14 +760,18 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     }
 
     private boolean tryPlaceGift() {
-        int half = Math.max(1, getRegionHalfExtent());
-        // Full 15-block clearance from the tree at level 4+; smaller regions cannot fit a full 15-block ring around
-        // a centered tree, so they use the largest clearance that still leaves spawnable surface points.
-        int minTreeDistance = treePresent ? Math.min(15, Math.max(2, half)) : 0;
-        for (int attempt = 0; attempt < 96; attempt++) {
-            int dx = worldObj.rand.nextInt(half * 2 + 1) - half;
-            int dz = worldObj.rand.nextInt(half * 2 + 1) - half;
+        int radius = Math.max(1, Config.treeGiftSpawnRadius);
+        double radiusSq = (double) radius * (double) radius;
+        int minTreeDistance = treePresent ? Math.min(15, radius) : 0;
+        for (int attempt = 0; attempt < 160; attempt++) {
+            double angle = worldObj.rand.nextDouble() * Math.PI * 2.0D;
+            double distance = Math.sqrt(worldObj.rand.nextDouble()) * radius;
+            int dx = (int) Math.round(Math.cos(angle) * distance);
+            int dz = (int) Math.round(Math.sin(angle) * distance);
             if (dx == 0 && dz == 0) {
+                continue;
+            }
+            if ((double) dx * dx + (double) dz * dz > radiusSq) {
                 continue;
             }
             int gx = xCoord + dx;
@@ -820,8 +790,8 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             if (gy < 0) {
                 continue;
             }
-            int bonus = isPassiveEnabled(YulePassive.FORTUNE) ? 3 : 0;
-            YuleMailboxRarity rarity = YuleFestival.rollGiftRarity(worldObj.rand, treeStage, moodLevel, bonus);
+            boolean fortune = isPassiveEnabled(YulePassive.FORTUNE);
+            YuleMailboxRarity rarity = YuleLoot.rollGiftRarity(worldObj.rand, Math.max(1, moodLevel), fortune);
             worldObj.setBlock(gx, gy, gz, ModBlocks.yuleGift, 0, 3);
             TileEntity placedTile = worldObj.getTileEntity(gx, gy, gz);
             if (placedTile instanceof TileEntityYuleDecor) {
@@ -858,9 +828,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
                 continue;
             }
             int placeY = y + 1;
-            if (placeY < getRegionMinY() || placeY > getRegionMaxY()) {
-                continue;
-            }
             if (!worldObj.isAirBlock(gx, placeY, gz) || !worldObj.isAirBlock(gx, placeY + 1, gz)) {
                 continue;
             }
@@ -1067,5 +1034,12 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     @Override
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity packet) {
         readFromNBT(packet.func_148857_g());
+    }
+
+    @Override
+    public net.minecraft.util.AxisAlignedBB getRenderBoundingBox() {
+        // The master block is the bottom-centre cell of a 3x2 board; cover the full board for TESR culling.
+        return net.minecraft.util.AxisAlignedBB
+            .getBoundingBox(xCoord - 1, yCoord, zCoord - 1, xCoord + 2, yCoord + 2, zCoord + 2);
     }
 }

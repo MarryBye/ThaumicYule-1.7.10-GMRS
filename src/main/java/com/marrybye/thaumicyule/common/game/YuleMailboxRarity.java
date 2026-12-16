@@ -2,24 +2,32 @@ package com.marrybye.thaumicyule.common.game;
 
 import com.marrybye.thaumicyule.Config;
 
-/** Gift rarity tiers determined directly by the Holiday Festival level covering the mailbox. */
+/**
+ * Reward rarity tiers used by both the mailbox and spawned gifts. A tier is unlocked by holiday mood level; once
+ * unlocked it joins the weighted drop-chance roll instead of replacing lower tiers.
+ */
 public enum YuleMailboxRarity {
 
-    COMMON("common", 0xE8E2D0),
-    RARE("rare", 0x59B7FF),
-    EPIC("epic", 0xC27BFF),
-    LEGENDARY("legendary", 0xFFC83D);
+    COMMON(YuleRarity.COMMON, 0xE8E2D0),
+    UNCOMMON(YuleRarity.UNCOMMON, 0x8CE08C),
+    RARE(YuleRarity.RARE, 0x59B7FF),
+    SUPER_RARE(YuleRarity.SUPER_RARE, 0xC27BFF),
+    UNIQUE(YuleRarity.UNIQUE, 0xFFC83D);
 
-    private final String id;
+    private final YuleRarity rarity;
     private final int color;
 
-    YuleMailboxRarity(String id, int color) {
-        this.id = id;
+    YuleMailboxRarity(YuleRarity rarity, int color) {
+        this.rarity = rarity;
         this.color = color;
     }
 
+    public YuleRarity getRarity() {
+        return rarity;
+    }
+
     public String getId() {
-        return id;
+        return rarity.getId();
     }
 
     public int getColor() {
@@ -27,34 +35,32 @@ public enum YuleMailboxRarity {
     }
 
     public String getNameKey() {
-        return "gui.thaumicyule.rarity." + id;
+        return rarity.getNameKey();
     }
 
-    public static YuleMailboxRarity fromFestivalLevel(int festivalLevel) {
-        if (festivalLevel >= Config.mailboxLegendaryFestivalLevel) {
-            return LEGENDARY;
-        }
-        if (festivalLevel >= Config.mailboxEpicFestivalLevel) {
-            return EPIC;
-        }
-        if (festivalLevel >= Config.mailboxRareFestivalLevel) {
-            return RARE;
-        }
-        return COMMON;
+    public boolean isUnique() {
+        return this == UNIQUE;
     }
 
-    public static int getThresholdLevel(YuleMailboxRarity rarity) {
-        switch (rarity) {
+    /** Holiday mood level at which this reward rarity unlocks. Common is always available. */
+    public int getUnlockLevel() {
+        switch (this) {
+            case UNCOMMON:
+                return Config.mailboxUncommonFestivalLevel;
             case RARE:
                 return Config.mailboxRareFestivalLevel;
-            case EPIC:
-                return Config.mailboxEpicFestivalLevel;
-            case LEGENDARY:
-                return Config.mailboxLegendaryFestivalLevel;
+            case SUPER_RARE:
+                return Config.mailboxSuperRareFestivalLevel;
+            case UNIQUE:
+                return Config.mailboxUniqueFestivalLevel;
             case COMMON:
             default:
-                return 0;
+                return 1;
         }
+    }
+
+    public boolean isUnlocked(int festivalLevel) {
+        return this == COMMON || festivalLevel >= getUnlockLevel();
     }
 
     public static YuleMailboxRarity byIndex(int index) {
@@ -63,5 +69,16 @@ public enum YuleMailboxRarity {
             return COMMON;
         }
         return values[index];
+    }
+
+    public static YuleMailboxRarity fromRarity(YuleRarity rarity) {
+        if (rarity != null) {
+            for (YuleMailboxRarity tier : values()) {
+                if (tier.rarity == rarity) {
+                    return tier;
+                }
+            }
+        }
+        return COMMON;
     }
 }

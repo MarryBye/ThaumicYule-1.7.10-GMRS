@@ -80,7 +80,6 @@ const directTextures = {
 // The yule_tree model is generated separately by tools/models/generate_tree.mjs.
 const models = [
   { out: 'yule_mailbox', file: 'mighty_mail/mail_box.json', extraTextures: { texture: 'mighty_mail:block/spruce_mail_box' }, bakeScale: 0.8, bakePivot: [8, 0, 8] },
-  { out: 'yule_planner', file: 'noel/advent_calendar.json' },
   { out: 'yule_wreath', file: 'noel/wreath.json', bakeTranslate: [0, 0, 5.875] },
   { out: 'yule_stocking', file: 'noel/model_stocking.json', bakeTranslate: [0, -2.55, -7.5], bakeScaleXYZ: [1.2, 1.12, 1.0], bakePivot: [8, 0, 8] },
   { out: 'yule_present', file: 'noel/present.json' },
@@ -110,7 +109,8 @@ const models = [
   { out: 'yule_bells_silver', file: 'happy_holidays/silver_christmas_bells.json', bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_bells_green', file: 'happy_holidays/green_christmas_bells.json', bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_nutcracker', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8] },
-  { out: 'yule_nutcracker_body', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8], skipElements: [5] },
+  { out: 'yule_nutcracker_body', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8], skipElements: [4, 5] },
+  { out: 'yule_nutcracker_arm_left', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8], onlyElements: [4] },
   { out: 'yule_nutcracker_arm', file: 'happy_holidays/nutcracker_ornament.json', bakeScaleXYZ: [1.7, 1.0, 1.7], bakePivot: [8, 0, 8], onlyElements: [5] },
   { out: 'yule_holiday_elf', file: 'happy_holidays/santa_elf_ornament.json', bakeTranslate: [0, 0, 1.25], bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_milk_and_cookies', file: 'happy_holidays/milk_and_cookies.json', bakeScale: 1.45, bakePivot: [8, 0, 8] },
@@ -118,9 +118,6 @@ const models = [
   { out: 'yule_christmas_ham', file: 'happy_holidays/christmas_ham.json', bakeScaleXYZ: [0.98, 1.15, 0.91], bakePivot: [8, 0, 8] },
   { out: 'yule_christmas_pudding', file: 'happy_holidays/christmas_pudding.json', bakeScale: 1.3, bakePivot: [8, 0, 8] },
   { out: 'yule_gift_station', file: 'happy_holidays/gift_wrapping_station.json', bakeScale: 0.92, bakePivot: [8, 0, 8] },
-  { out: 'yule_music_box', file: 'happy_holidays/music_box.json', skipNames: ['bb_main'], bakeTranslate: [-0.88, -3, 0], bakeScaleXYZ: [1.07, 1.45, 0.96], bakePivot: [8, 0, 8] },
-  { out: 'yule_music_box_body', file: 'happy_holidays/music_box.json', skipNames: ['bb_main', 'bone1', 'bone2', 'bone3', 'bone4', 'bone5'], bakeTranslate: [-0.88, -3, 0], bakeScaleXYZ: [1.07, 1.45, 0.96], bakePivot: [8, 0, 8] },
-  { out: 'yule_music_box_keys', file: 'happy_holidays/music_box.json', onlyNames: ['bone1', 'bone2', 'bone3', 'bone4', 'bone5'], bakeTranslate: [-0.88, -3, 0], bakeScaleXYZ: [1.07, 1.45, 0.96], bakePivot: [8, 0, 8] },
   // Hangable ornaments for the tree GUI: Noel CC0 baubles and Happy Holidays MIT garlands/tinsel.
   { out: 'yule_bauble_red', file: 'noel/ornament_red_floor.json' },
   { out: 'yule_bauble_gold', file: 'noel/ornament_gold_floor.json' },

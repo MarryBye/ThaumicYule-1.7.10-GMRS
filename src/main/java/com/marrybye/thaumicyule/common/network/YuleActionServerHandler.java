@@ -107,12 +107,42 @@ public class YuleActionServerHandler implements IMessageHandler<YuleActionMessag
                 break;
             case YuleActions.TABLE_EAT:
                 if (tile instanceof TileEntityYuleTable) {
-                    ((TileEntityYuleTable) tile).eatServing(player);
+                    if (YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+                        ((TileEntityYuleTable) tile).eatServing(player);
+                    } else {
+                        YuleAccess.sendDenied(player);
+                    }
                 }
                 break;
-            case YuleActions.TABLE_CLEAR:
+            case YuleActions.TABLE_DELIVER:
                 if (tile instanceof TileEntityYuleTable) {
-                    ((TileEntityYuleTable) tile).clearDishes(player);
+                    if (YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+                        ((TileEntityYuleTable) tile).deliverFromInventory(player, message.getValue());
+                    } else {
+                        YuleAccess.sendDenied(player);
+                    }
+                }
+                break;
+            case YuleActions.MUSIC_BOX_SELECT:
+            case YuleActions.MUSIC_BOX_PLAY:
+            case YuleActions.MUSIC_BOX_STOP:
+                if (tile instanceof com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor
+                    && world.getBlock(x, y, z) == com.marrybye.thaumicyule.common.block.ModBlocks.yuleDecorFestive
+                    && world.getBlockMetadata(x, y, z) == 15) {
+                    if (!YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+                        YuleAccess.sendDenied(player);
+                        break;
+                    }
+                    com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor musicBox = (com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor) tile;
+                    if (message.getAction() == YuleActions.MUSIC_BOX_SELECT) {
+                        musicBox.selectMusicSong(message.getValue());
+                    } else if (message.getAction() == YuleActions.MUSIC_BOX_PLAY) {
+                        if (!musicBox.isMusicPlaying()) {
+                            musicBox.startMusicBox(message.getValue());
+                        }
+                    } else {
+                        musicBox.stopMusicBox();
+                    }
                 }
                 break;
             default:

@@ -3,11 +3,13 @@ package com.marrybye.thaumicyule.common.item;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
@@ -16,17 +18,61 @@ import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 
-/** Frost's Finder: right-click reports the nearest holiday gift block around the player. */
+/**
+ * Frost's Gift Finder: its compass needle points toward the nearest holiday gift while held/in the inventory, and
+ * right-click reports the nearest gift block's distance and direction.
+ */
 public class ItemGiftFinder extends Item {
 
+    public interface FrameProvider {
+
+        int getFrame(ItemStack stack);
+    }
+
+    private static final int DIRECTION_FRAMES = 32;
+    private static final int OFF_FRAME = DIRECTION_FRAMES;
     private static final String[] DIRECTION_KEYS = { "north", "north_east", "east", "south_east", "south", "south_west",
         "west", "north_west" };
 
+    private static FrameProvider frameProvider;
+    private IIcon[] icons;
+
     public ItemGiftFinder() {
         setUnlocalizedName("gift_finder");
-        setTextureName("thaumicyule:gift_finder");
         setMaxStackSize(1);
         setCreativeTab(ModCreativeTabs.TAB);
+    }
+
+    public static void setFrameProvider(FrameProvider provider) {
+        frameProvider = provider;
+    }
+
+    @Override
+    public void registerIcons(IIconRegister register) {
+        icons = new IIcon[DIRECTION_FRAMES + 1];
+        for (int i = 0; i < DIRECTION_FRAMES; i++) {
+            icons[i] = register.registerIcon("thaumicyule:gift_finder_" + i);
+        }
+        icons[OFF_FRAME] = register.registerIcon("thaumicyule:gift_finder");
+    }
+
+    @Override
+    public IIcon getIconFromDamage(int meta) {
+        return getFrameIcon(OFF_FRAME);
+    }
+
+    @Override
+    public IIcon getIconIndex(ItemStack stack) {
+        int frame = frameProvider == null ? OFF_FRAME : frameProvider.getFrame(stack);
+        return getFrameIcon(frame);
+    }
+
+    private IIcon getFrameIcon(int frame) {
+        if (icons == null || icons.length == 0) {
+            return null;
+        }
+        int safe = Math.max(0, Math.min(OFF_FRAME, frame));
+        return icons[safe];
     }
 
     @Override

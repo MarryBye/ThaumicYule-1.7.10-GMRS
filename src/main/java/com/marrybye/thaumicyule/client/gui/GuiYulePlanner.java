@@ -8,13 +8,20 @@ import net.minecraft.tileentity.TileEntity;
 
 import com.marrybye.thaumicyule.client.render.YuleRegionRenderer;
 import com.marrybye.thaumicyule.client.ui.YuleUiButton;
+import com.marrybye.thaumicyule.client.ui.YuleUiCheckbox;
 import com.marrybye.thaumicyule.client.ui.YuleUiDraw;
+import com.marrybye.thaumicyule.client.ui.YuleUiIconButton;
+import com.marrybye.thaumicyule.client.ui.YuleUiItem;
+import com.marrybye.thaumicyule.client.ui.YuleUiLayout;
 import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
+import com.marrybye.thaumicyule.client.ui.YuleUiSection;
 import com.marrybye.thaumicyule.client.ui.YuleUiTabs;
 import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
 import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
 import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
+import com.marrybye.thaumicyule.common.game.YuleLoot;
+import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.game.YulePassive;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
@@ -27,10 +34,11 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 public class GuiYulePlanner extends GuiYuleBase {
 
     private static final int REGION_BUTTON = 1;
-    private static final int LEFT_X = 14;
-    private static final int LEFT_W = 160;
-    private static final int RIGHT_X = 186;
-    private static final int RIGHT_W = 160;
+    private static final YuleUiLayout.Columns COLUMNS = YuleUiLayout.columns(0, 360, 14, 14, 12, 160);
+    private static final int LEFT_X = COLUMNS.leftX;
+    private static final int LEFT_W = COLUMNS.leftWidth;
+    private static final int RIGHT_X = COLUMNS.rightX;
+    private static final int RIGHT_W = COLUMNS.rightWidth;
 
     private static final int EFFECT_ROW_Y = 78;
     private static final int EFFECT_ROW_STEP = 15;
@@ -98,10 +106,13 @@ public class GuiYulePlanner extends GuiYuleBase {
         if (button == null) {
             return;
         }
-        button.setLiteralText(
-            tr(
-                YuleRegionRenderer.isActiveAt(tileX, tileY, tileZ) ? "gui.thaumicyule.planner.hideregion"
-                    : "gui.thaumicyule.planner.showregion"));
+        button.setLiteralText(regionText());
+    }
+
+    private String regionText() {
+        return tr(
+            YuleRegionRenderer.isActiveAt(tileX, tileY, tileZ) ? "gui.thaumicyule.planner.hideregion"
+                : "gui.thaumicyule.planner.showregion");
     }
 
     @Override
@@ -118,6 +129,13 @@ public class GuiYulePlanner extends GuiYuleBase {
         if (planner == null) {
             return;
         }
+        YuleUiButton region = getButton(REGION_BUTTON);
+        if (region != null) {
+            List<String> lines = new ArrayList<String>();
+            lines.add("\u00A7e" + regionText());
+            addTooltipWrapped(lines, tr("gui.thaumicyule.planner.showregion.help"));
+            region.setTooltipLines(lines);
+        }
         drawLeftColumn(planner, mouseX, mouseY);
         drawRightColumn(planner, mouseX, mouseY);
     }
@@ -125,10 +143,21 @@ public class GuiYulePlanner extends GuiYuleBase {
     private void drawLeftColumn(TileEntityYulePlanner planner, int mouseX, int mouseY) {
         int x = guiLeft + LEFT_X;
         int y = guiTop;
-        YuleUiDraw
-            .sectionHeader(fontRendererObj, tr("gui.thaumicyule.planner.section.festival"), x, y + 35, LEFT_W - 14);
-        addHelpIcon(mouseX, mouseY, LEFT_X + LEFT_W - 11, 34, buildMoodHelpTooltip());
+        YuleUiSection festivalSection = drawSection(
+            tr("gui.thaumicyule.planner.section.festival"),
+            LEFT_X,
+            35,
+            LEFT_W,
+            true,
+            mouseX,
+            mouseY);
+        if (festivalSection.isHelpHovered(mouseX, mouseY)) {
+            pendingTooltip = buildMoodHelpTooltip();
+        }
         boolean active = planner.isRegionActive();
+        boolean fortune = planner.isPassiveEnabled(YulePassive.FORTUNE);
+        YuleMailboxRarity maxGift = YuleLoot.getMaxGiftRarity(planner.getMoodLevel(), fortune);
+        int giftRowY;
         if (active) {
             fontRendererObj.drawString(
                 trf("gui.thaumicyule.planner.level", planner.getMoodLevel(), YuleFestival.MAX_LEVEL),
@@ -147,21 +176,30 @@ public class GuiYulePlanner extends GuiYuleBase {
                 YuleUiTheme.MUTED);
             String nextText = planner.getMoodLevel() >= YuleFestival.MAX_LEVEL ? tr("gui.thaumicyule.planner.maxlevel")
                 : trf("gui.thaumicyule.planner.tonext", planner.getPointsToNext());
-            fontRendererObj.drawString(nextText, x, y + 83, YuleUiTheme.WARM);
+            fontRendererObj.drawString(nextText, x, y + 82, YuleUiTheme.WARM);
             int size = planner.getRegionHalfExtent() * 2 + 1;
-            fontRendererObj.drawString(trf("gui.thaumicyule.planner.region", size, size), x, y + 96, YuleUiTheme.TEXT);
+            fontRendererObj.drawString(trf("gui.thaumicyule.planner.region", size, size), x, y + 93, YuleUiTheme.TEXT);
             fontRendererObj.drawString(
                 trf("gui.thaumicyule.planner.buffrange", planner.getRegionHalfExtent()),
                 x,
-                y + 108,
+                y + 104,
                 YuleUiTheme.TEXT);
+            giftRowY = 115;
             fontRendererObj.drawString(
-                trf("gui.thaumicyule.planner.gifts", planner.getGiftsCount(), planner.getGiftsMax()),
+                fontRendererObj.trimStringToWidth(
+                    trf("gui.thaumicyule.planner.gifts", planner.getGiftsCount(), planner.getGiftsMax()),
+                    LEFT_W - 14),
                 x,
-                y + 120,
+                y + giftRowY,
                 YuleUiTheme.TEXT);
             int seconds = Math.max(1, planner.getGiftIntervalTicks() / 20);
-            fontRendererObj.drawString(trf("gui.thaumicyule.planner.spawn", seconds), x, y + 132, YuleUiTheme.MUTED);
+            fontRendererObj.drawString(trf("gui.thaumicyule.planner.spawn", seconds), x, y + 126, YuleUiTheme.MUTED);
+            drawGiftMaxLine(x, y + 137, maxGift);
+            fontRendererObj.drawString(
+                trf("gui.thaumicyule.planner.treelevel", planner.getTreeStage(), TileEntityYuleTree.MAX_STAGE),
+                x,
+                y + 147,
+                YuleUiTheme.TEXT);
         } else {
             fontRendererObj.drawString(tr("gui.thaumicyule.planner.inactive"), x, y + 48, YuleUiTheme.WARM);
             int size = planner.getRegionHalfExtent() * 2 + 1;
@@ -170,27 +208,47 @@ public class GuiYulePlanner extends GuiYuleBase {
                 fontRendererObj,
                 tr("gui.thaumicyule.planner.status.notree"),
                 x,
-                y + 78,
+                y + 74,
                 LEFT_W,
                 YuleUiTheme.MUTED);
             fontRendererObj.drawString(
                 trf("gui.thaumicyule.planner.treelevel", 0, TileEntityYuleTree.MAX_STAGE),
                 x,
-                y + 116,
+                y + 104,
                 YuleUiTheme.TEXT);
-            fontRendererObj.drawString(trf("gui.thaumicyule.planner.gifts", 0, 0), x, y + 128, YuleUiTheme.MUTED);
-        }
-        if (active) {
+            giftRowY = 117;
             fontRendererObj.drawString(
-                trf("gui.thaumicyule.planner.treelevel", planner.getTreeStage(), TileEntityYuleTree.MAX_STAGE),
+                fontRendererObj.trimStringToWidth(trf("gui.thaumicyule.planner.gifts", 0, 0), LEFT_W - 14),
                 x,
-                y + 144,
-                YuleUiTheme.TEXT);
+                y + giftRowY,
+                YuleUiTheme.MUTED);
+            drawGiftMaxLine(x, y + 129, maxGift);
+        }
+        int helpRelX = LEFT_X + LEFT_W - YuleUiIconButton.SIZE;
+        int helpRelY = giftRowY - 1;
+        YuleUiIconButton.help(guiLeft + helpRelX, guiTop + helpRelY)
+            .draw(fontRendererObj, mouseX, mouseY);
+        if (YuleUiTooltip.isOver(
+            mouseX,
+            mouseY,
+            guiLeft + helpRelX,
+            guiTop + helpRelY,
+            YuleUiIconButton.SIZE,
+            YuleUiIconButton.SIZE)) {
+            pendingTooltip = buildGiftHelpTooltip(planner);
         }
 
-        YuleUiDraw
-            .sectionHeader(fontRendererObj, tr("gui.thaumicyule.planner.section.breakdown"), x, y + 158, LEFT_W - 14);
-        addHelpIcon(mouseX, mouseY, LEFT_X + LEFT_W - 11, 157, buildBreakdownHelpTooltip());
+        YuleUiSection breakdownSection = drawSection(
+            tr("gui.thaumicyule.planner.section.breakdown"),
+            LEFT_X,
+            158,
+            LEFT_W,
+            true,
+            mouseX,
+            mouseY);
+        if (breakdownSection.isHelpHovered(mouseX, mouseY)) {
+            pendingTooltip = buildBreakdownHelpTooltip();
+        }
         int rowY = y + 171;
         drawBreakdownRow(
             x,
@@ -318,9 +376,9 @@ public class GuiYulePlanner extends GuiYuleBase {
             boolean hovered = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, rowY, RIGHT_W, EFFECT_ROW_H);
             int sy = y + rowY;
             YuleUiPanel.drawRow(x, sy, RIGHT_W, EFFECT_ROW_H, selected, hovered && unlocked);
-            int color = unlocked ? (0xFF000000 | (effect.getPotion()
-                .getLiquidColor() & 0xFFFFFF)) : 0xFF555555;
-            YuleUiDraw.rect(x + 4, sy + 3, x + 11, sy + 10, color);
+            int swatchColor = unlocked ? effect.getPotion()
+                .getLiquidColor() : YuleUiTheme.DISABLED_SWATCH;
+            YuleUiItem.drawColorSwatch(x + 4, sy + 3, 7, swatchColor);
             int nameColor = unlocked ? (selected ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.TEXT) : YuleUiTheme.MUTED;
             String name = fontRendererObj.trimStringToWidth(tr(effect.getNameKey()), unlocked ? 88 : 110);
             fontRendererObj.drawString(name, x + 14, sy + 2, nameColor);
@@ -333,14 +391,8 @@ public class GuiYulePlanner extends GuiYuleBase {
                     YuleUiTheme.MUTED);
             } else {
                 int displayLevel = planner.getEffectDisplayLevel(effect);
-                boolean canDown = displayLevel > 1;
-                boolean canUp = displayLevel < YuleEffect.MAX_LEVEL && planner.getAvailableEffectPoints() > 0;
-                boolean leftHover = YuleUiTooltip
-                    .isOver(relMouseX, relMouseY, RIGHT_X + LEFT_ARROW_OFF, rowY, ARROW_W, EFFECT_ROW_H);
-                boolean rightHover = YuleUiTooltip
-                    .isOver(relMouseX, relMouseY, RIGHT_X + RIGHT_ARROW_OFF, rowY, ARROW_W, EFFECT_ROW_H);
-                drawArrowButton(x + LEFT_ARROW_OFF, sy + 1, "<", canDown, leftHover && canDown);
-                drawArrowButton(x + RIGHT_ARROW_OFF, sy + 1, ">", canUp, rightHover && canUp);
+                leftLevelButton(planner, i).draw(fontRendererObj, mouseX, mouseY);
+                rightLevelButton(planner, i).draw(fontRendererObj, mouseX, mouseY);
                 String level = String.valueOf(displayLevel);
                 YuleUiDraw.centered(
                     fontRendererObj,
@@ -355,17 +407,28 @@ public class GuiYulePlanner extends GuiYuleBase {
         }
     }
 
-    private void drawArrowButton(int x, int y, String symbol, boolean enabled, boolean hovered) {
-        int border = enabled ? (hovered ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.BORDER) : YuleUiTheme.BORDER;
-        YuleUiDraw.rect(x, y, x + 11, y + 11, border);
-        YuleUiDraw
-            .rect(x + 1, y + 1, x + 10, y + 10, hovered && enabled ? YuleUiTheme.HOVER_FILL : YuleUiTheme.PANEL_INNER);
-        YuleUiDraw.centered(
-            fontRendererObj,
-            symbol,
-            x + 5,
-            y + 2,
-            enabled ? (hovered ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.TEXT) : YuleUiTheme.MUTED);
+    private YuleUiIconButton leftLevelButton(TileEntityYulePlanner planner, int effectIndex) {
+        int rowY = EFFECT_ROW_Y + effectIndex * EFFECT_ROW_STEP;
+        YuleEffect effect = YuleEffect.values()[effectIndex];
+        boolean canDown = planner.getEffectDisplayLevel(effect) > 1;
+        return YuleUiIconButton.arrow(guiLeft + RIGHT_X + LEFT_ARROW_OFF, guiTop + rowY + 1, "<", canDown);
+    }
+
+    private YuleUiIconButton rightLevelButton(TileEntityYulePlanner planner, int effectIndex) {
+        int rowY = EFFECT_ROW_Y + effectIndex * EFFECT_ROW_STEP;
+        YuleEffect effect = YuleEffect.values()[effectIndex];
+        boolean canUp = planner.getEffectDisplayLevel(effect) < YuleEffect.MAX_LEVEL
+            && planner.getAvailableEffectPoints() > 0;
+        return YuleUiIconButton.arrow(guiLeft + RIGHT_X + RIGHT_ARROW_OFF, guiTop + rowY + 1, ">", canUp);
+    }
+
+    private YuleUiIconButton previousPageButton() {
+        return YuleUiIconButton.arrow(guiLeft + RIGHT_X, guiTop + ACCESS_PAGE_Y, "<", accessPage > 0);
+    }
+
+    private YuleUiIconButton nextPageButton(int pageCount) {
+        return YuleUiIconButton
+            .arrow(guiLeft + RIGHT_X + RIGHT_W - ARROW_W, guiTop + ACCESS_PAGE_Y, ">", accessPage < pageCount - 1);
     }
 
     private void drawPassivesTab(TileEntityYulePlanner planner, int mouseX, int mouseY) {
@@ -396,13 +459,7 @@ public class GuiYulePlanner extends GuiYuleBase {
             boolean enabled = unlocked && planner.isPassiveEnabled(passive);
             boolean hovered = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, rowY, RIGHT_W, PASSIVE_ROW_H);
             YuleUiPanel.drawRow(x, sy, RIGHT_W, PASSIVE_ROW_H, enabled, hovered && unlocked);
-            int boxX = x + 5;
-            int boxY = sy + 5;
-            YuleUiDraw.rect(boxX, boxY, boxX + 7, boxY + 7, unlocked ? YuleUiTheme.GOLD : YuleUiTheme.BORDER);
-            YuleUiDraw.rect(boxX + 1, boxY + 1, boxX + 6, boxY + 6, YuleUiTheme.BAR_BG);
-            if (enabled) {
-                YuleUiDraw.rect(boxX + 2, boxY + 2, boxX + 5, boxY + 5, YuleUiTheme.SUCCESS);
-            }
+            YuleUiCheckbox.draw(x + 5, sy + 5, 7, enabled, unlocked);
             int textColor = unlocked ? (enabled ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.TEXT) : YuleUiTheme.MUTED;
             fontRendererObj.drawString(
                 fontRendererObj.trimStringToWidth(tr(passive.getNameKey()), 104),
@@ -443,13 +500,7 @@ public class GuiYulePlanner extends GuiYuleBase {
         boolean modeHovered = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, ACCESS_MODE_Y, RIGHT_W, 16);
         int modeY = y + ACCESS_MODE_Y;
         YuleUiPanel.drawRow(x, modeY, RIGHT_W, 16, privateMode, modeHovered && canManage);
-        int boxX = x + 5;
-        int boxY = modeY + 4;
-        YuleUiDraw.rect(boxX, boxY, boxX + 8, boxY + 8, canManage ? YuleUiTheme.GOLD : YuleUiTheme.BORDER);
-        YuleUiDraw.rect(boxX + 1, boxY + 1, boxX + 7, boxY + 7, YuleUiTheme.BAR_BG);
-        if (privateMode) {
-            YuleUiDraw.rect(boxX + 2, boxY + 2, boxX + 6, boxY + 6, YuleUiTheme.SUCCESS);
-        }
+        YuleUiCheckbox.draw(x + 5, modeY + 4, 8, privateMode, canManage);
         String modeText = trf(
             "gui.thaumicyule.planner.access.mode",
             tr(privateMode ? "gui.thaumicyule.planner.access.private" : "gui.thaumicyule.planner.access.public"));
@@ -466,9 +517,17 @@ public class GuiYulePlanner extends GuiYuleBase {
             y + 75,
             YuleUiTheme.MUTED);
 
-        YuleUiDraw
-            .sectionHeader(fontRendererObj, tr("gui.thaumicyule.planner.access.players"), x, y + 89, RIGHT_W - 14);
-        addHelpIcon(mouseX, mouseY, RIGHT_X + RIGHT_W - 11, 88, buildAccessHelpTooltip());
+        YuleUiSection playersSection = drawSection(
+            tr("gui.thaumicyule.planner.access.players"),
+            RIGHT_X,
+            89,
+            RIGHT_W,
+            true,
+            mouseX,
+            mouseY);
+        if (playersSection.isHelpHovered(mouseX, mouseY)) {
+            pendingTooltip = buildAccessHelpTooltip();
+        }
 
         List<String> candidates = planner.getCandidatePlayers();
         int pageCount = Math.max(1, (candidates.size() + ACCESS_ROWS - 1) / ACCESS_ROWS);
@@ -499,13 +558,7 @@ public class GuiYulePlanner extends GuiYuleBase {
             int sy = y + rowY;
             boolean hovered = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, rowY, RIGHT_W, ACCESS_ROW_H - 1);
             YuleUiPanel.drawRow(x, sy, RIGHT_W, ACCESS_ROW_H - 1, allowed, hovered && canManage && !ownerRow);
-            int cbX = x + 5;
-            int cbY = sy + 4;
-            YuleUiDraw.rect(cbX, cbY, cbX + 7, cbY + 7, allowed ? YuleUiTheme.GOLD : YuleUiTheme.BORDER);
-            YuleUiDraw.rect(cbX + 1, cbY + 1, cbX + 6, cbY + 6, YuleUiTheme.BAR_BG);
-            if (allowed) {
-                YuleUiDraw.rect(cbX + 2, cbY + 2, cbX + 5, cbY + 5, YuleUiTheme.SUCCESS);
-            }
+            YuleUiCheckbox.draw(x + 5, sy + 4, 7, allowed, canManage && !ownerRow);
             String ownerTag = ownerRow ? tr("gui.thaumicyule.planner.access.owner_tag") : "";
             int tagWidth = ownerRow ? fontRendererObj.getStringWidth(ownerTag) + 4 : 0;
             String trimmed = fontRendererObj.trimStringToWidth(name, RIGHT_W - 28 - tagWidth);
@@ -529,16 +582,8 @@ public class GuiYulePlanner extends GuiYuleBase {
             pendingTooltip = buildAccessHelpTooltip();
         }
         if (pageCount > 1) {
-            boolean prevHover = YuleUiTooltip.isOver(relMouseX, relMouseY, RIGHT_X, ACCESS_PAGE_Y, ARROW_W, 11);
-            boolean nextHover = YuleUiTooltip
-                .isOver(relMouseX, relMouseY, RIGHT_X + RIGHT_W - ARROW_W, ACCESS_PAGE_Y, ARROW_W, 11);
-            drawArrowButton(x, y + ACCESS_PAGE_Y, "<", accessPage > 0, prevHover && accessPage > 0);
-            drawArrowButton(
-                x + RIGHT_W - ARROW_W,
-                y + ACCESS_PAGE_Y,
-                ">",
-                accessPage < pageCount - 1,
-                nextHover && accessPage < pageCount - 1);
+            previousPageButton().draw(fontRendererObj, mouseX, mouseY);
+            nextPageButton(pageCount).draw(fontRendererObj, mouseX, mouseY);
             YuleUiDraw.centered(
                 fontRendererObj,
                 (accessPage + 1) + "/" + pageCount,
@@ -560,7 +605,9 @@ public class GuiYulePlanner extends GuiYuleBase {
         return lines;
     }
 
-    private boolean handleAccessClick(TileEntityYulePlanner planner, int relX, int relY) {
+    private boolean handleAccessClick(TileEntityYulePlanner planner, int mouseX, int mouseY) {
+        int relX = mouseX - guiLeft;
+        int relY = mouseY - guiTop;
         EntityPlayer player = mc != null ? mc.thePlayer : null;
         boolean canManage = planner.canManageAccess(player);
         List<String> candidates = planner.getCandidatePlayers();
@@ -573,15 +620,17 @@ public class GuiYulePlanner extends GuiYuleBase {
             return true;
         }
         if (pageCount > 1) {
-            if (YuleUiTooltip.isOver(relX, relY, RIGHT_X, ACCESS_PAGE_Y, ARROW_W, 11)) {
-                if (accessPage > 0) {
+            YuleUiIconButton previous = previousPageButton();
+            if (previous.contains(mouseX, mouseY)) {
+                if (previous.mouseClicked(mouseX, mouseY)) {
                     accessPage--;
                     playClick();
                 }
                 return true;
             }
-            if (YuleUiTooltip.isOver(relX, relY, RIGHT_X + RIGHT_W - ARROW_W, ACCESS_PAGE_Y, ARROW_W, 11)) {
-                if (accessPage < pageCount - 1) {
+            YuleUiIconButton next = nextPageButton(pageCount);
+            if (next.contains(mouseX, mouseY)) {
+                if (next.mouseClicked(mouseX, mouseY)) {
                     accessPage++;
                     playClick();
                 }
@@ -604,6 +653,34 @@ public class GuiYulePlanner extends GuiYuleBase {
             return true;
         }
         return false;
+    }
+
+    private void drawGiftMaxLine(int x, int y, YuleMailboxRarity rarity) {
+        String name = rarity.getRarity()
+            .getColor() + tr(rarity.getNameKey());
+        String line = trf("gui.thaumicyule.planner.giftmax", name);
+        fontRendererObj.drawString(fontRendererObj.trimStringToWidth(line, LEFT_W), x, y, YuleUiTheme.TEXT);
+    }
+
+    private List<String> buildGiftHelpTooltip(TileEntityYulePlanner planner) {
+        List<String> lines = new ArrayList<String>();
+        lines.add("\u00A7e" + tr("gui.thaumicyule.planner.gift.help.title"));
+        boolean fortune = planner.isPassiveEnabled(YulePassive.FORTUNE);
+        int moodLevel = Math.max(1, planner.getMoodLevel());
+        int effectiveLevel = YuleLoot.getEffectiveGiftLevel(moodLevel, fortune);
+        lines.add("\u00A7f" + trf("gui.thaumicyule.planner.gift.help.chances", effectiveLevel));
+        int[] chances = YuleLoot.getChances(YuleLoot.Source.GIFT, effectiveLevel);
+        for (YuleMailboxRarity rarity : YuleMailboxRarity.values()) {
+            String chance = rarity.isUnlocked(effectiveLevel) ? chances[rarity.ordinal()] + "%"
+                : trf("gui.thaumicyule.mailbox.lockedlevel", rarity.getUnlockLevel());
+            lines.add(
+                rarity.getRarity()
+                    .getColor() + tr(rarity.getNameKey())
+                    + " \u00A7f"
+                    + chance);
+        }
+        addTooltipWrapped(lines, "\u00A77" + tr("gui.thaumicyule.loot.details"));
+        return lines;
     }
 
     private List<String> buildMoodHelpTooltip() {
@@ -682,6 +759,7 @@ public class GuiYulePlanner extends GuiYuleBase {
             int clicked = tabs.mouseClicked(mouseX, mouseY);
             if (clicked >= 0) {
                 tabIndex = clicked;
+                tabs.setSelected(clicked);
                 playClick();
                 return true;
             }
@@ -703,11 +781,18 @@ public class GuiYulePlanner extends GuiYuleBase {
                 if (!effect.isUnlocked(planner.getMoodLevel())) {
                     return true;
                 }
-                int localX = relX - RIGHT_X;
+                YuleUiIconButton down = leftLevelButton(planner, i);
+                YuleUiIconButton up = rightLevelButton(planner, i);
                 int action;
-                if (localX >= LEFT_ARROW_OFF && localX < LEFT_ARROW_OFF + ARROW_W) {
+                if (down.contains(mouseX, mouseY)) {
+                    if (!down.mouseClicked(mouseX, mouseY)) {
+                        return true;
+                    }
                     action = YuleActions.EFFECT_LEVEL_DOWN;
-                } else if (localX >= RIGHT_ARROW_OFF && localX < RIGHT_ARROW_OFF + ARROW_W) {
+                } else if (up.contains(mouseX, mouseY)) {
+                    if (!up.mouseClicked(mouseX, mouseY)) {
+                        return true;
+                    }
                     action = YuleActions.EFFECT_LEVEL_UP;
                 } else {
                     action = YuleActions.TOGGLE_EFFECT;
@@ -729,7 +814,7 @@ public class GuiYulePlanner extends GuiYuleBase {
                 }
             }
         } else {
-            return handleAccessClick(planner, relX, relY);
+            return handleAccessClick(planner, mouseX, mouseY);
         }
         return false;
     }

@@ -70,21 +70,26 @@ public class BlockYuleTree extends BlockContainer {
         return COLLISION_TIERS[0][2] * getTreeHeight(stage) / 32.0F;
     }
 
-    /** Keep in sync with generate_tree_stages.mjs buildStandRings: stage stand radius including the snow ruffle. */
+    /** Keep in sync with generate_stand_models.mjs buildStandRings: stand radius including the snow ruffle. */
     private static float getStandRadiusPx(int stage) {
         return 3.0F + stage * 0.125F + (stage >= 4 ? 0.22F : 0.0F);
     }
 
-    /** Stand world height per stage; keep in sync with generate_tree_stages.mjs STAND_HEIGHT_BLOCKS. */
+    /** Stand world height per stage; keep in sync with generate_stand_models.mjs STAND_HEIGHT_BLOCKS. */
     private static final float[] STAND_HEIGHT_BLOCKS = { 0.25F, 0.35F, 0.45F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F };
 
     /**
-     * Keep in sync with generate_tree_stages.mjs getStandHeightPx: low step-on stand (0.25-0.5 block world height),
-     * converted back to model pixels for collision.
+     * Keep in sync with generate_stand_models.mjs getStandHeightPx: low step-on stand (0.25-0.5 block world height),
+     * converted back to model pixels for collision and trunk-garland placement.
      */
-    private static float getStandTopPx(int stage) {
+    public static float getStandTopPx(int stage) {
         int clamped = Math.max(0, Math.min(TileEntityYuleTree.MAX_STAGE, stage));
         return STAND_HEIGHT_BLOCKS[clamped] * 32.0F / getTreeHeight(clamped);
+    }
+
+    private static boolean hasStand(World world, int x, int y, int z) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        return tile instanceof TileEntityYuleTree && ((TileEntityYuleTree) tile).getStandVariant() != null;
     }
 
     private static AxisAlignedBB getTreeSelectionBounds(World world, int x, int y, int z, int stage) {
@@ -113,6 +118,11 @@ public class BlockYuleTree extends BlockContainer {
         float height = getTreeHeight(stage);
         float pixel = height / 32.0F;
         float half = Math.max(0.18F, TRUNK_HALF_PX * pixel);
+        if (!hasStand(world, x, y, z)) {
+            float trunkTop = Math.min(height, getCanopyBottom(stage) + 0.55F * pixel);
+            return AxisAlignedBB
+                .getBoundingBox(x + 0.5D - half, y, z + 0.5D - half, x + 0.5D + half, y + trunkTop, z + 0.5D + half);
+        }
         float radius = Math.max(half, getStandRadiusPx(stage) * pixel);
         float baseTop = Math.min(height, getStandTopPx(stage) * pixel);
         return AxisAlignedBB
@@ -139,11 +149,13 @@ public class BlockYuleTree extends BlockContainer {
         out.add(
             AxisAlignedBB
                 .getBoundingBox(x + 0.5D - half, y, z + 0.5D - half, x + 0.5D + half, y + trunkTop, z + 0.5D + half));
-        // Solid baked stand/trinket base so players cannot walk inside the decorative stand model.
-        float standRadius = getStandRadiusPx(stage) * pixel * radiusScale;
-        float standTop = Math.min(height, getStandTopPx(stage) * pixel);
-        if (standRadius > 0.0F && standTop > 0.0F) {
-            addRadialBoxes(x, z, y, y + standTop, standRadius, out);
+        // Solid placed stand base so players cannot walk inside the decorative stand model.
+        if (hasStand(world, x, y, z)) {
+            float standRadius = getStandRadiusPx(stage) * pixel * radiusScale;
+            float standTop = Math.min(height, getStandTopPx(stage) * pixel);
+            if (standRadius > 0.0F && standTop > 0.0F) {
+                addRadialBoxes(x, z, y, y + standTop, standRadius, out);
+            }
         }
         for (float[] tier : COLLISION_TIERS) {
             float bottom = tier[0] - BOTTOM_DROOP;
@@ -390,6 +402,14 @@ public class BlockYuleTree extends BlockContainer {
                 }
                 tree.sync();
             }
+            com.marrybye.thaumicyule.common.game.YuleSounds.playAt(
+                world,
+                x + 0.5D,
+                y + 1.0D,
+                z + 0.5D,
+                com.marrybye.thaumicyule.common.game.YuleSounds.GUI_OPEN,
+                0.75F,
+                1.0F);
             player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_TREE, world, x, y, z);
         }
         return true;

@@ -15,12 +15,14 @@ import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.block.BlockYuleDecor;
 import com.marrybye.thaumicyule.common.block.BlockYuleDecorFestive;
+import com.marrybye.thaumicyule.common.block.BlockYulePlanner;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
 import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
 import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
+import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YulePassive;
 import com.marrybye.thaumicyule.common.item.ItemYuleTreat;
 import com.marrybye.thaumicyule.common.item.ModItems;
@@ -394,7 +396,17 @@ public class CommandYule extends CommandBase {
     private static <T extends TileEntity> T resolveTarget(EntityPlayer player, Class<T> type, int[] coords) {
         if (coords != null) {
             TileEntity tile = player.worldObj.getTileEntity(coords[0], coords[1], coords[2]);
-            return type.isInstance(tile) ? type.cast(tile) : null;
+            if (type.isInstance(tile)) {
+                return type.cast(tile);
+            }
+            if (type == TileEntityYulePlanner.class) {
+                TileEntityYulePlanner planner = BlockYulePlanner
+                    .getMasterPlanner(player.worldObj, coords[0], coords[1], coords[2]);
+                if (planner != null) {
+                    return type.cast(planner);
+                }
+            }
+            return null;
         }
         return findNearest(player, type);
     }
@@ -567,8 +579,7 @@ public class CommandYule extends CommandBase {
                     new ChatComponentTranslation(
                         mailbox.getPendingRarity()
                             .getNameKey()),
-                    mailbox.getPendingGift()
-                        .getDisplayName()));
+                    YuleLoot.displayNameWithCount(mailbox.getPendingGift())));
             return;
         }
         long remaining = Math.max(0L, mailbox.getNextGiftAt() - System.currentTimeMillis());
@@ -625,7 +636,13 @@ public class CommandYule extends CommandBase {
             kit.add(new ItemStack(ModBlocks.yuleFurniture, 2, i));
         }
         for (int i = 0; i < com.marrybye.thaumicyule.common.block.BlockYuleCrate.NAMES.length; i++) {
-            kit.add(new ItemStack(ModBlocks.yuleCrate, 1, i));
+            kit.add(new ItemStack(ModBlocks.yuleCrate, 2, i));
+        }
+        for (int i = 0; i < com.marrybye.thaumicyule.common.block.BlockYuleKitchen.NAMES.length; i++) {
+            kit.add(new ItemStack(ModBlocks.yuleKitchen, 2, i));
+        }
+        for (int i = 0; i < com.marrybye.thaumicyule.common.block.BlockYuleWallCabinet.NAMES.length; i++) {
+            kit.add(new ItemStack(ModBlocks.yuleWallCabinet, 2, i));
         }
         kit.add(new ItemStack(ModItems.frozenStar, 64));
         kit.add(new ItemStack(ModItems.naughtyCoal, 4));
@@ -651,6 +668,15 @@ public class CommandYule extends CommandBase {
         }
         for (int i = 0; i < com.marrybye.thaumicyule.common.game.YulePaintRegistry.getCount(); i++) {
             kit.add(new ItemStack(ModItems.yulePaint, 1, i));
+        }
+        for (int i = 0; i < com.marrybye.thaumicyule.common.game.YuleStandRegistry.getCount(); i++) {
+            kit.add(new ItemStack(ModItems.yuleStand, 1, i));
+        }
+        for (int i = 0; i < com.marrybye.thaumicyule.common.game.YuleTrunkPaintRegistry.getCount(); i++) {
+            kit.add(new ItemStack(ModItems.yuleTrunkPaint, 1, i));
+        }
+        for (int i = 0; i < com.marrybye.thaumicyule.common.game.YuleAuraRegistry.getCount(); i++) {
+            kit.add(new ItemStack(ModItems.yuleAura, 1, i));
         }
         for (ItemStack stack : kit) {
             if (!player.inventory.addItemStackToInventory(stack) && stack.stackSize > 0) {

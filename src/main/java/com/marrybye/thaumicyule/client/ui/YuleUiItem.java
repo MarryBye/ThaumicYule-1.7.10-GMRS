@@ -2,6 +2,7 @@ package com.marrybye.thaumicyule.client.ui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -21,7 +22,7 @@ public final class YuleUiItem {
         }
         RenderItem.getInstance()
             .renderItemAndEffectIntoGUI(font, mc.getTextureManager(), stack, x, y);
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        resetItemState();
     }
 
     public static void drawItemScaled(FontRenderer font, Minecraft mc, ItemStack stack, int x, int y, float scale) {
@@ -34,6 +35,13 @@ public final class YuleUiItem {
         RenderItem.getInstance()
             .renderItemAndEffectIntoGUI(font, mc.getTextureManager(), stack, 0, 0);
         GL11.glPopMatrix();
+        resetItemState();
+    }
+
+    /** Restores flat GUI state after item rendering so following rectangles/text keep their own colours. */
+    private static void resetItemState() {
+        RenderHelper.disableStandardItemLighting();
+        GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
@@ -46,15 +54,29 @@ public final class YuleUiItem {
         }
     }
 
+    /** Standard 16x16 inventory/ornament slot well used by container screens. */
+    public static void drawSlotWell(int x, int y) {
+        YuleUiDraw.rect(x - 1, y - 1, x + YuleUiTheme.SLOT_SIZE + 1, y + YuleUiTheme.SLOT_SIZE + 1, YuleUiTheme.BORDER);
+        YuleUiDraw.rect(x, y, x + YuleUiTheme.SLOT_SIZE, y + YuleUiTheme.SLOT_SIZE, YuleUiTheme.SLOT_BG);
+        YuleUiDraw.rect(x, y, x + YuleUiTheme.SLOT_SIZE - 1, y + 1, YuleUiTheme.SLOT_SHADOW);
+        YuleUiDraw.rect(x, y, x + 1, y + YuleUiTheme.SLOT_SIZE - 1, YuleUiTheme.SLOT_SHADOW);
+    }
+
+    /** Small coloured icon used for effect/potion and rarity swatches. */
+    public static void drawColorSwatch(int x, int y, int size, int color) {
+        YuleUiDraw.rect(x, y, x + size, y + size, YuleUiTheme.opaque(color));
+    }
+
     public static void drawAspect(Minecraft mc, Aspect aspect, int x, int y) {
         if (aspect == null) {
             return;
         }
         ResourceLocation image = aspect.getImage();
         if (image == null) {
-            YuleUiDraw.rect(x, y, x + 16, y + 16, aspect.getColor() | 0xFF000000);
+            drawColorSwatch(x, y, 16, aspect.getColor());
             return;
         }
+        GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager()
             .bindTexture(image);

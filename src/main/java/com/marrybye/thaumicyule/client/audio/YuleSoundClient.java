@@ -84,7 +84,7 @@ public final class YuleSoundClient {
             active.ticksLeft--;
             boolean gone = active.ticksLeft <= 0 || world == null;
             if (!gone) {
-                gone = world.getBlock(active.x, active.y, active.z) != ModBlocks.yuleDecor
+                gone = world.getBlock(active.x, active.y, active.z) != ModBlocks.yuleDecorFestive
                     || world.getBlockMetadata(active.x, active.y, active.z) != 15;
             }
             if (gone) {

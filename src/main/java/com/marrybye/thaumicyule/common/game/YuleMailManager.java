@@ -131,8 +131,8 @@ public class YuleMailManager extends WorldSavedData {
         }
         if (entry.pendingGift == null && now >= entry.nextGiftAt) {
             TileEntityYulePlanner planner = plannerForKey(world, key);
-            int level = planner != null ? planner.getMoodLevel() : 0;
-            YuleMailboxRarity rarity = YuleMailboxRarity.fromFestivalLevel(level);
+            int level = planner != null ? Math.max(1, planner.getMoodLevel()) : 1;
+            YuleMailboxRarity rarity = YuleLoot.rollMailboxRarity(world.rand, level);
             entry.pendingRarity = rarity.ordinal();
             entry.pendingGift = YuleLoot.roll(world.rand, rarity);
             changed = true;
@@ -156,6 +156,7 @@ public class YuleMailManager extends WorldSavedData {
         }
         YuleMailboxRarity rarity = YuleMailboxRarity.byIndex(entry.pendingRarity);
         ItemStack gift = entry.pendingGift.copy();
+        String giftName = YuleLoot.displayNameWithCount(gift);
         YuleTreats.giveToPlayer(player, gift);
         TileEntityYulePlanner planner = plannerForKey(world, key);
         boolean extraTreat = planner != null && planner.isPassiveEnabled(YulePassive.TREAT_BASKET);
@@ -164,10 +165,15 @@ public class YuleMailManager extends WorldSavedData {
         for (ItemStack treat : treats) {
             YuleTreats.giveToPlayer(player, treat.copy());
         }
+        YuleTreats.syncInventory(player);
         player.addChatMessage(
             new ChatComponentTranslation(
                 "chat.thaumicyule.mailbox.claimed",
-                new ChatComponentTranslation(rarity.getNameKey())));
+                new ChatComponentTranslation(rarity.getNameKey()),
+                giftName));
+        if (!treats.isEmpty()) {
+            player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.gift.treats", treats.size()));
+        }
         world.playSoundEffect(soundX, soundY, soundZ, "random.chestopen", 0.8F, 1.2F);
         entry.pendingGift = null;
         entry.pendingRarity = -1;

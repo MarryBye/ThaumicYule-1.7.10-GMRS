@@ -2,7 +2,6 @@ package com.marrybye.thaumicyule.common.game;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -11,6 +10,7 @@ import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
+import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
@@ -193,7 +193,6 @@ public final class YuleFestival {
         int[] snowByDist = new int[maxHalf + 1];
         int[] decorByDist = new int[maxHalf + 1];
         int[] activeTableByDist = new int[maxHalf + 1];
-        int[] giftsByDist = new int[maxHalf + 1];
 
         if (world != null) {
             for (int dx = -maxHalf; dx <= maxHalf; dx++) {
@@ -221,14 +220,14 @@ public final class YuleFestival {
                                     activeTableByDist[dist]++;
                                 }
                             }
-                        } else if (block == ModBlocks.yuleGift) {
-                            giftsByDist[dist]++;
                         }
                     }
                 }
             }
         }
 
+        // World gifts spawn around the planning table within a fixed radius regardless of the region size/level.
+        int spawnGifts = countSpawnedGifts(world, cx, cy, cz, Math.max(1, Config.treeGiftSpawnRadius));
         int level = 1;
         Snapshot result = null;
         for (int iteration = 0; iteration < 12; iteration++) {
@@ -244,7 +243,7 @@ public final class YuleFestival {
             int activeTablesActual = sumWithin(activeTableByDist, half);
             int tables = Math.min(tableCap, activeTablesActual);
             int tablePoints = tables * TABLE_ACTIVE_POINTS;
-            int gifts = sumWithin(giftsByDist, half);
+            int gifts = spawnGifts;
             int treePoints = tree != null ? getTreePoints(tree.getStage()) : 0;
             int ornamentPoints = tree != null ? tree.getOrnamentMoodPoints() : 0;
             int points = treePoints + ornamentPoints + snow * SNOW_POINTS + decor * DECORATION_POINTS + tablePoints;
@@ -305,6 +304,43 @@ public final class YuleFestival {
             sum += byDist[i];
         }
         return sum;
+    }
+
+    /** Counts surface gifts spawned by this planner inside the fixed gift radius around its center. */
+    private static int countSpawnedGifts(World world, int cx, int cy, int cz, int radius) {
+        if (world == null) {
+            return 0;
+        }
+        List<Object> tiles;
+        try {
+            tiles = new ArrayList<Object>(world.loadedTileEntityList);
+        } catch (RuntimeException e) {
+            return 0;
+        }
+        double radiusSq = (double) radius * (double) radius;
+        int count = 0;
+        for (int i = 0; i < tiles.size(); i++) {
+            Object entry = tiles.get(i);
+            if (!(entry instanceof TileEntityYuleDecor)) {
+                continue;
+            }
+            TileEntityYuleDecor decor = (TileEntityYuleDecor) entry;
+            if (decor.getWorldObj() != world || !decor.hasGiftPlanner()) {
+                continue;
+            }
+            if (decor.getGiftPlannerX() != cx || decor.getGiftPlannerY() != cy || decor.getGiftPlannerZ() != cz) {
+                continue;
+            }
+            if (world.getBlock(decor.xCoord, decor.yCoord, decor.zCoord) != ModBlocks.yuleGift) {
+                continue;
+            }
+            double dx = decor.xCoord + 0.5D - (cx + 0.5D);
+            double dz = decor.zCoord + 0.5D - (cz + 0.5D);
+            if (dx * dx + dz * dz <= radiusSq) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static int treeHeight(TileEntityYuleTree tree) {
@@ -421,26 +457,4 @@ public final class YuleFestival {
         return planner != null && planner.isPassiveEnabled(passive);
     }
 
-    /** Weighted rarity roll for a gift spawned by a region tree; fortuneBonus is added to stage + mood score. */
-    public static YuleMailboxRarity rollGiftRarity(Random rand, int treeStage, int moodLevel, int fortuneBonus) {
-        int score = Math.max(1, treeStage + moodLevel + fortuneBonus);
-        int commonWeight = Math.max(4, 46 - score * 3);
-        int rareWeight = Math.max(8, 20 + score);
-        int epicWeight = Math.max(0, score * 2 - 8);
-        int legendaryWeight = Math.max(0, (score - 9) * 4);
-        int total = commonWeight + rareWeight + epicWeight + legendaryWeight;
-        int roll = rand.nextInt(Math.max(1, total));
-        if (roll < legendaryWeight) {
-            return YuleMailboxRarity.LEGENDARY;
-        }
-        roll -= legendaryWeight;
-        if (roll < epicWeight) {
-            return YuleMailboxRarity.EPIC;
-        }
-        roll -= epicWeight;
-        if (roll < rareWeight) {
-            return YuleMailboxRarity.RARE;
-        }
-        return YuleMailboxRarity.COMMON;
-    }
 }

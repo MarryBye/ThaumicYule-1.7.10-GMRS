@@ -39,22 +39,26 @@ public final class Config {
     public static int festivalRefreshTicks = 100;
     /** Gifts that can exist in a mood region before the mood level bonus. */
     public static int treeBaseGifts = 0;
-    /** Extra gift capacity per holiday mood level (3 => three gifts per mood level). */
+    /** Extra gift capacity per holiday mood level (3 => three gifts per mood level, 3 at level 1). */
     public static int treeGiftsPerLevel = 3;
-    /** Ticks between attempts to place one more random surface gift at mood level 1. */
-    public static int treeGiftIntervalTicks = 3600;
-    /** Ticks removed from the gift interval per holiday mood level (faster spawns at high levels). */
-    public static int treeGiftIntervalPerLevel = 180;
+    /** Horizontal radius around the planning table in which surface gifts spawn (independent of mood level). */
+    public static int treeGiftSpawnRadius = 256;
+    /** Ticks between gift spawn attempts at mood level 1 (default 6000 = 300 seconds). */
+    public static int treeGiftIntervalTicks = 6000;
+    /** Ticks removed from the gift interval per holiday mood level (default 300 = 15 seconds per level). */
+    public static int treeGiftIntervalPerLevel = 300;
 
     // Mailbox
     /** Real-time interval between gifts, in minutes. */
-    public static int mailboxIntervalMinutes = 60;
-    /** Festival level needed for a rare mailbox gift. */
+    public static int mailboxIntervalMinutes = 10;
+    /** Festival level needed to unlock uncommon rewards in the mailbox and gifts. */
+    public static int mailboxUncommonFestivalLevel = 2;
+    /** Festival level needed to unlock rare rewards in the mailbox and gifts. */
     public static int mailboxRareFestivalLevel = 3;
-    /** Festival level needed for an epic mailbox gift. */
-    public static int mailboxEpicFestivalLevel = 5;
-    /** Festival level needed for a legendary mailbox gift. */
-    public static int mailboxLegendaryFestivalLevel = 7;
+    /** Festival level needed to unlock super rare rewards in the mailbox and gifts. */
+    public static int mailboxSuperRareFestivalLevel = 5;
+    /** Festival level needed to unlock unique rewards in the mailbox and gifts. */
+    public static int mailboxUniqueFestivalLevel = 7;
 
     // Table
     /** Duration of the feast blessing in seconds (default 5 minutes). */
@@ -116,44 +120,63 @@ public final class Config {
             .getInt("giftCapacityBase", FESTIVAL, treeBaseGifts, 0, 10, "Base gift capacity in a mood region.");
         treeGiftsPerLevel = configuration
             .getInt("giftCapacityPerLevel", FESTIVAL, treeGiftsPerLevel, 0, 6, "Gift capacity per holiday mood level.");
+        treeGiftSpawnRadius = configuration.getInt(
+            "giftSpawnRadius",
+            FESTIVAL,
+            treeGiftSpawnRadius,
+            16,
+            512,
+            "Horizontal radius around the planning table in which surface gifts spawn.");
         treeGiftIntervalTicks = configuration.getInt(
-            "giftSpawnIntervalTicks",
+            "giftSpawnIntervalTicksLevel1",
             FESTIVAL,
             treeGiftIntervalTicks,
             40,
-            7200,
-            "Ticks between attempts to place a random surface gift at mood level 1.");
+            12000,
+            "Ticks between attempts to place a random surface gift at mood level 1 (6000 = 300 seconds).");
         treeGiftIntervalPerLevel = configuration.getInt(
-            "giftSpawnReductionPerLevel",
+            "giftSpawnReductionTicksPerLevel",
             FESTIVAL,
             treeGiftIntervalPerLevel,
             0,
-            600,
-            "Ticks removed from the gift interval per holiday mood level.");
+            1200,
+            "Ticks removed from the gift interval per holiday mood level (300 = 15 seconds).");
 
-        mailboxIntervalMinutes = configuration
-            .getInt("intervalMinutes", MAILBOX, mailboxIntervalMinutes, 1, 1440, "Minutes between mailbox gifts.");
+        mailboxIntervalMinutes = configuration.getInt(
+            "deliveryIntervalMinutes",
+            MAILBOX,
+            mailboxIntervalMinutes,
+            1,
+            1440,
+            "Minutes between mailbox gifts.");
+        mailboxUncommonFestivalLevel = configuration.getInt(
+            "uncommonFestivalLevel",
+            MAILBOX,
+            mailboxUncommonFestivalLevel,
+            2,
+            8,
+            "Festival level required to unlock uncommon rewards.");
         mailboxRareFestivalLevel = configuration.getInt(
             "rareFestivalLevel",
             MAILBOX,
             mailboxRareFestivalLevel,
-            1,
-            8,
-            "Festival level required for a rare mailbox gift.");
-        mailboxEpicFestivalLevel = configuration.getInt(
-            "epicFestivalLevel",
-            MAILBOX,
-            mailboxEpicFestivalLevel,
-            2,
-            9,
-            "Festival level required for an epic mailbox gift.");
-        mailboxLegendaryFestivalLevel = configuration.getInt(
-            "legendaryFestivalLevel",
-            MAILBOX,
-            mailboxLegendaryFestivalLevel,
             3,
+            9,
+            "Festival level required to unlock rare rewards.");
+        mailboxSuperRareFestivalLevel = configuration.getInt(
+            "superRareFestivalLevel",
+            MAILBOX,
+            mailboxSuperRareFestivalLevel,
+            4,
             10,
-            "Festival level required for a legendary mailbox gift.");
+            "Festival level required to unlock super rare rewards.");
+        mailboxUniqueFestivalLevel = configuration.getInt(
+            "uniqueFestivalLevel",
+            MAILBOX,
+            mailboxUniqueFestivalLevel,
+            5,
+            10,
+            "Festival level required to unlock unique rewards.");
         sanitizeMailboxThresholds();
 
         tableBuffDurationSeconds = configuration.getInt(
@@ -194,21 +217,16 @@ public final class Config {
     }
 
     private static void sanitizeMailboxThresholds() {
-        mailboxRareFestivalLevel = Math.max(1, Math.min(8, mailboxRareFestivalLevel));
-        if (mailboxEpicFestivalLevel <= mailboxRareFestivalLevel) {
-            mailboxEpicFestivalLevel = mailboxRareFestivalLevel + 1;
+        int[] thresholds = { mailboxUncommonFestivalLevel, mailboxRareFestivalLevel, mailboxSuperRareFestivalLevel,
+            mailboxUniqueFestivalLevel };
+        thresholds[0] = Math.max(2, Math.min(7, thresholds[0]));
+        for (int i = 1; i < thresholds.length; i++) {
+            int maxAllowed = 10 - (thresholds.length - 1 - i);
+            thresholds[i] = Math.max(thresholds[i - 1] + 1, Math.min(maxAllowed, thresholds[i]));
         }
-        if (mailboxEpicFestivalLevel > 9) {
-            mailboxEpicFestivalLevel = 9;
-            mailboxRareFestivalLevel = Math.min(mailboxRareFestivalLevel, 8);
-        }
-        if (mailboxLegendaryFestivalLevel <= mailboxEpicFestivalLevel) {
-            mailboxLegendaryFestivalLevel = mailboxEpicFestivalLevel + 1;
-        }
-        if (mailboxLegendaryFestivalLevel > 10) {
-            mailboxLegendaryFestivalLevel = 10;
-            mailboxEpicFestivalLevel = Math.min(mailboxEpicFestivalLevel, 9);
-            mailboxRareFestivalLevel = Math.min(mailboxRareFestivalLevel, 8);
-        }
+        mailboxUncommonFestivalLevel = thresholds[0];
+        mailboxRareFestivalLevel = thresholds[1];
+        mailboxSuperRareFestivalLevel = thresholds[2];
+        mailboxUniqueFestivalLevel = thresholds[3];
     }
 }

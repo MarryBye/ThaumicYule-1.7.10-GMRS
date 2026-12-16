@@ -13,6 +13,7 @@ import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 public class ItemYuleFood extends ItemFood {
 
     private final String effectKey;
+    private String extraTooltipKey;
 
     public ItemYuleFood(String name, int hunger, float saturation, String effectKey, int potionId, int durationSeconds,
         int amplifier) {
@@ -30,11 +31,19 @@ public class ItemYuleFood extends ItemFood {
         return effectKey;
     }
 
+    public ItemYuleFood withExtraTooltip(String key) {
+        this.extraTooltipKey = key;
+        return this;
+    }
+
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
         if (effectKey != null) {
             tooltip.add("\u00A77" + StatCollector.translateToLocal(effectKey));
+        }
+        if (extraTooltipKey != null) {
+            tooltip.add("\u00A77" + StatCollector.translateToLocal(extraTooltipKey));
         }
     }
 }

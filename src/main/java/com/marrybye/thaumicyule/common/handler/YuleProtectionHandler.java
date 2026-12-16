@@ -8,7 +8,6 @@ import net.minecraftforge.event.world.BlockEvent;
 
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
-import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -29,9 +28,10 @@ public class YuleProtectionHandler {
         Block block = world.getBlock(x, y, z);
         boolean allowed = true;
         if (block == ModBlocks.yulePlanner) {
-            TileEntity tile = world.getTileEntity(x, y, z);
-            if (tile instanceof TileEntityYulePlanner) {
-                allowed = YuleAccess.canAccessPlanner((TileEntityYulePlanner) tile, player);
+            com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner planner = com.marrybye.thaumicyule.common.block.BlockYulePlanner
+                .getMasterPlanner(world, x, y, z);
+            if (planner != null) {
+                allowed = YuleAccess.canAccessPlanner(planner, player);
             }
         } else if (block == ModBlocks.yuleTree) {
             TileEntity tile = world.getTileEntity(x, y, z);

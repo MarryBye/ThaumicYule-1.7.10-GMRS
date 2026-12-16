@@ -28,6 +28,7 @@ public class YuleGuiHandler implements IGuiHandler {
     public static final int GUI_ALMANAC = 3;
     public static final int GUI_PLANNER = 4;
     public static final int GUI_CRATE = 5;
+    public static final int GUI_MUSIC_BOX = 6;
 
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
@@ -72,6 +73,19 @@ public class YuleGuiHandler implements IGuiHandler {
         if (id == GUI_ALMANAC) {
             return new ContainerYuleDummy();
         }
+        if (id == GUI_MUSIC_BOX) {
+            TileEntity tile = world.getTileEntity(x, y, z);
+            if (tile instanceof com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor
+                && world.getBlock(x, y, z) == com.marrybye.thaumicyule.common.block.ModBlocks.yuleDecorFestive
+                && world.getBlockMetadata(x, y, z) == 15) {
+                if (!YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+                    YuleAccess.sendDenied(player);
+                    return null;
+                }
+                return new ContainerYuleDummy();
+            }
+            return null;
+        }
         if (id == GUI_CRATE) {
             TileEntity tile = world.getTileEntity(x, y, z);
             if (tile instanceof TileEntityYuleCrate) {
@@ -79,7 +93,9 @@ public class YuleGuiHandler implements IGuiHandler {
                     YuleAccess.sendDenied(player);
                     return null;
                 }
-                return new net.minecraft.inventory.ContainerChest(player.inventory, (TileEntityYuleCrate) tile);
+                com.marrybye.thaumicyule.common.game.YuleCrateStorage storage = com.marrybye.thaumicyule.common.game.YuleCrateStorage
+                    .forBlock(world, x, y, z);
+                return storage == null ? null : new net.minecraft.inventory.ContainerChest(player.inventory, storage);
             }
             return null;
         }
@@ -101,14 +117,15 @@ public class YuleGuiHandler implements IGuiHandler {
                 return new GuiYuleTable(x, y, z);
             case GUI_ALMANAC:
                 return new GuiYuleAlmanac();
+            case GUI_MUSIC_BOX:
+                return new com.marrybye.thaumicyule.client.gui.GuiYuleMusicBox(x, y, z);
             case GUI_PLANNER:
                 return new GuiYulePlanner(x, y, z);
             case GUI_CRATE:
-                TileEntity crateTile = world.getTileEntity(x, y, z);
-                if (crateTile instanceof net.minecraft.inventory.IInventory) {
-                    return new net.minecraft.client.gui.inventory.GuiChest(
-                        player.inventory,
-                        (net.minecraft.inventory.IInventory) crateTile);
+                com.marrybye.thaumicyule.common.game.YuleCrateStorage crateStorage = com.marrybye.thaumicyule.common.game.YuleCrateStorage
+                    .forBlock(world, x, y, z);
+                if (crateStorage != null) {
+                    return new net.minecraft.client.gui.inventory.GuiChest(player.inventory, crateStorage);
                 }
                 return null;
             default:

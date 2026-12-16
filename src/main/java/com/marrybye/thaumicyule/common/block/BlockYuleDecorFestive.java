@@ -28,7 +28,7 @@ public final class BlockYuleDecorFestive extends BlockYuleDecor {
         { 0.0712F, 0.0F, 0.0043F, 0.9287F, 0.7188F, 0.9605F }, // christmas_ham
         { 0.0531F, 0.0F, 0.0531F, 0.9469F, 0.6543F, 0.9469F }, // christmas_pudding
         { 0.04F, 0.0F, 0.04F, 0.96F, 0.9787F, 0.96F }, // gift_station
-        { 0.0399F, 0.0F, 0.0206F, 0.9601F, 0.9063F, 0.9794F }, // music_box
+        { 0.05F, 0.0F, 0.1687F, 1.0F, 0.9803F, 0.975F }, // music_box
     };
 
     private static final int[] LIGHT = new int[NAMES.length];

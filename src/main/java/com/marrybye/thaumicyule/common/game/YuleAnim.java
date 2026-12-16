@@ -20,6 +20,10 @@ public final class YuleAnim {
     public static final int PLANNER_LEVEL = 14;
     public static final int TREE_CHIME = 15;
     public static final int TABLE_FEAST = 16;
+    /** Param 1 opens a crate/cabinet, 0 closes it. */
+    public static final int CABINET_OPEN = 17;
+    /** Sent when a music box stops or reaches the end of its selected tune. */
+    public static final int MUSIC_BOX_STOP = 18;
 
     private YuleAnim() {}
 
@@ -57,6 +61,10 @@ public final class YuleAnim {
                 return 38;
             case TABLE_FEAST:
                 return 58;
+            case CABINET_OPEN:
+                return 20;
+            case MUSIC_BOX_STOP:
+                return 1;
             default:
                 return 32;
         }

@@ -9,7 +9,8 @@ import com.marrybye.thaumicyule.ThaumicYule;
 
 /**
  * Additive sparkle glints drawn as three crossed textured quads inside an active model pass (model-pixel space).
- * Used for shiny decorations, ornaments, dishes and celebration bursts.
+ * Used by the mechanical tree ornament animations (unique/animated hanging ornaments, garlands, tinsel and topper);
+ * ambient decoration/table/mailbox/planner/crate glints were intentionally removed.
  */
 public final class YuleGlintRenderer {
 

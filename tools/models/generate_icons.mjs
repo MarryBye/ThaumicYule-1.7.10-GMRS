@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { stylizeIcon } from './icon_style.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const modRoot = path.resolve(scriptDir, '..', '..');
@@ -149,11 +150,55 @@ const jobs = [
   ['yule_crate_oak', 'furniture_crate_oak.png', 'blocks'],
   ['yule_crate_spruce', 'furniture_crate_spruce.png', 'blocks'],
   ['yule_crate_dark_oak', 'furniture_crate_dark_oak.png', 'blocks'],
+  ['yule_chair_plain_oak', 'furniture_chair_plain_oak.png', 'blocks'],
+  ['yule_chair_plain_spruce', 'furniture_chair_plain_spruce.png', 'blocks'],
+  ['yule_chair_plain_dark_oak', 'furniture_chair_plain_dark_oak.png', 'blocks'],
+  ['yule_stool_plain_oak', 'furniture_stool_plain_oak.png', 'blocks'],
+  ['yule_stool_plain_spruce', 'furniture_stool_plain_spruce.png', 'blocks'],
+  ['yule_stool_plain_dark_oak', 'furniture_stool_plain_dark_oak.png', 'blocks'],
+  ['yule_kitchen_counter_oak', 'furniture_kitchen_counter_oak.png', 'blocks'],
+  ['yule_kitchen_counter_spruce', 'furniture_kitchen_counter_spruce.png', 'blocks'],
+  ['yule_kitchen_counter_dark_oak', 'furniture_kitchen_counter_dark_oak.png', 'blocks'],
+  ['yule_kitchen_drawers_oak', 'furniture_kitchen_drawers_oak.png', 'blocks'],
+  ['yule_kitchen_drawers_spruce', 'furniture_kitchen_drawers_spruce.png', 'blocks'],
+  ['yule_kitchen_drawers_dark_oak', 'furniture_kitchen_drawers_dark_oak.png', 'blocks'],
+  ['yule_kitchen_doors_oak', 'furniture_kitchen_doors_oak.png', 'blocks'],
+  ['yule_kitchen_doors_spruce', 'furniture_kitchen_doors_spruce.png', 'blocks'],
+  ['yule_kitchen_doors_dark_oak', 'furniture_kitchen_doors_dark_oak.png', 'blocks'],
+  ['yule_kitchen_hybrid_oak', 'furniture_kitchen_hybrid_oak.png', 'blocks'],
+  ['yule_kitchen_hybrid_spruce', 'furniture_kitchen_hybrid_spruce.png', 'blocks'],
+  ['yule_kitchen_hybrid_dark_oak', 'furniture_kitchen_hybrid_dark_oak.png', 'blocks'],
+  ['yule_kitchen_sink_oak', 'furniture_kitchen_sink_oak.png', 'blocks'],
+  ['yule_kitchen_sink_spruce', 'furniture_kitchen_sink_spruce.png', 'blocks'],
+  ['yule_kitchen_sink_dark_oak', 'furniture_kitchen_sink_dark_oak.png', 'blocks'],
+  ['yule_wall_cabinet_drawers_oak', 'furniture_wall_drawers_oak.png', 'blocks'],
+  ['yule_wall_cabinet_drawers_spruce', 'furniture_wall_drawers_spruce.png', 'blocks'],
+  ['yule_wall_cabinet_drawers_dark_oak', 'furniture_wall_drawers_dark_oak.png', 'blocks'],
+  ['yule_wall_cabinet_doors_oak', 'furniture_wall_doors_oak.png', 'blocks'],
+  ['yule_wall_cabinet_doors_spruce', 'furniture_wall_doors_spruce.png', 'blocks'],
+  ['yule_wall_cabinet_doors_dark_oak', 'furniture_wall_doors_dark_oak.png', 'blocks'],
+  ['yule_wall_cabinet_hybrid_oak', 'furniture_wall_hybrid_oak.png', 'blocks'],
+  ['yule_wall_cabinet_hybrid_spruce', 'furniture_wall_hybrid_spruce.png', 'blocks'],
+  ['yule_wall_cabinet_hybrid_dark_oak', 'furniture_wall_hybrid_dark_oak.png', 'blocks'],
+  ['yule_holiday_bed_green', 'decor_holiday_bed_green.png', 'blocks'],
+  ['yule_holiday_bed_blue', 'decor_holiday_bed_blue.png', 'blocks'],
   ['yule_sled_big', 'decor_sled.png', 'blocks'],
   ['yule_snowman_big', 'decor_snowman.png', 'blocks'],
   ['yule_firewood_big', 'decor_firewood.png', 'blocks'],
   ['yule_gingerbread_house_big', 'decor_gingerbread_house.png', 'blocks'],
-  ['yule_mini_spruce_big', 'decor_mini_spruce.png', 'blocks']
+  ['yule_mini_spruce_big', 'decor_mini_spruce.png', 'blocks'],
+  ['yule_stand_wood_0', 'yule_stand_wood.png', 'items'],
+  ['yule_stand_cloth_0', 'yule_stand_cloth.png', 'items'],
+  ['yule_stand_red_0', 'yule_stand_red.png', 'items'],
+  ['yule_stand_green_0', 'yule_stand_green.png', 'items'],
+  ['yule_stand_snow_0', 'yule_stand_snow.png', 'items'],
+  ['yule_stand_gold_0', 'yule_stand_gold.png', 'items'],
+  ['yule_stand_silver_0', 'yule_stand_silver.png', 'items'],
+  ['yule_stand_crimson_0', 'yule_stand_crimson.png', 'items'],
+  ['yule_stand_emerald_0', 'yule_stand_emerald.png', 'items'],
+  ['yule_stand_prismatic_0', 'yule_stand_prismatic.png', 'items'],
+  ['yule_stand_starlight_0', 'yule_stand_starlight.png', 'items'],
+  ['yule_stand_aurora_0', 'yule_stand_aurora.png', 'items']
 ];
 
 function decodePng(file) {
@@ -287,7 +332,7 @@ function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l); }
 function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 
-function renderIcon(modelName) {
+function renderIcon(modelName, itemStyle = false) {
   const model = JSON.parse(fs.readFileSync(path.join(modelDir, modelName + '.json'), 'utf8'));
   const b = model.bounds;
   const center = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
@@ -297,7 +342,8 @@ function renderIcon(modelName) {
   const up = norm(cross(right, forward));
   const light = norm([0.35, 0.9, 0.25]);
   const maxExtent = Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
-  const scale = (SIZE * 0.84) / maxExtent;
+  // Item icons leave one clean pixel of margin around the silhouette so the JAPPA outline expands into it.
+  const scale = (SIZE * (itemStyle ? 0.71 : 0.84)) / maxExtent;
 
   const textures = model.textures.map(t => decodePng(path.join(texDir, t)));
   const color = new Uint8Array(SIZE * SIZE * 4);
@@ -450,7 +496,11 @@ fs.mkdirSync(itemIconDir, { recursive: true });
 let count = 0;
 for (const [model, icon, destination] of jobs) {
   try {
-    const rgba = renderIcon(model);
+    const styleJob = destination === 'items' && (model.startsWith('dish_') || model.startsWith('yule_stand_'));
+    let rgba = renderIcon(model, styleJob);
+    if (styleJob) {
+      rgba = stylizeIcon(rgba, { contrast: 1.06, saturation: 1.08, highlight: 0.24, shade: 0.15 });
+    }
     const dir = destination === 'items' ? itemIconDir : blockIconDir;
     fs.writeFileSync(path.join(dir, icon), encodePng(rgba, OUT, OUT));
     count++;

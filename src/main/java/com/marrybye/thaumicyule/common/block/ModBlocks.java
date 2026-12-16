@@ -6,6 +6,7 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYuleCrate;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
+import com.marrybye.thaumicyule.common.tile.TileEntityYulePlannerPart;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
@@ -24,6 +25,8 @@ public final class ModBlocks {
     public static Block yuleDecorExtra;
     public static Block yuleFurniture;
     public static Block yuleCrate;
+    public static Block yuleKitchen;
+    public static Block yuleWallCabinet;
 
     private ModBlocks() {}
 
@@ -33,7 +36,7 @@ public final class ModBlocks {
         yuleMailbox = new BlockYuleMailbox();
         GameRegistry.registerBlock(yuleMailbox, "yule_mailbox");
         yulePlanner = new BlockYulePlanner();
-        GameRegistry.registerBlock(yulePlanner, "yule_planner");
+        GameRegistry.registerBlock(yulePlanner, ItemYulePlanner.class, "yule_planner");
         yuleTable = new BlockYuleTable();
         GameRegistry.registerBlock(yuleTable, "yule_table");
         yuleGift = new BlockYuleGift();
@@ -50,10 +53,15 @@ public final class ModBlocks {
         GameRegistry.registerBlock(yuleFurniture, ItemYuleDecor.class, "yule_furniture");
         yuleCrate = new BlockYuleCrate();
         GameRegistry.registerBlock(yuleCrate, ItemYuleCrate.class, "yule_crate");
+        yuleKitchen = new BlockYuleKitchen();
+        GameRegistry.registerBlock(yuleKitchen, ItemYuleKitchen.class, "yule_kitchen");
+        yuleWallCabinet = new BlockYuleWallCabinet();
+        GameRegistry.registerBlock(yuleWallCabinet, ItemYuleWallCabinet.class, "yule_wall_cabinet");
 
         GameRegistry.registerTileEntity(TileEntityYuleTree.class, "thaumicyule.yule_tree");
         GameRegistry.registerTileEntity(TileEntityYuleMailbox.class, "thaumicyule.yule_mailbox");
         GameRegistry.registerTileEntity(TileEntityYulePlanner.class, "thaumicyule.yule_planner");
+        GameRegistry.registerTileEntity(TileEntityYulePlannerPart.class, "thaumicyule.yule_planner_part");
         GameRegistry.registerTileEntity(TileEntityYuleTable.class, "thaumicyule.yule_table");
         GameRegistry.registerTileEntity(TileEntityYuleDecor.class, "thaumicyule.yule_decor");
         GameRegistry.registerTileEntity(TileEntityYuleCrate.class, "thaumicyule.yule_crate");

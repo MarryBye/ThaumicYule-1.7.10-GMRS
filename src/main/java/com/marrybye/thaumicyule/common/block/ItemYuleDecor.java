@@ -35,7 +35,11 @@ public class ItemYuleDecor extends ItemBlock {
     public boolean placeBlockAt(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
         float hitX, float hitY, float hitZ, int metadata) {
         int[] multiSize = decorBlock.getMultiSize(metadata);
-        int rotation = BlockYuleDecor.rotationForPlacement(0, player == null ? 0.0F : player.rotationYaw);
+        int mountFace = BlockYuleDecor.mountFaceForPlacement(side);
+        if (multiSize != null) {
+            mountFace = 0;
+        }
+        int rotation = BlockYuleDecor.rotationForPlacement(mountFace, player == null ? 0.0F : player.rotationYaw);
         int[][] cells = null;
         if (multiSize != null) {
             if (side != 1) {
@@ -58,10 +62,6 @@ public class ItemYuleDecor extends ItemBlock {
         boolean placed = super.placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, metadata);
         if (!placed) {
             return false;
-        }
-        int mountFace = BlockYuleDecor.mountFaceForPlacement(side);
-        if (multiSize != null) {
-            mountFace = 0;
         }
         if (decorBlock instanceof BlockYuleFurniture && BlockYuleFurniture.isTableMeta(metadata)) {
             rotation = 0;

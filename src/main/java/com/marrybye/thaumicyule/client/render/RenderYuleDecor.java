@@ -33,12 +33,9 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         Block block = tile.getWorldObj()
             .getBlock(tile.xCoord, tile.yCoord, tile.zCoord);
         if (block == ModBlocks.yuleGift) {
-            float time = tile.getWorldObj()
-                .getTotalWorldTime() + partialTicks;
             YuleModelRenderer.beginModelPass();
             YuleModelRenderer.applyBlockSpace(x, y, z);
             YuleModelRenderer.drawModel("yule_present", 1.0F, 0.97F, 0.86F);
-            drawGiftGlints(tile, time);
             YuleModelRenderer.endModelPass();
             return;
         }
@@ -61,7 +58,23 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
             mountFace = ((TileEntityYuleDecor) tile).getMountFace();
             rotation = ((TileEntityYuleDecor) tile).getRotation();
         }
-        // Models with a separately animated part (snowman waving arm, nutcracker arm, music-box keys).
+        boolean fireplace = block == ModBlocks.yuleDecorCozy && BlockYuleDecorCozy.isFireplaceMeta(meta);
+        int fireplaceWidth = 1;
+        int fireplaceHeight = 1;
+        if (fireplace) {
+            int[] layout = BlockYuleDecorCozy
+                .getFireplaceLayout(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord);
+            if (layout != null) {
+                fireplaceWidth = layout[3];
+                fireplaceHeight = layout[4];
+                rotation = layout[5];
+                if (tile.xCoord != layout[0] || tile.yCoord != layout[1] || tile.zCoord != layout[2]) {
+                    return; // Only the origin cell draws the merged 1..3 x 1..2 fireplace.
+                }
+                modelName = BlockYuleDecorCozy.getFireplaceModelName(meta, fireplaceWidth, fireplaceHeight);
+            }
+        }
+        // Models with separately animated parts (snowman arm, nutcracker arms, music-box drum and crank).
         String partModelName = null;
         int partKind = 0;
         if (block == ModBlocks.yuleDecor && meta == 7) {
@@ -70,14 +83,11 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
             partKind = 1;
         } else if (block == ModBlocks.yuleDecorFestive && meta == 8) {
             modelName = "yule_nutcracker_body";
-            partModelName = "yule_nutcracker_arm";
             partKind = 2;
         } else if (block == ModBlocks.yuleDecorFestive && meta == 15) {
             modelName = "yule_music_box_body";
-            partModelName = "yule_music_box_keys";
             partKind = 3;
         }
-        boolean fireplace = block == ModBlocks.yuleDecorCozy && BlockYuleDecorCozy.isFireplaceMeta(meta);
         boolean candle = (block == ModBlocks.yuleDecor && (meta == 2 || meta == 5))
             || (block == ModBlocks.yuleDecorCozy && meta == 12);
         float time = (tile.getWorldObj()
@@ -86,23 +96,18 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         float animProgress = decorTile == null ? -1.0F : decorTile.getAnimProgress(partialTicks);
         int animType = decorTile == null ? 0 : decorTile.getAnimType();
         float phase = tile.xCoord * 0.73F + tile.zCoord * 1.17F + tile.yCoord * 0.41F;
-        boolean partReaction = partKind != 0 && animProgress >= 0.0F
-            && ((partKind == 1 && animType == YuleAnim.DANCE) || (partKind == 2 && animType == YuleAnim.CHOMP)
-                || (partKind == 3 && animType == YuleAnim.MUSIC_BOX));
+        boolean snowGlobe = block == ModBlocks.yuleDecorCozy && meta == 11;
         YuleModelRenderer.beginModelPass();
         YuleModelRenderer.applyBlockSpace(x, y, z);
         if (block == ModBlocks.yuleFurniture && BlockYuleFurniture.isTableMeta(meta)) {
             // Tables are world-axis squares; their outer-corner legs must follow world neighbours.
-            if (!partReaction) {
-                applyDecorAnimation(tile, decorTile, block, meta, 0, time, partialTicks, animType, animProgress, phase);
-            }
+            applyDecorAnimation(tile, decorTile, block, meta, 0, time, partialTicks, animType, animProgress, phase);
             drawConnectableTable(tile, meta);
-            drawDecorGlints(tile, block, meta, decorTile, time, animProgress, animType);
             YuleModelRenderer.endModelPass();
             return;
         }
         applyOrientation(decor, meta, mountFace, rotation);
-        if (!partReaction) {
+        if (!snowGlobe) {
             applyDecorAnimation(
                 tile,
                 decorTile,
@@ -119,33 +124,38 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         if (partModelName != null) {
             YuleModelRenderer.BakedModel partModel = YuleModelRenderer.getModel(partModelName);
             if (!partModel.quads.isEmpty()) {
-                GL11.glPushMatrix();
-                if (partReaction) {
-                    float p = animProgress;
-                    float env = (float) Math.sin(Math.PI * p);
-                    if (partKind == 1) {
-                        // Snowman wave: raise the twig arm from the shoulder and wave it up and down.
-                        float pivotX = partModel.minX + (partModel.maxX - partModel.minX) * 0.18F;
-                        float pivotY = partModel.minY + (partModel.maxY - partModel.minY) * 0.58F;
-                        float pivotZ = (partModel.minZ + partModel.maxZ) * 0.5F;
-                        float angle = env * (16.0F + (float) Math.sin(p * Math.PI * 6.0F) * 26.0F);
-                        rotateAround(pivotX, pivotY, pivotZ, 0.0F, 0.0F, angle);
-                    } else if (partKind == 2) {
-                        // Nutcracker: lift the right arm and wave it.
-                        float pivotX = partModel.minX + (partModel.maxX - partModel.minX) * 0.08F;
-                        float pivotY = partModel.maxY - (partModel.maxY - partModel.minY) * 0.12F;
-                        float pivotZ = (partModel.minZ + partModel.maxZ) * 0.5F;
-                        float angle = env * (28.0F + (float) Math.sin(p * Math.PI * 6.0F) * 22.0F);
-                        rotateAround(pivotX, pivotY, pivotZ, 0.0F, 0.0F, angle);
-                    } else if (partKind == 3) {
-                        // Music box: the keys/comb tines bounce while the tune plays.
-                        float bounce = Math.abs((float) Math.sin(time * 0.55F)) * 0.65F;
-                        GL11.glTranslatef(0.0F, bounce, 0.0F);
-                    }
-                }
                 YuleModelRenderer.drawModel(partModelName, 1.0F, 1.0F, 1.0F);
+            }
+        }
+        if (partKind == 2) {
+            boolean active = animProgress >= 0.0F && animType == YuleAnim.CHOMP;
+            float p = active ? animProgress : 0.0F;
+            float env = active ? (float) Math.sin(Math.PI * p) : 0.0F;
+            float wave = env * (22.0F + (float) Math.sin(p * Math.PI * 6.0F) * 26.0F);
+            String[] armNames = { "yule_nutcracker_arm_left", "yule_nutcracker_arm" };
+            for (int side = 0; side < 2; side++) {
+                YuleModelRenderer.BakedModel arm = YuleModelRenderer.getModel(armNames[side]);
+                if (arm.quads.isEmpty()) {
+                    continue;
+                }
+                GL11.glPushMatrix();
+                if (active) {
+                    float pivotX = side == 0 ? arm.maxX : arm.minX;
+                    float pivotY = arm.maxY - (arm.maxY - arm.minY) * 0.12F;
+                    float pivotZ = (arm.minZ + arm.maxZ) * 0.5F;
+                    rotateAround(pivotX, pivotY, pivotZ, 0.0F, 0.0F, side == 0 ? -wave : wave);
+                }
+                YuleModelRenderer.drawModel(armNames[side], 1.0F, 1.0F, 1.0F);
                 GL11.glPopMatrix();
             }
+        }
+        if (partKind == 3) {
+            boolean musicActive = (animProgress >= 0.0F && animType == YuleAnim.MUSIC_BOX)
+                || decorTile != null && decorTile.isMusicPlaying();
+            drawMusicBoxMechanism(time, musicActive);
+        }
+        if (snowGlobe && animProgress >= 0.0F && animType == YuleAnim.SHAKE) {
+            drawSnowGlobeFlakes(time, animProgress);
         }
         if (block == ModBlocks.yuleFurniture && BlockYuleFurniture.isChairMeta(meta)) {
             // Connector rails follow world neighbours, so draw them in unrotated block space.
@@ -156,19 +166,87 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
             YuleModelRenderer.endModelPass();
             return;
         }
-        float fireBoost = 1.0F;
-        if (animType == YuleAnim.STOKE && animProgress >= 0.0F) {
-            fireBoost = 1.0F + 0.35F * (float) Math.sin(Math.PI * animProgress);
-        }
         if (fireplace) {
-            drawFire(tile, partialTicks, fireBoost);
+            drawFire(tile, partialTicks, fireplaceWidth, fireplaceHeight);
         } else if (candle) {
             drawCandleFlames(decor, block, meta, time);
         } else if (block == ModBlocks.yuleDecorFestive && meta >= 4 && meta <= 7) {
             drawBellConnections(tile, decor, meta, mountFace, rotation);
         }
-        drawDecorGlints(tile, block, meta, decorTile, time, animProgress, animType);
         YuleModelRenderer.endModelPass();
+    }
+
+    /** Spinning pin drum inside the music box and the hand crank on its right side, active only while playing. */
+    private static void drawMusicBoxMechanism(float time, boolean active) {
+        float drumAngle = active ? time * 2.4F % 360.0F : 0.0F;
+        float crankAngle = active ? time * 4.2F % 360.0F : 0.0F;
+        GL11.glPushMatrix();
+        if (drumAngle != 0.0F) {
+            rotateAround(8.0F, 5.0F, 10.0F, drumAngle, 0.0F, 0.0F);
+        }
+        YuleModelRenderer.drawModel("yule_music_box_drum", 1.0F, 1.0F, 1.0F);
+        GL11.glPopMatrix();
+        GL11.glPushMatrix();
+        if (crankAngle != 0.0F) {
+            rotateAround(15.4F, 5.0F, 10.0F, crankAngle, 0.0F, 0.0F);
+        }
+        YuleModelRenderer.drawModel("yule_music_box_crank", 1.0F, 1.0F, 1.0F);
+        GL11.glPopMatrix();
+    }
+
+    /** Snowflakes swirl inside the glass globe while its right-click reaction is active. */
+    private static void drawSnowGlobeFlakes(float time, float progress) {
+        float envelope = (float) Math.sin(Math.PI * Math.max(0.0F, Math.min(1.0F, progress)));
+        if (envelope <= 0.01F) {
+            return;
+        }
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        int count = 18;
+        for (int i = 0; i < count; i++) {
+            float seed = i * 1.37F + 0.7F;
+            float speed = 0.9F + (i % 4) * 0.18F;
+            float angle = time * 0.11F * speed + seed * 2.4F;
+            float radius = 1.1F + (i % 5) * 0.42F;
+            float x = 8.0F + (float) Math.cos(angle) * radius;
+            float z = 8.0F + (float) Math.sin(angle) * radius * 0.82F;
+            float y = 6.7F + (float) Math.sin(time * 0.07F * speed + seed) * (1.55F + (i % 3) * 0.35F);
+            float r = 0.55F + (i % 3) * 0.12F;
+            float alpha = envelope * (0.65F + (i % 3) * 0.1F);
+            GL11.glColor4f(0.95F, 0.98F, 1.0F, alpha);
+            // Three small crossed quads make each flake readable from any viewing angle.
+            GL11.glBegin(GL11.GL_QUADS);
+            quadXY(x, y, z, r);
+            quadXZ(x, y, z, r);
+            quadYZ(x, y, z, r);
+            GL11.glEnd();
+        }
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glPopAttrib();
+    }
+
+    private static void quadXY(float x, float y, float z, float r) {
+        GL11.glVertex3f(x - r, y - r, z);
+        GL11.glVertex3f(x + r, y - r, z);
+        GL11.glVertex3f(x + r, y + r, z);
+        GL11.glVertex3f(x - r, y + r, z);
+    }
+
+    private static void quadXZ(float x, float y, float z, float r) {
+        GL11.glVertex3f(x - r, y, z - r);
+        GL11.glVertex3f(x + r, y, z - r);
+        GL11.glVertex3f(x + r, y, z + r);
+        GL11.glVertex3f(x - r, y, z + r);
+    }
+
+    private static void quadYZ(float x, float y, float z, float r) {
+        GL11.glVertex3f(x, y - r, z - r);
+        GL11.glVertex3f(x, y - r, z + r);
+        GL11.glVertex3f(x, y + r, z + r);
+        GL11.glVertex3f(x, y + r, z - r);
     }
 
     private static void rotateAround(float px, float py, float pz, float rotX, float rotY, float rotZ) {
@@ -210,16 +288,11 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         float pulse = (float) Math.sin(Math.PI * p);
         switch (animType) {
             case YuleAnim.SWAY:
-                rotZ += (float) Math.sin(p * Math.PI * 5.0F) * 14.0F * (1.0F - p * 0.65F);
-                rotX += (float) Math.sin(p * Math.PI * 3.0F) * 4.5F * (1.0F - p * 0.5F);
-                break;
-            case YuleAnim.SPIN:
-                rotY += p * 360.0F;
-                offY += pulse * 2.5F;
-                scaleXZ *= 1.0F + 0.08F * pulse;
+                rotZ += (float) Math.sin(p * Math.PI * 5.0F) * 12.0F * (1.0F - p * 0.65F);
+                rotX += (float) Math.sin(p * Math.PI * 3.0F) * 3.5F * (1.0F - p * 0.5F);
                 break;
             case YuleAnim.BELL:
-                rotZ += (float) Math.sin(p * Math.PI * 7.0F) * 28.0F * (1.0F - p * 0.6F);
+                rotZ += (float) Math.sin(p * Math.PI * 6.0F) * 17.0F * (1.0F - p * 0.55F);
                 break;
             case YuleAnim.CHOMP:
                 float bite = (float) Math.sin(p * Math.PI * 5.0F);
@@ -228,34 +301,9 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
                 scaleY *= 1.0F - 0.04F * Math.max(0.0F, bite);
                 break;
             case YuleAnim.DANCE:
-                offY += Math.abs((float) Math.sin(p * Math.PI * 5.0F)) * 3.5F * (1.0F - p * 0.4F);
-                rotY += (float) Math.sin(p * Math.PI * 3.0F) * 18.0F * (1.0F - p * 0.4F);
-                rotZ += (float) Math.sin(p * Math.PI * 5.0F) * 7.0F * (1.0F - p * 0.4F);
-                break;
-            case YuleAnim.SHAKE:
-                float shake = (1.0F - p) * (1.0F - p);
-                rotY += (float) Math.sin(p * Math.PI * 20.0F) * 11.0F * shake;
-                offX += (float) Math.sin(p * Math.PI * 24.0F) * 1.5F * shake;
-                offZ += (float) Math.cos(p * Math.PI * 20.0F) * 1.2F * shake;
-                break;
-            case YuleAnim.BOUNCE:
-                offY += Math.abs((float) Math.sin(p * Math.PI * 3.0F)) * 3.2F * (1.0F - p * 0.5F);
-                scaleXZ *= 1.0F + 0.04F * pulse;
-                scaleY *= 1.0F + 0.04F * pulse;
-                break;
-            case YuleAnim.SQUISH:
-                scaleY *= 1.0F - 0.15F * pulse;
-                scaleXZ *= 1.0F + 0.1F * pulse;
-                break;
-            case YuleAnim.KETTLE:
-                rotZ += (float) Math.sin(p * Math.PI * 8.0F) * 5.5F * (1.0F - p * 0.5F);
-                offY += Math.abs((float) Math.sin(p * Math.PI * 3.0F)) * 1.2F * (1.0F - p * 0.5F);
-                break;
-            case YuleAnim.MUSIC_BOX:
-                // Music-box keys handle the visible motion; body stays still.
-                break;
-            case YuleAnim.STOKE:
-                scaleXZ *= 1.0F + 0.025F * pulse;
+                offY += Math.abs((float) Math.sin(p * Math.PI * 5.0F)) * 3.2F * (1.0F - p * 0.4F);
+                rotY += (float) Math.sin(p * Math.PI * 3.0F) * 16.0F * (1.0F - p * 0.4F);
+                rotZ += (float) Math.sin(p * Math.PI * 5.0F) * 6.5F * (1.0F - p * 0.4F);
                 break;
             default:
                 break;
@@ -268,263 +316,6 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         }
         if (scaleXZ != 1.0F || scaleY != 1.0F) {
             scaleAround(8.0F, mountFace == 0 ? 0.0F : pivotY, 8.0F, scaleXZ, scaleY, scaleXZ);
-        }
-    }
-
-    private void drawGiftGlints(TileEntity tile, float time) {
-        float phase = tile.xCoord * 0.7F + tile.zCoord * 1.3F;
-        YuleGlintRenderer.beginGlints();
-        for (int i = 0; i < 3; i++) {
-            float a = YuleGlintRenderer.twinkle(time, phase + i * 2.1F, 0.11F);
-            float alpha = a * a * 0.85F;
-            float glintX = 4.0F + (i * 3.7F) % 8.0F;
-            float glintY = 7.0F + (i * 2.9F) % 7.0F;
-            YuleGlintRenderer.drawGlint(glintX, glintY, 8.0F, 1.6F + a * 0.8F, 1.0F, 0.92F, 0.62F, alpha, i * 35.0F);
-        }
-        YuleGlintRenderer.endGlints();
-    }
-
-    private void drawDecorGlints(TileEntity tile, Block block, int meta, TileEntityYuleDecor decorTile, float time,
-        float animProgress, int animType) {
-        float phase = tile.xCoord * 0.83F + tile.zCoord * 1.31F + tile.yCoord * 0.47F;
-        boolean hasVariant = hasVariantGlints(block, meta);
-        if (!hasVariant && animProgress < 0.0F) {
-            return;
-        }
-        YuleGlintRenderer.beginGlints();
-        if (hasVariant) {
-            drawVariantGlints(block, meta, time, phase);
-        }
-        if (animProgress >= 0.0F) {
-            drawReactionGlints(time, phase, animProgress, animType, meta);
-        }
-        YuleGlintRenderer.endGlints();
-    }
-
-    private static boolean hasVariantGlints(Block block, int meta) {
-        if (block == ModBlocks.yuleDecorFestive) {
-            return (meta >= 0 && meta <= 13) || meta == 15;
-        }
-        if (block == ModBlocks.yuleDecor) {
-            return meta == 0 || meta == 1
-                || meta == 2
-                || meta == 5
-                || meta == 8
-                || meta == 9
-                || meta == 14
-                || meta == 15;
-        }
-        if (block == ModBlocks.yuleDecorCozy) {
-            return (meta >= 2 && meta <= 9) || meta == 11 || meta == 12;
-        }
-        if (block == ModBlocks.yuleDecorExtra) {
-            return meta <= 2;
-        }
-        return block == ModBlocks.yuleFurniture && BlockYuleFurniture.isTableMeta(meta);
-    }
-
-    private boolean drawVariantGlints(Block block, int meta, float time, float phase) {
-        int count = 0;
-        float r = 1.0F;
-        float g = 0.92F;
-        float b = 0.66F;
-        if (block == ModBlocks.yuleDecorFestive) {
-            if (meta <= 3) {
-                // Giant baubles: orbiting glints around the sphere.
-                for (int i = 0; i < 3; i++) {
-                    float a = YuleGlintRenderer.twinkle(time, phase + i * 2.3F, 0.085F);
-                    float angle = i * 2.094F + phase;
-                    float size = 1.4F + a * 1.1F;
-                    YuleGlintRenderer.drawGlint(
-                        8.0F + (float) Math.cos(angle) * 4.5F,
-                        5.0F + i * 2.4F + (float) Math.sin(angle * 1.3F) * 1.5F,
-                        8.0F + (float) Math.sin(angle) * 4.5F,
-                        size,
-                        1.0F,
-                        0.94F,
-                        0.7F,
-                        a * a * 0.9F,
-                        i * 40.0F);
-                }
-                return true;
-            }
-            if (meta >= 4 && meta <= 7) {
-                r = 1.0F;
-                g = 0.85F;
-                b = 0.45F;
-                count = 3;
-            } else if (meta == 8 || meta == 9) {
-                r = 1.0F;
-                g = 0.86F;
-                b = 0.55F;
-                count = 2;
-            } else if (meta == 15) {
-                r = 1.0F;
-                g = 0.88F;
-                b = 0.55F;
-                count = 4;
-            } else if (meta >= 10 && meta <= 13) {
-                r = 1.0F;
-                g = 0.9F;
-                b = 0.75F;
-                count = 2;
-            }
-        } else if (block == ModBlocks.yuleDecor) {
-            if (meta == 2 || meta == 5) {
-                r = 1.0F;
-                g = 0.78F;
-                b = 0.42F;
-                count = 2;
-            } else if (meta == 8) {
-                count = 2;
-            } else if (meta == 0 || meta == 1 || meta == 9) {
-                r = 1.0F;
-                g = 0.88F;
-                b = 0.58F;
-                count = 2;
-            } else if (meta == 14) {
-                r = 1.0F;
-                g = 0.82F;
-                b = 0.45F;
-                count = 3;
-            } else if (meta == 15) {
-                r = 1.0F;
-                g = 0.9F;
-                b = 0.65F;
-                count = 5;
-            }
-        } else if (block == ModBlocks.yuleDecorCozy) {
-            if (meta == 11) {
-                r = 0.85F;
-                g = 0.95F;
-                b = 1.0F;
-                count = 4;
-            } else if (meta == 12) {
-                r = 1.0F;
-                g = 0.8F;
-                b = 0.45F;
-                count = 3;
-            } else if (meta >= 7 && meta <= 9) {
-                r = 1.0F;
-                g = 0.88F;
-                b = 0.6F;
-                count = 2;
-            } else if (meta >= 2 && meta <= 6) {
-                r = 1.0F;
-                g = 0.9F;
-                b = 0.7F;
-                count = 1;
-            }
-        } else if (block == ModBlocks.yuleDecorExtra) {
-            if (meta <= 2) {
-                r = 1.0F;
-                g = 0.86F;
-                b = 0.58F;
-                count = 2;
-            }
-        } else if (block == ModBlocks.yuleFurniture) {
-            if (BlockYuleFurniture.isTableMeta(meta)) {
-                r = 1.0F;
-                g = 0.9F;
-                b = 0.62F;
-                count = 2;
-            }
-        }
-        for (int i = 0; i < count; i++) {
-            float a = YuleGlintRenderer.twinkle(time, phase + i * 1.7F, 0.1F + i * 0.017F);
-            float size = 1.1F + a * 1.1F;
-            float gx;
-            float gy;
-            float gz;
-            if (block == ModBlocks.yuleDecor && meta == 15) {
-                gx = 5.0F + (i * 2.3F) % 6.0F;
-                gy = 6.0F + (i * 4.1F) % 15.0F;
-                gz = 5.0F + (i * 1.9F) % 6.0F;
-            } else if (block == ModBlocks.yuleDecorCozy && meta == 11) {
-                gx = 8.0F + (float) Math.cos(i * 1.6F + phase) * 2.8F;
-                gy = 6.0F + i * 1.2F;
-                gz = 8.0F + (float) Math.sin(i * 1.6F + phase) * 2.8F;
-            } else if (block == ModBlocks.yuleDecorExtra && meta <= 2) {
-                gx = 2.0F + i * 6.0F;
-                gy = 7.0F + (i & 1) * 1.5F;
-                gz = 8.0F;
-            } else if (block == ModBlocks.yuleFurniture) {
-                gx = i == 0 ? 3.0F : 13.0F;
-                gy = 13.0F + i;
-                gz = i == 0 ? 4.0F : 12.0F;
-            } else if (block == ModBlocks.yuleDecorFestive && meta <= 3) {
-                gx = 8.0F;
-                gy = 8.0F;
-                gz = 8.0F;
-            } else {
-                gx = 4.0F + (i * 3.1F) % 8.0F;
-                gy = 4.0F + (i * 2.7F) % 8.0F;
-                gz = 8.0F + (float) Math.sin(i * 1.7F) * 1.5F;
-            }
-            YuleGlintRenderer.drawGlint(gx, gy, gz, size, r, g, b, a * a * 0.85F, i * 37.0F);
-        }
-        return count > 0;
-    }
-
-    private void drawReactionGlints(float time, float phase, float progress, int animType, int meta) {
-        float envelope = (float) Math.sin(Math.PI * progress);
-        if (envelope <= 0.01F) {
-            return;
-        }
-        float r = 1.0F;
-        float g = 0.9F;
-        float b = 0.62F;
-        int count = 4;
-        switch (animType) {
-            case YuleAnim.BELL:
-            case YuleAnim.CHOMP:
-            case YuleAnim.DANCE:
-                r = 1.0F;
-                g = 0.84F;
-                b = 0.42F;
-                count = 5;
-                break;
-            case YuleAnim.SHAKE:
-                r = 0.82F;
-                g = 0.94F;
-                b = 1.0F;
-                count = 6;
-                break;
-            case YuleAnim.KETTLE:
-                r = 0.95F;
-                g = 0.95F;
-                b = 0.95F;
-                count = 4;
-                break;
-            case YuleAnim.MUSIC_BOX:
-                r = 1.0F;
-                g = 0.78F;
-                b = 0.92F;
-                count = 6;
-                break;
-            case YuleAnim.STOKE:
-                r = 1.0F;
-                g = 0.55F;
-                b = 0.25F;
-                count = 2;
-                break;
-            default:
-                break;
-        }
-        for (int i = 0; i < count; i++) {
-            float angle = phase + i * (6.283185F / count) + progress * 2.4F;
-            float radius = 4.0F + progress * 5.5F;
-            float alpha = envelope * (0.45F + 0.45F * YuleGlintRenderer.twinkle(time, phase + i * 1.3F, 0.22F));
-            YuleGlintRenderer.drawGlint(
-                8.0F + (float) Math.cos(angle) * radius,
-                6.0F + (i % 3) * 2.2F + progress * 3.0F,
-                8.0F + (float) Math.sin(angle) * radius,
-                1.3F + envelope * 1.4F,
-                r,
-                g,
-                b,
-                alpha,
-                i * 41.0F);
         }
     }
 
@@ -623,7 +414,14 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
             GL11.glTranslatef(8.0F, 0.0F, 8.0F);
             GL11.glRotatef(dir[2], 0.0F, 1.0F, 0.0F);
             GL11.glTranslatef(-8.0F, 0.0F, -8.0F);
-            YuleModelRenderer.drawModel("yule_chair_rail", 1.0F, 1.0F, 1.0F);
+            String wood = BlockYuleFurniture.getWoodName(meta);
+            YuleModelRenderer.drawModel(
+                "yule_chair_rail",
+                1.0F,
+                1.0F,
+                1.0F,
+                false,
+                new ResourceLocation(ThaumicYule.MODID, "textures/models/yule_furn_" + wood + "_trim.png"));
             GL11.glPopMatrix();
         }
     }
@@ -646,7 +444,7 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
     }
 
     /** Applies the same transform used by BlockYuleDecor's bounds so visuals match collision and placement. */
-    private static void applyOrientation(BlockYuleDecor decor, int meta, int mountFace, int rotation) {
+    public static void applyOrientation(BlockYuleDecor decor, int meta, int mountFace, int rotation) {
         boolean flat = decor.isFlatOnHorizontal(meta) && (mountFace == 0 || mountFace == 1);
         float[] shift = decor.getTransformShiftPx(meta, mountFace, rotation);
         GL11.glTranslatef(shift[0], shift[1], shift[2]);
@@ -672,22 +470,44 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         }
     }
 
-    /** Draws the animated vanilla-fire frames inside the fireplace opening in model-pixel space. */
-    private void drawFire(TileEntity tile, float partialTicks, float boost) {
+    /** Draws animated vanilla-fire frames filling the 1..3 wide and 1..2 high fireplace opening. */
+    private void drawFire(TileEntity tile, float partialTicks, int width, int height) {
         long ticks = tile.getWorldObj() == null ? 0L
             : tile.getWorldObj()
                 .getTotalWorldTime();
         float time = ticks + partialTicks;
+        float openingLeft = 4.5F;
+        float openingRight = width * 16.0F - 4.5F;
+        float openingTop = height * 16.0F - 6.5F;
+        float baseY = 2.0F;
+        float topY = openingTop - 0.6F;
+        int columns = Math.max(1, width);
+        float slotWidth = (openingRight - openingLeft) / columns;
         // The vanilla fire sheets have an opaque dark background, so draw them additively: dark pixels add nothing
         // and the flame frames glow inside the firebox without needing a cutout alpha channel.
         GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
-        drawFireLayer(FIRE_TEX_0, time, 2.0F, 0.0F, boost);
-        drawFireLayer(FIRE_TEX_1, time, 2.5F, 8.0F, 0.82F * boost);
+        for (int col = 0; col < columns; col++) {
+            float cx = openingLeft + slotWidth * (col + 0.5F);
+            float flameWidth = slotWidth * 0.64F;
+            drawFireLayer(FIRE_TEX_0, time, 2.0F, col * 2.3F, cx, baseY, topY, 4.6F, flameWidth, width, height);
+            drawFireLayer(
+                FIRE_TEX_1,
+                time,
+                2.5F,
+                8.0F + col * 1.7F,
+                cx + slotWidth * 0.08F,
+                baseY + 0.35F,
+                topY - 0.7F,
+                5.6F,
+                flameWidth * 0.66F,
+                width,
+                height);
+        }
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    private void drawFireLayer(ResourceLocation texture, float time, float frameSpeed, float frameOffset,
-        float sizeScale) {
+    private void drawFireLayer(ResourceLocation texture, float time, float frameSpeed, float frameOffset, float cx,
+        float baseY, float topY, float zFront, float flameWidth, int fireplaceWidth, int fireplaceHeight) {
         Minecraft.getMinecraft()
             .getTextureManager()
             .bindTexture(texture);
@@ -698,17 +518,14 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         }
         float v0 = frame / frames;
         float v1 = (frame + 1.0F) / frames;
-        float cx = 8.0F;
-        float zFront = 4.6F;
-        float baseY = 2.0F;
-        float topY = 9.4F;
-        // Three parallel flame sheets at different depths give the fire volume inside the firebox.
+        float heightScale = 1.0F + (fireplaceHeight - 1) * 0.10F;
+        // Three parallel flame sheets at different depths give each fire cluster volume inside the firebox.
         for (int i = 0; i < 3; i++) {
-            float z = zFront + i * 1.9F;
-            float phase = i * 1.7F;
+            float z = zFront + i * 1.55F;
+            float phase = i * 1.7F + cx * 0.37F;
             float flicker = 0.92F + 0.08F * (float) Math.sin(time * 0.55F + phase);
-            float width = 3.35F * sizeScale * (0.9F + i * 0.06F);
-            float height = (topY - baseY) * flicker * (1.0F - i * 0.08F);
+            float width = flameWidth * (0.9F + i * 0.06F);
+            float height = (topY - baseY) * flicker * heightScale * (1.0F - i * 0.08F);
             float tw = width * (0.45F + 0.55F * flicker);
             GL11.glColor4f(1.0F, 0.96F, 0.86F, 1.0F);
             GL11.glBegin(GL11.GL_QUADS);
@@ -722,17 +539,17 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
             GL11.glVertex3f(cx - tw * 0.5F, baseY + height, z);
             GL11.glEnd();
         }
-        // One side sheet so the fire also catches the eye from an angle through the opening.
+        // Side sheet so the fire also catches the eye from an angle through the opening.
         GL11.glColor4f(1.0F, 0.96F, 0.86F, 1.0F);
         GL11.glBegin(GL11.GL_QUADS);
         GL11.glTexCoord2f(0.0F, v1);
-        GL11.glVertex3f(cx, 2.0F, 5.2F);
+        GL11.glVertex3f(cx, baseY, 5.2F);
         GL11.glTexCoord2f(1.0F, v1);
-        GL11.glVertex3f(cx, 2.0F, 9.2F);
+        GL11.glVertex3f(cx, baseY, 9.2F);
         GL11.glTexCoord2f(1.0F, v0);
-        GL11.glVertex3f(cx, 8.6F, 8.2F);
+        GL11.glVertex3f(cx, topY - 0.8F, 8.2F);
         GL11.glTexCoord2f(0.0F, v0);
-        GL11.glVertex3f(cx, 8.6F, 6.2F);
+        GL11.glVertex3f(cx, topY - 0.8F, 6.2F);
         GL11.glEnd();
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }

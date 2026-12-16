@@ -62,6 +62,7 @@ public class EntityYuleSeat extends Entity {
 
     @Override
     public double getMountedYOffset() {
+        // YuleSeating places the seat entity so the rider's feet rest exactly on the seat surface.
         return 0.0D;
     }
 
@@ -99,10 +100,14 @@ public class EntityYuleSeat extends Entity {
     public void dismountRider() {
         if (riddenByEntity != null) {
             Entity rider = riddenByEntity;
-            if (rider instanceof EntityPlayer) {
-                rider.setPosition(seatX + 0.5D, seatY + 1.05D, seatZ + 0.5D);
-            }
             rider.mountEntity(null);
+            if (rider instanceof EntityPlayer) {
+                // Put the player's feet on top of the seat cell so they step off cleanly instead of clipping.
+                rider.setPosition(seatX + 0.5D, seatY + 1.0D, seatZ + 0.5D);
+                rider.motionX = 0.0D;
+                rider.motionY = 0.0D;
+                rider.motionZ = 0.0D;
+            }
         }
         setDead();
     }

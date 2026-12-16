@@ -18,6 +18,7 @@ import net.minecraft.world.EnumSkyBlock;
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.YuleTreeCollision;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
+import com.marrybye.thaumicyule.common.game.YuleAuraRegistry;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
 import com.marrybye.thaumicyule.common.game.YuleHangingRegistry;
@@ -25,10 +26,12 @@ import com.marrybye.thaumicyule.common.game.YuleHangingVariant;
 import com.marrybye.thaumicyule.common.game.YulePaintRegistry;
 import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
+import com.marrybye.thaumicyule.common.game.YuleStandRegistry;
 import com.marrybye.thaumicyule.common.game.YuleTreatType;
 import com.marrybye.thaumicyule.common.game.YuleTreats;
 import com.marrybye.thaumicyule.common.game.YuleTreeGlow;
 import com.marrybye.thaumicyule.common.game.YuleTreeSlots;
+import com.marrybye.thaumicyule.common.game.YuleTrunkPaintRegistry;
 import com.marrybye.thaumicyule.common.item.ModItems;
 
 import thaumcraft.api.aspects.Aspect;
@@ -39,8 +42,9 @@ import thaumcraft.common.tiles.TileJarFillableVoid;
  * The Thaum-Yolka. Stage 0 is a frozen sapling. Each level needs two steps: feed it treats dropped by gifts (three
  * treat bars, right-click with a treat), then place ordinary warded jars with the listed essentia around it and press
  * Evolve in its screen. Evolution drains the jars during a visible suction animation and then grows the tree with
- * fireworks. The tree keeps ten decoration slots (three bauble, three garland, three tinsel and one topper); their
- * unlock levels follow the tree stage and ornament tiers cannot exceed that stage.
+ * fireworks. The tree keeps ten hanging decoration slots (three bauble, three garland, three tinsel and one topper)
+ * plus five cosmetic customization slots (foliage paint, stand, trunk paint, trunk garland and aura); hanging unlock
+ * levels follow the tree stage and ornament tiers cannot exceed that stage.
  */
 public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IInventory {
 
@@ -77,6 +81,43 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
             return null;
         }
         return YulePaintRegistry.byItemStack(ornaments[YuleTreeSlots.PAINT_SLOT]);
+    }
+
+    /** Stand variant in the dedicated stand slot, or null when the tree has no stand. */
+    public YuleStandRegistry.Variant getStandVariant() {
+        if (ornaments.length <= YuleTreeSlots.STAND_SLOT) {
+            return null;
+        }
+        return YuleStandRegistry.byItemStack(ornaments[YuleTreeSlots.STAND_SLOT]);
+    }
+
+    /** Trunk paint variant in the dedicated trunk paint slot, or null for natural bark. */
+    public YuleTrunkPaintRegistry.Variant getTrunkPaint() {
+        if (ornaments.length <= YuleTreeSlots.TRUNK_PAINT_SLOT) {
+            return null;
+        }
+        return YuleTrunkPaintRegistry.byItemStack(ornaments[YuleTreeSlots.TRUNK_PAINT_SLOT]);
+    }
+
+    /** Valid garland/tinsel variant in the dedicated trunk garland slot, or null when empty or locked by tier. */
+    public YuleHangingVariant getTrunkGarlandVariant() {
+        if (ornaments.length <= YuleTreeSlots.TRUNK_GARLAND_SLOT) {
+            return null;
+        }
+        YuleHangingVariant variant = YuleHangingRegistry.byItemStack(ornaments[YuleTreeSlots.TRUNK_GARLAND_SLOT]);
+        if (variant == null || stage < variant.getTier()) {
+            return null;
+        }
+        YuleHangingCategory category = variant.getCategory();
+        return category == YuleHangingCategory.GARLAND || category == YuleHangingCategory.TINSEL ? variant : null;
+    }
+
+    /** Valid tree aura variant in the dedicated aura slot, or null when empty. */
+    public YuleAuraRegistry.Variant getAuraVariant() {
+        if (ornaments.length <= YuleTreeSlots.AURA_SLOT) {
+            return null;
+        }
+        return YuleAuraRegistry.byItemStack(ornaments[YuleTreeSlots.AURA_SLOT]);
     }
 
     public int getJarsFound() {
@@ -147,7 +188,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         for (int slot = 0; slot < ornaments.length; slot++) {
             YuleHangingVariant variant = getOrnamentVariant(slot);
             if (variant != null) {
-                points += variant.getMoodPoints();
+                points += variant.getMoodPoints(stage);
             }
         }
         return points;
@@ -445,20 +486,6 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
             return;
         }
         worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "random.orb", 0.7F, 1.4F);
-        float height = TREE_HEIGHTS[Math.max(0, Math.min(MAX_STAGE, stage))];
-        for (int i = 0; i < 10; i++) {
-            double angle = (Math.PI * 2.0D * i) / 10.0D;
-            double radius = 0.4D + height * 0.08D;
-            YuleParticles.spawn(
-                worldObj,
-                "snowshovel",
-                xCoord + 0.5D + Math.cos(angle) * radius,
-                yCoord + 0.8D + worldObj.rand.nextDouble() * Math.min(3.0D, height),
-                zCoord + 0.5D + Math.sin(angle) * radius,
-                0.0D,
-                0.03D,
-                0.0D);
-        }
     }
 
     /**
@@ -693,7 +720,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         }
     }
 
-    // ---- IInventory: three hanging-decoration slots ----
+    // ---- IInventory: hanging decoration and cosmetic customization slots ----
 
     @Override
     public int getSizeInventory() {
@@ -757,7 +784,21 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
                     YuleSounds.ORNAMENT_CHIME,
                     0.85F,
                     pitch);
-                spawnOrnamentSparkles(category.ordinal());
+            } else if (index == YuleTreeSlots.TRUNK_GARLAND_SLOT) {
+                YuleHangingVariant trunkVariant = getTrunkGarlandVariant();
+                if (trunkVariant != null) {
+                    float pitch = 1.05F + (trunkVariant.getTier() - 1) * 0.08F
+                        + trunkVariant.getCategory()
+                            .ordinal() * 0.035F;
+                    YuleSounds.playAt(
+                        worldObj,
+                        xCoord + 0.5D,
+                        yCoord + Math.min(5.0D, TREE_HEIGHTS[stage] * 0.35D),
+                        zCoord + 0.5D,
+                        YuleSounds.ORNAMENT_CHIME,
+                        0.85F,
+                        pitch);
+                }
             } else if (index == YuleTreeSlots.PAINT_SLOT && stack != null
                 && YulePaintRegistry.byItemStack(stack) != null) {
                     YuleSounds.playAt(
@@ -768,28 +809,31 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
                         YuleSounds.SPARKLE,
                         0.75F,
                         1.1F);
-                    spawnOrnamentSparkles(3);
-                }
-        }
-    }
-
-    private void spawnOrnamentSparkles(int colorSeed) {
-        float height = Math.max(2.0F, TREE_HEIGHTS[Math.max(0, Math.min(MAX_STAGE, stage))]);
-        String[] types = { "fireworksSpark", "magicCrit", "happyVillager" };
-        String particle = types[Math.abs(colorSeed) % types.length];
-        for (int i = 0; i < 10; i++) {
-            double angle = (Math.PI * 2.0D * i) / 10.0D + Math.random() * 0.4D;
-            double radius = 0.35D + Math.random() * Math.max(0.5D, height * 0.18D);
-            double py = yCoord + 1.0D + Math.random() * height * 0.85D;
-            YuleParticles.spawn(
-                worldObj,
-                particle,
-                xCoord + 0.5D + Math.cos(angle) * radius,
-                py,
-                zCoord + 0.5D + Math.sin(angle) * radius,
-                0.0D,
-                0.03D,
-                0.0D);
+                } else if (index == YuleTreeSlots.TRUNK_PAINT_SLOT && stack != null
+                    && YuleTrunkPaintRegistry.byItemStack(stack) != null) {
+                        YuleSounds.playAt(
+                            worldObj,
+                            xCoord + 0.5D,
+                            yCoord + Math.min(4.0D, TREE_HEIGHTS[stage] * 0.25D),
+                            zCoord + 0.5D,
+                            YuleSounds.SPARKLE,
+                            0.75F,
+                            0.95F);
+                    } else if (index == YuleTreeSlots.STAND_SLOT && stack != null
+                        && YuleStandRegistry.byItemStack(stack) != null) {
+                            worldObj
+                                .playSoundEffect(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, "step.wood", 0.8F, 1.0F);
+                        } else if (index == YuleTreeSlots.AURA_SLOT && stack != null
+                            && YuleAuraRegistry.byItemStack(stack) != null) {
+                                YuleSounds.playAt(
+                                    worldObj,
+                                    xCoord + 0.5D,
+                                    yCoord + Math.min(6.0D, TREE_HEIGHTS[stage] * 0.5D),
+                                    zCoord + 0.5D,
+                                    YuleSounds.SPARKLE,
+                                    0.8F,
+                                    1.0F);
+                            }
         }
     }
 
@@ -816,18 +860,7 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
 
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
-        if (index < 0 || index >= ornaments.length || stage < YuleTreeSlots.unlockLevel(index)) {
-            return false;
-        }
-        if (index == YuleTreeSlots.PAINT_SLOT) {
-            return YulePaintRegistry.byItemStack(stack) != null;
-        }
-        YuleHangingCategory category = YuleTreeSlots.categoryForSlot(index);
-        YuleHangingVariant variant = YuleHangingRegistry.byItemStack(stack);
-        if (category == null || variant == null || variant.getCategory() != category) {
-            return false;
-        }
-        return stage >= variant.getTier();
+        return YuleTreeSlots.isValidForSlot(stage, index, stack);
     }
 
     @Override
@@ -946,7 +979,8 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     public AxisAlignedBB getRenderBoundingBox() {
         int clamped = Math.max(0, Math.min(MAX_STAGE, stage));
         double height = TREE_HEIGHTS[clamped];
-        double radius = Math.max(4.0D, height * 0.32D + 3.0D);
+        // Wide enough for the largest aura patterns (galaxy/meteor rings extend well outside the canopy).
+        double radius = Math.max(5.0D, height * 0.6D + 3.0D);
         return AxisAlignedBB.getBoundingBox(
             xCoord - radius,
             yCoord - 1.0D,

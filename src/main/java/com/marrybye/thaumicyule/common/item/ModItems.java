@@ -25,6 +25,9 @@ public final class ModItems {
     public static Item yuleTinsel;
     public static Item yuleTopper;
     public static Item yulePaint;
+    public static Item yuleStand;
+    public static Item yuleTrunkPaint;
+    public static Item yuleAura;
     public static Item yuleTreat;
     public static Item yuleStarTreat;
     public static Item giftFinder;
@@ -45,7 +48,7 @@ public final class ModItems {
             "tooltip.thaumicyule.magic_mandarin",
             Potion.nightVision.id,
             15,
-            0);
+            0).withExtraTooltip("tooltip.thaumicyule.magic_mandarin.source");
         GameRegistry.registerItem(magicMandarin, "magic_mandarin");
 
         mulledWine = new ItemYuleFood(
@@ -142,6 +145,15 @@ public final class ModItems {
 
         yulePaint = new ItemYulePaint();
         GameRegistry.registerItem(yulePaint, "yule_paint");
+
+        yuleStand = new ItemYuleStand();
+        GameRegistry.registerItem(yuleStand, "yule_stand");
+
+        yuleTrunkPaint = new ItemYuleTrunkPaint();
+        GameRegistry.registerItem(yuleTrunkPaint, "yule_trunk_paint");
+
+        yuleAura = new ItemYuleAura();
+        GameRegistry.registerItem(yuleAura, "yule_aura");
 
         yuleTreat = new ItemYuleTreat();
         GameRegistry.registerItem(yuleTreat, "yule_treat");

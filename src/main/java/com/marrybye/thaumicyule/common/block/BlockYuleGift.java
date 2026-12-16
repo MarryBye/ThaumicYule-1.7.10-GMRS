@@ -17,11 +17,9 @@ import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
-import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YulePassive;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 import com.marrybye.thaumicyule.common.game.YuleTreats;
-import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 
@@ -81,60 +79,57 @@ public class BlockYuleGift extends BlockContainer {
                 YuleAccess.sendDenied(player);
                 return true;
             }
-            YuleMailboxRarity rarity = null;
             TileEntity tile = world.getTileEntity(x, y, z);
+            TileEntityYulePlanner planner = findGiftPlanner(world, x, y, z, tile);
+            YuleMailboxRarity rarity = null;
             if (tile instanceof TileEntityYuleDecor) {
                 rarity = ((TileEntityYuleDecor) tile).getGiftRarity();
             }
             if (rarity == null) {
-                int roll = world.rand.nextInt(100);
-                rarity = roll < 55 ? YuleMailboxRarity.COMMON
-                    : roll < 88 ? YuleMailboxRarity.RARE
-                        : roll < 98 ? YuleMailboxRarity.EPIC : YuleMailboxRarity.LEGENDARY;
+                int level = planner != null ? Math.max(1, planner.getMoodLevel()) : 1;
+                boolean fortune = planner != null && planner.isPassiveEnabled(YulePassive.FORTUNE);
+                rarity = YuleLoot.rollGiftRarity(world.rand, level, fortune);
             }
             ItemStack reward = YuleLoot.roll(world.rand, rarity);
-            ItemStack stars = new ItemStack(ModItems.frozenStar, 1 + world.rand.nextInt(2));
-            give(player, reward);
-            give(player, stars);
-            TileEntityYulePlanner planner = YuleFestival.findPlannerAt(world, x + 0.5D, y + 0.5D, z + 0.5D);
+            String rewardName = YuleLoot.displayNameWithCount(reward);
+            YuleTreats.giveToPlayer(player, reward);
             boolean extraTreat = planner != null && planner.isPassiveEnabled(YulePassive.TREAT_BASKET);
             boolean starLuck = planner != null && planner.isPassiveEnabled(YulePassive.STAR_LUCK);
             List<ItemStack> treats = YuleTreats.rollGiftTreats(world.rand, rarity, extraTreat, starLuck);
             for (ItemStack treat : treats) {
-                give(player, treat.copy());
+                YuleTreats.giveToPlayer(player, treat.copy());
             }
+            YuleTreats.syncInventory(player);
             player.addChatMessage(
                 new ChatComponentTranslation(
                     "chat.thaumicyule.gift.opened",
                     new ChatComponentTranslation(rarity.getNameKey()),
-                    reward.getDisplayName()));
+                    rewardName));
             if (!treats.isEmpty()) {
                 player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.gift.treats", treats.size()));
             }
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.chestopen", 0.9F, 1.25F);
             YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, YuleSounds.GIFT_OPEN, 0.95F, 1.0F);
-            for (int i = 0; i < 14; i++) {
-                YuleParticles.spawn(
-                    world,
-                    "fireworksSpark",
-                    x + 0.5D + (world.rand.nextDouble() - 0.5D),
-                    y + 0.6D + world.rand.nextDouble() * 0.5D,
-                    z + 0.5D + (world.rand.nextDouble() - 0.5D),
-                    (world.rand.nextDouble() - 0.5D) * 0.2D,
-                    0.08D,
-                    (world.rand.nextDouble() - 0.5D) * 0.2D);
-            }
             world.setBlockToAir(x, y, z);
         }
         return true;
     }
 
-    private static void give(EntityPlayer player, ItemStack stack) {
-        if (stack == null || stack.stackSize <= 0) {
-            return;
+    /** Resolves the planner that spawned this gift first (gifts may sit up to 256 blocks from the table). */
+    private static TileEntityYulePlanner findGiftPlanner(World world, int x, int y, int z, TileEntity tile) {
+        TileEntityYulePlanner planner = null;
+        if (tile instanceof TileEntityYuleDecor && ((TileEntityYuleDecor) tile).hasGiftPlanner()) {
+            TileEntityYuleDecor decor = (TileEntityYuleDecor) tile;
+            TileEntity owner = world
+                .getTileEntity(decor.getGiftPlannerX(), decor.getGiftPlannerY(), decor.getGiftPlannerZ());
+            if (owner instanceof TileEntityYulePlanner) {
+                planner = (TileEntityYulePlanner) owner;
+            }
         }
-        if (!player.inventory.addItemStackToInventory(stack)) {
-            player.entityDropItem(stack, 0.5F);
+        if (planner == null) {
+            planner = YuleFestival.findPlannerAt(world, x + 0.5D, y + 0.5D, z + 0.5D);
         }
+        return planner;
     }
+
 }

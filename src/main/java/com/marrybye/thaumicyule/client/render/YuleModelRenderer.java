@@ -202,6 +202,15 @@ public final class YuleModelRenderer {
      */
     public static void drawModel(String name, float tintR, float tintG, float tintB, boolean emissive,
         ResourceLocation textureZeroOverride) {
+        drawModel(name, tintR, tintG, tintB, emissive, textureZeroOverride, null);
+    }
+
+    /**
+     * Draws a model with optional overrides for texture slots 0 and 1 (tree foliage and trunk paints). Stand and
+     * customisation features are separate models, never baked into the tree model.
+     */
+    public static void drawModel(String name, float tintR, float tintG, float tintB, boolean emissive,
+        ResourceLocation textureZeroOverride, ResourceLocation textureOneOverride) {
         BakedModel model = getModel(name);
         if (model.quads.isEmpty()) {
             return;
@@ -212,8 +221,12 @@ public final class YuleModelRenderer {
             if (quad.texture != boundTexture) {
                 boundTexture = quad.texture;
                 if (boundTexture >= 0 && boundTexture < model.textures.length) {
-                    ResourceLocation texture = boundTexture == 0 && textureZeroOverride != null ? textureZeroOverride
-                        : model.textures[boundTexture];
+                    ResourceLocation texture = model.textures[boundTexture];
+                    if (boundTexture == 0 && textureZeroOverride != null) {
+                        texture = textureZeroOverride;
+                    } else if (boundTexture == 1 && textureOneOverride != null) {
+                        texture = textureOneOverride;
+                    }
                     Minecraft.getMinecraft()
                         .getTextureManager()
                         .bindTexture(texture);

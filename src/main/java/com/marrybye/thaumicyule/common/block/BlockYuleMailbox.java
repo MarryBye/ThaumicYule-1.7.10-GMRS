@@ -11,7 +11,6 @@ import net.minecraft.world.World;
 import com.marrybye.thaumicyule.ThaumicYule;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
-import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
@@ -68,8 +67,7 @@ public class BlockYuleMailbox extends BlockContainer {
                 YuleAccess.sendDenied(player);
                 return true;
             }
-            world.addBlockEvent(x, y, z, this, YuleAnim.MAILBOX_OPEN, 0);
-            YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, YuleSounds.MAILBOX_OPEN, 0.85F, 1.0F);
+            YuleSounds.playAt(world, x + 0.5D, y + 0.5D, z + 0.5D, YuleSounds.GUI_OPEN, 0.75F, 1.0F);
             player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_MAILBOX, world, x, y, z);
         }
         return true;
@@ -82,8 +80,7 @@ public class BlockYuleMailbox extends BlockContainer {
             if (tile instanceof TileEntityYuleMailbox) {
                 ((TileEntityYuleMailbox) tile).triggerAnimation(eventId, eventParam);
             }
-            return true;
         }
-        return false;
+        return true;
     }
 }

@@ -9,8 +9,10 @@ import net.minecraft.util.StatCollector;
 
 import com.marrybye.thaumicyule.client.ui.YuleUiButton;
 import com.marrybye.thaumicyule.client.ui.YuleUiDraw;
+import com.marrybye.thaumicyule.client.ui.YuleUiIconButton;
 import com.marrybye.thaumicyule.client.ui.YuleUiItem;
 import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
+import com.marrybye.thaumicyule.client.ui.YuleUiSection;
 import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
 import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
@@ -127,8 +129,17 @@ public abstract class GuiYuleBase extends GuiScreen {
         for (YuleUiButton button : buttons) {
             button.draw(fontRendererObj, mouseX, mouseY);
         }
-        fontRendererObj
-            .drawString(tr("gui.thaumicyule.common.closehint"), guiLeft + 16, guiTop + ySize - 15, 0xFF8FA79B);
+        for (YuleUiButton button : buttons) {
+            List<String> lines = button.getTooltipLines();
+            if (lines != null && !lines.isEmpty() && button.contains(mouseX, mouseY)) {
+                pendingTooltip = lines;
+            }
+        }
+        fontRendererObj.drawString(
+            tr("gui.thaumicyule.common.closehint"),
+            guiLeft + 16,
+            guiTop + ySize - 15,
+            YuleUiTheme.CLOSE_HINT);
         super.drawScreen(mouseX, mouseY, partialTicks);
         if (pendingTooltip != null && !pendingTooltip.isEmpty()) {
             drawHoveringText(pendingTooltip, mouseX, mouseY, fontRendererObj);
@@ -137,14 +148,19 @@ public abstract class GuiYuleBase extends GuiScreen {
 
     /** Draws a small question-mark help badge and shows the tooltip lines while hovered. */
     protected void addHelpIcon(int mouseX, int mouseY, int relX, int relY, List<String> lines) {
-        int sx = guiLeft + relX;
-        int sy = guiTop + relY;
-        boolean hovered = YuleUiTooltip
-            .isOver(mouseX, mouseY, sx, sy, YuleUiTooltip.HELP_SIZE, YuleUiTooltip.HELP_SIZE);
-        YuleUiTooltip.drawHelp(fontRendererObj, sx, sy, hovered);
-        if (hovered) {
+        YuleUiIconButton button = YuleUiIconButton.help(guiLeft + relX, guiTop + relY);
+        button.draw(fontRendererObj, mouseX, mouseY);
+        if (button.isHovered(mouseX, mouseY)) {
             pendingTooltip = lines;
         }
+    }
+
+    /** Draws a unified section heading with optional help badge; returns it so the screen can test help hover. */
+    protected YuleUiSection drawSection(String title, int relX, int relY, int width, boolean withHelp, int mouseX,
+        int mouseY) {
+        YuleUiSection section = new YuleUiSection(title, guiLeft + relX, guiTop + relY, width, withHelp);
+        section.draw(fontRendererObj, mouseX, mouseY);
+        return section;
     }
 
     /** Sets the pending hover tooltip when the mouse is over a relative screen rectangle. */
@@ -162,7 +178,7 @@ public abstract class GuiYuleBase extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
         if (mouseButton == 0) {
             for (YuleUiButton button : buttons) {
-                if (button.isEnabled() && button.contains(mouseX, mouseY)) {
+                if (button.mouseClicked(mouseX, mouseY)) {
                     playClick();
                     onButton(button.getId());
                     return;
@@ -186,6 +202,20 @@ public abstract class GuiYuleBase extends GuiScreen {
         super.keyTyped(typedChar, keyCode);
     }
 
+    @Override
+    public void onGuiClosed() {
+        super.onGuiClosed();
+        // Plain FML GuiScreens reuse inventoryContainer as openContainer, and OpenGuiHandler overwrites its windowId
+        // with the server dummy container id. Restore windowId 0 on close so the server's inventory slot updates
+        // (sent with window 0) are accepted again.
+        if (mc != null && mc.thePlayer != null) {
+            mc.thePlayer.inventoryContainer.windowId = 0;
+            if (mc.thePlayer.openContainer == mc.thePlayer.inventoryContainer) {
+                mc.thePlayer.openContainer.windowId = 0;
+            }
+        }
+    }
+
     // ---- drawing helpers backed by the shared UI components ----
 
     protected void drawBar(int x, int y, int width, int height, float progress, int fillColor) {
@@ -202,10 +232,6 @@ public abstract class GuiYuleBase extends GuiScreen {
 
     protected void drawAspect(Aspect aspect, int x, int y) {
         YuleUiItem.drawAspect(mc, aspect, x, y);
-    }
-
-    protected void drawSectionHeader(String text, int x, int y, int width) {
-        YuleUiDraw.sectionHeader(fontRendererObj, text, x, y, width);
     }
 
     protected void drawWrapped(String text, int x, int y, int width, int color) {

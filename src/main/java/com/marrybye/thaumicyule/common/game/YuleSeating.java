@@ -29,7 +29,9 @@ public final class YuleSeating {
                 seat.setDead();
             }
         }
-        double seatHeight = y + seatTop - 0.70D;
+        // RenderPlayer draws the model with origin 0.5 below the seat entity (yOffset 1.62 - rider offset 1.12)
+        // and the sitting hips are ~0.70 above the model origin, so seatTop - 0.20 puts the hips on the cushion.
+        double seatHeight = y + seatTop - 0.20D;
         float yaw = -(rotation & 3) * 90.0F;
         EntityYuleSeat seat = new EntityYuleSeat(world, x, y, z, x + 0.5D, seatHeight, z + 0.5D, yaw, (float) seatTop);
         world.spawnEntityInWorld(seat);

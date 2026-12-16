@@ -30,6 +30,9 @@ public final class YuleUiDraw {
         GL11.glEnable(GL11.GL_BLEND);
         OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
+        // Item rendering leaves GUI item lighting enabled; flat UI rectangles must stay unlit or later fills turn
+        // into the lighting material's flat grey instead of their requested colour.
+        GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glColor4f(red, green, blue, alpha);
         tessellator.startDrawingQuads();
         tessellator.addVertex(x1, y2, 0.0D);
@@ -49,7 +52,7 @@ public final class YuleUiDraw {
         int filled = Math.max(0, Math.min(width, Math.round(width * clamped)));
         if (filled > 0) {
             rect(x, y, x + filled, y + height, fillColor);
-            rect(x, y, x + filled, y + 1, 0x55FFFFFF);
+            rect(x, y, x + filled, y + 1, YuleUiTheme.BAR_SHINE);
         }
     }
 
@@ -57,7 +60,7 @@ public final class YuleUiDraw {
         font.drawString(text, x, y, YuleUiTheme.GOLD);
         int lineX = x + font.getStringWidth(text) + 6;
         if (lineX < x + width) {
-            rect(lineX, y + 4, x + width, y + 5, 0x66D7B45A);
+            rect(lineX, y + 4, x + width, y + 5, YuleUiTheme.GOLD_LINE);
         }
     }
 
@@ -67,6 +70,15 @@ public final class YuleUiDraw {
 
     public static void centered(FontRenderer font, String text, int centerX, int y, int color) {
         font.drawString(text, centerX - font.getStringWidth(text) / 2, y, color);
+    }
+
+    public static void centeredWithShadow(FontRenderer font, String text, int centerX, int y, float scale, int color) {
+        GL11.glPushMatrix();
+        GL11.glTranslatef(centerX, y, 0.0F);
+        GL11.glScalef(scale, scale, 1.0F);
+        int width = font.getStringWidth(text);
+        font.drawStringWithShadow(text, -width / 2, 0, color);
+        GL11.glPopMatrix();
     }
 
     public static String formatDuration(long millis) {

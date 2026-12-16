@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
@@ -22,23 +23,32 @@ import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 public final class BlockYuleFurniture extends BlockYuleDecor {
 
     public static final String[] NAMES = { "chair_oak", "chair_spruce", "chair_dark_oak", "stool_oak", "stool_spruce",
-        "stool_dark_oak", "table_oak", "table_spruce", "table_dark_oak" };
+        "stool_dark_oak", "table_oak", "table_spruce", "table_dark_oak", "chair_plain_oak", "chair_plain_spruce",
+        "chair_plain_dark_oak", "stool_plain_oak", "stool_plain_spruce", "stool_plain_dark_oak" };
 
     public static final String[] MODELS = { "yule_chair_oak", "yule_chair_spruce", "yule_chair_dark_oak",
         "yule_stool_oak", "yule_stool_spruce", "yule_stool_dark_oak", "yule_furniture_table_oak",
-        "yule_furniture_table_spruce", "yule_furniture_table_dark_oak" };
+        "yule_furniture_table_spruce", "yule_furniture_table_dark_oak", "yule_chair_plain_oak",
+        "yule_chair_plain_spruce", "yule_chair_plain_dark_oak", "yule_stool_plain_oak", "yule_stool_plain_spruce",
+        "yule_stool_plain_dark_oak" };
 
     public static final String[] WOODS = { "oak", "spruce", "dark_oak" };
 
-    public static final float[][] BOUNDS = { { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.9F, 0.8125F }, // chair_oak
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.9F, 0.8125F }, // chair_spruce
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.9F, 0.8125F }, // chair_dark_oak
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.4688F, 0.8125F }, // stool_oak
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.4688F, 0.8125F }, // stool_spruce
-        { 0.1875F, 0.0F, 0.1875F, 0.8125F, 0.4688F, 0.8125F }, // stool_dark_oak
-        { 0.0F, 0.0F, 0.0F, 1.0F, 0.875F, 1.0F }, // table_oak
-        { 0.0F, 0.0F, 0.0F, 1.0F, 0.875F, 1.0F }, // table_spruce
-        { 0.0F, 0.0F, 0.0F, 1.0F, 0.875F, 1.0F }, // table_dark_oak
+    public static final float[][] BOUNDS = { { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.9F, 0.825F }, // chair_oak
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.9F, 0.825F }, // chair_spruce
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.9F, 0.825F }, // chair_dark_oak
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.55F, 0.825F }, // stool_oak
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.55F, 0.825F }, // stool_spruce
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.55F, 0.825F }, // stool_dark_oak
+        { 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F }, // table_oak
+        { 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F }, // table_spruce
+        { 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F }, // table_dark_oak
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.9F, 0.8375F }, // chair_plain_oak
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.9F, 0.8375F }, // chair_plain_spruce
+        { 0.1563F, 0.0F, 0.1875F, 0.8438F, 0.9F, 0.8375F }, // chair_plain_dark_oak
+        { 0.1563F, 0.0F, 0.1563F, 0.8438F, 0.4625F, 0.8438F }, // stool_plain_oak
+        { 0.1563F, 0.0F, 0.1563F, 0.8438F, 0.4625F, 0.8438F }, // stool_plain_spruce
+        { 0.1563F, 0.0F, 0.1563F, 0.8438F, 0.4625F, 0.8438F }, // stool_plain_dark_oak
     };
 
     private static final int[] LIGHT = new int[NAMES.length];
@@ -48,15 +58,35 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
     }
 
     public static boolean isChairMeta(int meta) {
-        return meta >= 0 && meta < 3;
+        return (meta >= 0 && meta < 3) || (meta >= 9 && meta < 12);
     }
 
     public static boolean isStoolMeta(int meta) {
-        return meta >= 3 && meta < 6;
+        return (meta >= 3 && meta < 6) || (meta >= 12 && meta < 15);
     }
 
     public static boolean isTableMeta(int meta) {
         return meta >= 6 && meta < 9;
+    }
+
+    public static boolean isPlainSeatMeta(int meta) {
+        return (meta >= 9 && meta < 12) || (meta >= 12 && meta < 15);
+    }
+
+    public static double getSeatTop(int meta) {
+        if (meta >= 0 && meta < 3) {
+            return 0.6125D; // cushioned chair
+        }
+        if (meta >= 3 && meta < 6) {
+            return 0.55D; // cushioned stool
+        }
+        if (meta >= 9 && meta < 12) {
+            return 0.5375D; // plain wooden chair
+        }
+        if (meta >= 12 && meta < 15) {
+            return 0.4625D; // plain wooden stool
+        }
+        return 0.5D;
     }
 
     public static String getWoodName(int meta) {
@@ -70,17 +100,9 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
         boolean chair = isChairMeta(meta);
         boolean stool = isStoolMeta(meta);
         if (!chair && !stool) {
-            net.minecraft.item.ItemStack heldTable = player.getCurrentEquippedItem();
-            if (heldTable != null && heldTable.getItem() instanceof net.minecraft.item.ItemBlock) {
-                return false;
-            }
             return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
         }
         if (player.isSneaking()) {
-            return false;
-        }
-        net.minecraft.item.ItemStack held = player.getCurrentEquippedItem();
-        if (held != null && held.getItem() instanceof net.minecraft.item.ItemBlock) {
             return false;
         }
         if (!world.isRemote) {
@@ -90,7 +112,7 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
             }
             TileEntity tile = world.getTileEntity(x, y, z);
             int rotation = tile instanceof TileEntityYuleDecor ? ((TileEntityYuleDecor) tile).getRotation() : 0;
-            double seatTop = chair ? 0.575D : 0.469D;
+            double seatTop = getSeatTop(meta);
             if (!YuleSeating.sit(world, x, y, z, player, seatTop, rotation) && player.ridingEntity == null) {
                 player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.seat.occupied"));
             }
@@ -148,14 +170,22 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
         return result;
     }
 
+    /** Whether a hex table/counter block sits next to this table cell and hides the shared leg. */
+    private static boolean isCounterNeighbour(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        return block == ModBlocks.yuleCrate || block == ModBlocks.yuleKitchen;
+    }
+
     /** Whether the table at x,y,z needs a leg at the given local corner (cornerX/cornerZ are -1 or +1). */
     public static boolean hasTableLegAt(World world, int x, int y, int z, int meta, int cornerX, int cornerZ) {
         Set<Long> component = getTableComponent(world, x, y, z, meta);
+        int nx = x + (cornerX < 0 ? -1 : 1);
+        int nz = z + (cornerZ < 0 ? -1 : 1);
+        boolean hasXNeighbour = component.contains(pack(nx, y, z)) || isCounterNeighbour(world, nx, y, z);
+        boolean hasZNeighbour = component.contains(pack(x, y, nz)) || isCounterNeighbour(world, x, y, nz);
         if (component.size() <= 1) {
-            return true;
+            return !hasXNeighbour && !hasZNeighbour;
         }
-        boolean hasXNeighbour = component.contains(pack(x + (cornerX < 0 ? -1 : 1), y, z));
-        boolean hasZNeighbour = component.contains(pack(x, y, z + (cornerZ < 0 ? -1 : 1)));
         return !hasXNeighbour && !hasZNeighbour;
     }
 

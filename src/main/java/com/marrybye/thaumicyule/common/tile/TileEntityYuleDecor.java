@@ -9,7 +9,6 @@ import net.minecraft.tileentity.TileEntity;
 
 import com.marrybye.thaumicyule.common.block.BlockYuleDecor;
 import com.marrybye.thaumicyule.common.block.BlockYuleDecorCozy;
-import com.marrybye.thaumicyule.common.block.BlockYuleFurniture;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
@@ -45,9 +44,10 @@ public class TileEntityYuleDecor extends TileEntity {
     private int animType;
     private int animParam;
     private int animTicks;
-    /** Server-side music-box song selection (0..2) cycled by right-click. */
+    /** Music-box song selection (0..2), controlled from the music-box GUI. */
     private int musicSong;
-    private int ambientSparkleCooldown;
+    private boolean musicPlaying;
+    private int musicTicksLeft;
 
     public void setGiftRarity(YuleMailboxRarity rarity) {
         giftRarity = rarity == null ? -1 : rarity.ordinal();
@@ -141,6 +141,12 @@ public class TileEntityYuleDecor extends TileEntity {
     }
 
     public void triggerAnimation(int type, int param) {
+        if (type == YuleAnim.MUSIC_BOX_STOP) {
+            animType = 0;
+            animParam = 0;
+            animTicks = 0;
+            return;
+        }
         animType = type;
         animParam = param;
         animTicks = YuleAnim.durationTicks(type, param);
@@ -169,13 +175,68 @@ public class TileEntityYuleDecor extends TileEntity {
     }
 
     public int getMusicSong() {
-        return musicSong;
+        return Math.max(0, Math.min(YuleSounds.musicBoxSongCount() - 1, musicSong));
     }
 
-    public int nextMusicSong() {
-        musicSong = (musicSong + 1) % YuleSounds.musicBoxSongCount();
+    public boolean isMusicPlaying() {
+        return musicPlaying;
+    }
+
+    public int getMusicTicksLeft() {
+        return musicTicksLeft;
+    }
+
+    private int clampMusicSong(int song) {
+        return Math.max(0, Math.min(YuleSounds.musicBoxSongCount() - 1, song));
+    }
+
+    /** Selects a melody in the music-box GUI; changing selection while playing is refused. */
+    public void selectMusicSong(int song) {
+        if (musicPlaying) {
+            return;
+        }
+        int safe = clampMusicSong(song);
+        if (musicSong == safe) {
+            return;
+        }
+        musicSong = safe;
+        syncMusicState();
+    }
+
+    public void startMusicBox(int song) {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        musicSong = clampMusicSong(song);
+        musicPlaying = true;
+        musicTicksLeft = YuleSounds.musicBoxDurationTicks(musicSong);
         markDirty();
-        return musicSong;
+        worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yuleDecorFestive, YuleAnim.MUSIC_BOX, musicSong);
+        worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+    }
+
+    public void stopMusicBox() {
+        stopMusicBox(true);
+    }
+
+    private void stopMusicBox(boolean sendEvent) {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        boolean wasPlaying = musicPlaying;
+        musicPlaying = false;
+        musicTicksLeft = 0;
+        if (sendEvent && wasPlaying) {
+            worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yuleDecorFestive, YuleAnim.MUSIC_BOX_STOP, 0);
+        }
+        syncMusicState();
+    }
+
+    private void syncMusicState() {
+        if (worldObj != null && !worldObj.isRemote) {
+            markDirty();
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
     }
 
     @Override
@@ -185,7 +246,18 @@ public class TileEntityYuleDecor extends TileEntity {
 
     @Override
     public void updateEntity() {
-        if (worldObj == null || !worldObj.isRemote) {
+        if (worldObj == null) {
+            return;
+        }
+        if (!worldObj.isRemote) {
+            if (musicPlaying) {
+                if (musicTicksLeft > 0) {
+                    musicTicksLeft--;
+                }
+                if (musicTicksLeft <= 0) {
+                    stopMusicBox(true);
+                }
+            }
             return;
         }
         Block block = worldObj.getBlock(xCoord, yCoord, zCoord);
@@ -195,149 +267,14 @@ public class TileEntityYuleDecor extends TileEntity {
         int meta = worldObj.getBlockMetadata(xCoord, yCoord, zCoord);
         BlockYuleDecor decor = (BlockYuleDecor) block;
         if (animTicks > 0) {
-            updateReactionParticles(decor, block, meta);
             animTicks--;
         }
-        if (ambientSparkleCooldown > 0) {
-            ambientSparkleCooldown--;
-        } else {
-            ambientSparkleCooldown = 38 + worldObj.rand.nextInt(46);
-            updateAmbientSparkles(decor, block, meta);
-        }
+        // Only logically burning objects (fireplaces and candles) emit ambient fire/smoke particles.
         if (block == ModBlocks.yuleDecorCozy && BlockYuleDecorCozy.isFireplaceMeta(meta)) {
             updateFireplace(decor, meta);
         } else if (isCandle(block, meta)) {
             updateCandles(decor, meta);
-        } else if (block == ModBlocks.yuleDecor && meta == 14) {
-            updateLantern(decor, meta);
         }
-    }
-
-    private void updateReactionParticles(BlockYuleDecor decor, Block block, int meta) {
-        switch (animType) {
-            case YuleAnim.MUSIC_BOX:
-                if (animTicks % 5 == 0) {
-                    spawnAtLocal(
-                        decor,
-                        meta,
-                        4.0F + worldObj.rand.nextFloat() * 8.0F,
-                        12.0F + worldObj.rand.nextFloat() * 6.0F,
-                        4.0F + worldObj.rand.nextFloat() * 8.0F,
-                        "magicCrit",
-                        0.0D,
-                        0.03D,
-                        0.0D);
-                }
-                break;
-            case YuleAnim.KETTLE:
-                if (animTicks % 3 == 0) {
-                    spawnAtLocal(
-                        decor,
-                        meta,
-                        10.0F,
-                        9.0F,
-                        8.0F,
-                        "smoke",
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.02D,
-                        0.06D,
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.02D);
-                }
-                break;
-            case YuleAnim.SHAKE:
-                if (animTicks % 2 == 0) {
-                    spawnAtLocal(
-                        decor,
-                        meta,
-                        5.0F + worldObj.rand.nextFloat() * 6.0F,
-                        4.0F + worldObj.rand.nextFloat() * 7.0F,
-                        5.0F + worldObj.rand.nextFloat() * 6.0F,
-                        "snowshovel",
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.08D,
-                        0.04D,
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.08D);
-                }
-                break;
-            case YuleAnim.CHOMP:
-            case YuleAnim.DANCE:
-            case YuleAnim.BELL:
-            case YuleAnim.SPIN:
-                if (animTicks % 6 == 0) {
-                    spawnAtLocal(
-                        decor,
-                        meta,
-                        5.0F + worldObj.rand.nextFloat() * 6.0F,
-                        8.0F + worldObj.rand.nextFloat() * 5.0F,
-                        5.0F + worldObj.rand.nextFloat() * 6.0F,
-                        animTicks % 12 == 0 ? "fireworksSpark" : "magicCrit",
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.05D,
-                        0.045D,
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.05D);
-                }
-                break;
-            default:
-                if (animTicks % 7 == 0) {
-                    spawnAtLocal(
-                        decor,
-                        meta,
-                        5.0F + worldObj.rand.nextFloat() * 6.0F,
-                        7.0F + worldObj.rand.nextFloat() * 6.0F,
-                        5.0F + worldObj.rand.nextFloat() * 6.0F,
-                        "fireworksSpark",
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.04D,
-                        0.04D,
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.04D);
-                }
-                break;
-        }
-    }
-
-    private void updateAmbientSparkles(BlockYuleDecor decor, Block block, int meta) {
-        if (block == ModBlocks.yuleGift || block == ModBlocks.yuleCrate) {
-            return;
-        }
-        if (block == ModBlocks.yuleDecorCozy && meta == 13 && worldObj.rand.nextInt(3) == 0) {
-            spawnAtLocal(decor, meta, 8.0F, 4.6F, 8.0F, "smoke", 0.0D, 0.025D, 0.0D);
-            return;
-        }
-        if (!isShiny(block, meta)) {
-            return;
-        }
-        float py = (block == ModBlocks.yuleDecorFestive && meta <= 3) ? 9.0F : 11.0F;
-        spawnAtLocal(
-            decor,
-            meta,
-            3.0F + worldObj.rand.nextFloat() * 10.0F,
-            py * 0.55F + worldObj.rand.nextFloat() * py * 0.5F,
-            3.0F + worldObj.rand.nextFloat() * 10.0F,
-            worldObj.rand.nextBoolean() ? "fireworksSpark" : "magicCrit",
-            0.0D,
-            0.015D,
-            0.0D);
-    }
-
-    public static boolean isShiny(Block block, int meta) {
-        if (block == ModBlocks.yuleDecorFestive) {
-            return meta <= 7 || meta == 15;
-        }
-        if (block == ModBlocks.yuleDecor) {
-            return meta == 0 || meta == 1
-                || meta == 2
-                || meta == 5
-                || meta == 8
-                || meta == 9
-                || meta == 14
-                || meta == 15;
-        }
-        if (block == ModBlocks.yuleDecorCozy) {
-            return (meta >= 2 && meta <= 9) || meta == 11 || meta == 12;
-        }
-        if (block == ModBlocks.yuleDecorExtra) {
-            return meta <= 2;
-        }
-        if (block == ModBlocks.yuleFurniture) {
-            return BlockYuleFurniture.isTableMeta(meta);
-        }
-        return false;
     }
 
     private boolean isCandle(Block block, int meta) {
@@ -353,10 +290,24 @@ public class TileEntityYuleDecor extends TileEntity {
     }
 
     private void updateFireplace(BlockYuleDecor decor, int meta) {
-        if (worldObj.rand.nextInt(3) == 0) {
-            float px = 8.0F + (worldObj.rand.nextFloat() - 0.5F) * 5.5F;
-            float py = 4.6F + worldObj.rand.nextFloat() * 4.6F;
-            float pz = 4.4F + worldObj.rand.nextFloat() * 2.0F;
+        int[] layout = BlockYuleDecorCozy.getFireplaceLayout(worldObj, xCoord, yCoord, zCoord);
+        int width = 1;
+        int height = 1;
+        if (layout != null) {
+            // Only the origin cell of a merged fireplace spawns particles, across the whole enlarged firebox.
+            if (layout[0] != xCoord || layout[1] != yCoord || layout[2] != zCoord) {
+                return;
+            }
+            width = layout[3];
+            height = layout[4];
+        }
+        float openingLeft = 4.5F;
+        float openingRight = width * 16.0F - 4.5F;
+        float openingTop = height * 16.0F - 6.5F;
+        if (worldObj.rand.nextInt(width <= 1 ? 3 : 2) == 0) {
+            float px = openingLeft + 1.0F + worldObj.rand.nextFloat() * (openingRight - openingLeft - 2.0F);
+            float py = 2.2F + worldObj.rand.nextFloat() * Math.max(1.0F, openingTop - 3.0F);
+            float pz = 4.4F + worldObj.rand.nextFloat() * 2.2F;
             spawnAtLocal(
                 decor,
                 meta,
@@ -371,8 +322,8 @@ public class TileEntityYuleDecor extends TileEntity {
                 spawnAtLocal(
                     decor,
                     meta,
-                    8.0F + (worldObj.rand.nextFloat() - 0.5F) * 4.0F,
-                    14.5F,
+                    openingLeft + 1.0F + worldObj.rand.nextFloat() * (openingRight - openingLeft - 2.0F),
+                    height * 16.0F - 1.2F,
                     4.4F,
                     "smoke",
                     (worldObj.rand.nextDouble() - 0.5D) * 0.015D,
@@ -428,21 +379,6 @@ public class TileEntityYuleDecor extends TileEntity {
         }
     }
 
-    private void updateLantern(BlockYuleDecor decor, int meta) {
-        if (worldObj.rand.nextInt(26) == 0) {
-            spawnAtLocal(
-                decor,
-                meta,
-                8.0F + (worldObj.rand.nextFloat() - 0.5F) * 2.0F,
-                10.5F,
-                8.0F + (worldObj.rand.nextFloat() - 0.5F) * 2.0F,
-                "smoke",
-                0.0D,
-                0.02D,
-                0.0D);
-        }
-    }
-
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
@@ -461,7 +397,15 @@ public class TileEntityYuleDecor extends TileEntity {
         multiCellY = tag.getInteger("MultiCellY");
         multiCellZ = tag.getInteger("MultiCellZ");
         multiPart = tag.getBoolean("MultiPart");
-        musicSong = tag.getInteger("MusicSong");
+        musicSong = Math.max(0, Math.min(YuleSounds.musicBoxSongCount() - 1, tag.getInteger("MusicSong")));
+        if (worldObj != null && worldObj.isRemote) {
+            musicPlaying = tag.getBoolean("MusicPlaying");
+            musicTicksLeft = tag.getInteger("MusicTicksLeft");
+        } else {
+            // Reloaded worlds always start with the music box stopped and remembering only the selected tune.
+            musicPlaying = false;
+            musicTicksLeft = 0;
+        }
     }
 
     @Override
@@ -495,6 +439,17 @@ public class TileEntityYuleDecor extends TileEntity {
         if (musicSong != 0) {
             tag.setInteger("MusicSong", musicSong);
         }
+        if (musicPlaying) {
+            tag.setBoolean("MusicPlaying", true);
+            tag.setInteger("MusicTicksLeft", musicTicksLeft);
+        }
+    }
+
+    @Override
+    public net.minecraft.util.AxisAlignedBB getRenderBoundingBox() {
+        // Generous box covering enlarged multi-block decorations and merged up-to-3x2 fireplaces around this cell.
+        return net.minecraft.util.AxisAlignedBB
+            .getBoundingBox(xCoord - 2, yCoord - 1, zCoord - 2, xCoord + 3, yCoord + 3, zCoord + 3);
     }
 
     @Override

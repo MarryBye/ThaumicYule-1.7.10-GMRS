@@ -117,13 +117,23 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             6);
         builder.integer(
             festival,
+            "config.thaumicyule.treeGiftSpawnRadius",
+            "config.thaumicyule.treeGiftSpawnRadius.tooltip",
+            () -> Config.treeGiftSpawnRadius,
+            value -> Config.treeGiftSpawnRadius = value,
+            256,
+            16,
+            512,
+            16);
+        builder.integer(
+            festival,
             "config.thaumicyule.treeGiftIntervalTicks",
             "config.thaumicyule.treeGiftIntervalTicks.tooltip",
             () -> Config.treeGiftIntervalTicks,
             value -> Config.treeGiftIntervalTicks = value,
-            3600,
+            6000,
             40,
-            7200,
+            12000,
             20);
         builder.integer(
             festival,
@@ -131,9 +141,9 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.treeGiftIntervalPerLevel.tooltip",
             () -> Config.treeGiftIntervalPerLevel,
             value -> Config.treeGiftIntervalPerLevel = value,
-            180,
+            300,
             0,
-            600,
+            1200,
             10);
 
         ConfigCategory mailbox = builder.category("mailbox", "config.thaumicyule.category.mailbox", UiIcons.PAPER);
@@ -143,10 +153,19 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             "config.thaumicyule.mailboxIntervalMinutes.tooltip",
             () -> Config.mailboxIntervalMinutes,
             value -> Config.mailboxIntervalMinutes = value,
-            60,
+            10,
             1,
             1440,
             5);
+        builder.integer(
+            mailbox,
+            "config.thaumicyule.mailboxUncommonFestivalLevel",
+            "config.thaumicyule.mailboxUncommonFestivalLevel.tooltip",
+            () -> Config.mailboxUncommonFestivalLevel,
+            value -> Config.mailboxUncommonFestivalLevel = value,
+            2,
+            2,
+            8);
         builder.integer(
             mailbox,
             "config.thaumicyule.mailboxRareFestivalLevel",
@@ -154,25 +173,25 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             () -> Config.mailboxRareFestivalLevel,
             value -> Config.mailboxRareFestivalLevel = value,
             3,
-            1,
-            8);
-        builder.integer(
-            mailbox,
-            "config.thaumicyule.mailboxEpicFestivalLevel",
-            "config.thaumicyule.mailboxEpicFestivalLevel.tooltip",
-            () -> Config.mailboxEpicFestivalLevel,
-            value -> Config.mailboxEpicFestivalLevel = value,
-            5,
-            2,
+            3,
             9);
         builder.integer(
             mailbox,
-            "config.thaumicyule.mailboxLegendaryFestivalLevel",
-            "config.thaumicyule.mailboxLegendaryFestivalLevel.tooltip",
-            () -> Config.mailboxLegendaryFestivalLevel,
-            value -> Config.mailboxLegendaryFestivalLevel = value,
+            "config.thaumicyule.mailboxSuperRareFestivalLevel",
+            "config.thaumicyule.mailboxSuperRareFestivalLevel.tooltip",
+            () -> Config.mailboxSuperRareFestivalLevel,
+            value -> Config.mailboxSuperRareFestivalLevel = value,
+            5,
+            4,
+            10);
+        builder.integer(
+            mailbox,
+            "config.thaumicyule.mailboxUniqueFestivalLevel",
+            "config.thaumicyule.mailboxUniqueFestivalLevel.tooltip",
+            () -> Config.mailboxUniqueFestivalLevel,
+            value -> Config.mailboxUniqueFestivalLevel = value,
             7,
-            3,
+            5,
             10);
 
         ConfigCategory table = builder.category("table", "config.thaumicyule.category.table", UiIcons.PORKCHOP);

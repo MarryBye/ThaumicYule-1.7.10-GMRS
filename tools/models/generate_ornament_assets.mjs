@@ -17,22 +17,21 @@ const modelDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/model
 const texDir = path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/models');
 const sourceDir = path.join(scriptDir, 'source');
 
+// Shared 24-colour palette. Keep order in sync with YuleHangingRegistry.COLOR_IDS and the catalog icon generator below.
+const PALETTE_IDS = ['red', 'gold', 'blue', 'green', 'purple', 'orange', 'aqua', 'rose', 'amber', 'silver', 'crimson',
+  'jade', 'radiant', 'prismatic', 'midnight', 'emerald', 'ice', 'coral', 'violet', 'lime', 'teal', 'bronze', 'ivory',
+  'obsidian'];
+const PALETTE_RGBS = {
+  red: [200, 48, 54], gold: [245, 190, 68], blue: [68, 122, 232], green: [62, 168, 94], purple: [162, 98, 218],
+  orange: [245, 128, 100], aqua: [78, 202, 218], rose: [240, 128, 174], amber: [250, 168, 58], silver: [200, 210, 220],
+  crimson: [180, 34, 68], jade: [68, 180, 148], radiant: [255, 225, 140], prismatic: [224, 116, 255],
+  midnight: [78, 68, 178], emerald: [38, 192, 128], ice: [170, 232, 255], coral: [255, 128, 112],
+  violet: [136, 92, 224], lime: [168, 224, 84], teal: [48, 176, 172], bronze: [192, 128, 68], ivory: [238, 228, 204],
+  obsidian: [62, 54, 88]
+};
+
 const BAUBLE_COLORS = {
-  red: [200, 48, 54],
-  gold: [245, 190, 68],
-  blue: [68, 122, 232],
-  green: [62, 168, 94],
-  ice: [170, 232, 255],
-  emerald: [38, 192, 128],
-  purple: [162, 98, 218],
-  orange: [245, 128, 100],
-  aqua: [78, 202, 218],
-  rose: [240, 128, 174],
-  amber: [250, 168, 58],
-  crimson: [180, 34, 68],
-  jade: [68, 180, 148],
-  prismatic: [224, 116, 255],
-  midnight: [78, 68, 178]
+  ...PALETTE_RGBS
 };
 
 const NEW_LINE_COLORS = {
@@ -45,7 +44,16 @@ const NEW_LINE_COLORS = {
   jade: [70, 180, 150],
   radiant: [255, 225, 140],
   prismatic: [225, 120, 255],
-  midnight: [80, 70, 180]
+  midnight: [80, 70, 180],
+  emerald: [48, 204, 138],
+  ice: [176, 234, 255],
+  coral: [255, 136, 120],
+  violet: [142, 98, 230],
+  lime: [176, 230, 92],
+  teal: [56, 184, 180],
+  bronze: [200, 136, 78],
+  ivory: [244, 234, 210],
+  obsidian: [68, 60, 94]
 };
 
 const CANDLE_ORNAMENTS = {
@@ -55,11 +63,7 @@ const CANDLE_ORNAMENTS = {
 };
 
 const TOPPERS = {
-  crimson: [220, 60, 70],
-  gold: [245, 195, 70],
-  azure: [90, 165, 245],
-  emerald: [75, 200, 120],
-  frost: [175, 235, 255]
+  ...PALETTE_RGBS
 };
 
 function decodePng(file) {
@@ -350,10 +354,32 @@ for (const [category, def] of Object.entries({
   }
 }
 
+// Neutral tinsel model: lets the renderer tint animated tinsel ribbons in world space.
+{
+  const template = JSON.parse(fs.readFileSync(path.join(modelDir, 'yule_tinsel_red.json'), 'utf8'));
+  const base = decodePng(path.join(texDir, 'yule_tinsel_red_0.png'));
+  const out = new Uint8Array(base.w * base.h * 4);
+  for (let i = 0; i < base.w * base.h; i++) {
+    const o = i * 4;
+    const a = base.rgba[o + 3];
+    if (a === 0) continue;
+    const lum = (0.299 * base.rgba[o] + 0.587 * base.rgba[o + 1] + 0.114 * base.rgba[o + 2]) / 255;
+    const v = Math.round(180 + lum * 75);
+    out[o] = out[o + 1] = out[o + 2] = v;
+    out[o + 3] = a;
+  }
+  fs.writeFileSync(path.join(texDir, 'yule_tinsel_cycle_0.png'), encodePng(out, base.w, base.h));
+  template.name = 'yule_tinsel_cycle';
+  template.textures = ['yule_tinsel_cycle_0.png'];
+  fs.writeFileSync(path.join(modelDir, 'yule_tinsel_cycle.json'), JSON.stringify(template) + '\n');
+}
+
 // Neutral-bulb garland model: the renderer tints this in world space so every bulb cycles through rainbow colours.
 {
   const luminance = decodePng(path.join(sourceDir, 'happy_holidays', 'red_christmas_lights.png'));
   const out = new Uint8Array(luminance.w * luminance.h * 4);
+  const wireOut = new Uint8Array(luminance.w * luminance.h * 4);
+  const bulbOut = new Uint8Array(luminance.w * luminance.h * 4);
   for (let i = 0; i < luminance.w * luminance.h; i++) {
     const o = i * 4;
     const r = luminance.rgba[o], g = luminance.rgba[o + 1], b = luminance.rgba[o + 2], a = luminance.rgba[o + 3];
@@ -362,11 +388,21 @@ for (const [category, def] of Object.entries({
     const v = isBulb ? 255 : 64;
     out[o] = out[o + 1] = out[o + 2] = v;
     out[o + 3] = a;
+    if (isBulb) {
+      // Bulb-only mask: tinted per segment by the renderer for colour/on-off animations.
+      bulbOut[o] = bulbOut[o + 1] = bulbOut[o + 2] = 255;
+      bulbOut[o + 3] = a;
+    } else {
+      // Wire-only mask: drawn untinted so the chain keeps its own dark cord colour when bulbs blink or change hue.
+      wireOut[o] = 52;
+      wireOut[o + 1] = 56;
+      wireOut[o + 2] = 64;
+      wireOut[o + 3] = a;
+    }
   }
-  fs.writeFileSync(
-    path.join(texDir, 'yule_lights_cycle_0.png'),
-    encodePng(out, luminance.w, luminance.h)
-  );
+  fs.writeFileSync(path.join(texDir, 'yule_lights_cycle_0.png'), encodePng(out, luminance.w, luminance.h));
+  fs.writeFileSync(path.join(texDir, 'yule_lights_wire_0.png'), encodePng(wireOut, luminance.w, luminance.h));
+  fs.writeFileSync(path.join(texDir, 'yule_lights_bulb_0.png'), encodePng(bulbOut, luminance.w, luminance.h));
   const template = JSON.parse(fs.readFileSync(path.join(modelDir, 'yule_lights_red.json'), 'utf8'));
   template.name = 'yule_lights_cycle';
   template.textures = ['yule_lights_cycle_0.png'];
@@ -505,4 +541,185 @@ for (const [id, rgb] of Object.entries(TOPPERS)) {
   };
   fs.writeFileSync(path.join(modelDir, model.name + '.json'), JSON.stringify(model) + '\n');
 }
-console.log('Generated baubles, garland/tinsel variants, cycle garland, candle ornaments and topper models/textures.');
+// ---------------------------------------------------------------------------------------------------------------
+// Unique animated bauble models (24 = 8 native tree levels x 3 unique styles) and catalog item icons for all 120
+// variants per category. Unique baubles use patterned glossy textures; RenderYuleTree spins, pulses or bobs them.
+// ---------------------------------------------------------------------------------------------------------------
+function makeUniqueBaubleTexture(rgb, style, levelIndex) {
+  const size = 16;
+  const out = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x + 0.5) / size;
+      const v = (y + 0.5) / size;
+      const edge = Math.min(u, 1 - u, v, 1 - v) * 2;
+      const bevel = 0.72 + 0.28 * Math.min(1, edge * 3.5);
+      let shade = (0.42 + 0.68 * Math.pow(1 - v, 0.7)) * bevel;
+      if (style === 0) {
+        // Snowflake star pattern (spinning unique bauble).
+        const cx = Math.abs(x - 7.5), cy = Math.abs(y - 7.5);
+        if (cx < 0.8 && cy < 5.5 || cy < 0.8 && cx < 5.5 || Math.abs(cx - cy) < 0.7 && cx < 4.2) shade = 1.35;
+      } else if (style === 1) {
+        // Concentric diamond rings (pulsing unique bauble).
+        const d = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+        if (Math.abs(d - 4.0) < 0.7 || Math.abs(d - 7.5) < 0.6) shade = 1.3;
+      } else {
+        // Diagonal ribbon spiral (bobbing unique bauble).
+        const band = (x + y + levelIndex) % 6;
+        if (band === 0 || band === 1) shade = 1.28;
+      }
+      const o = (y * size + x) * 4;
+      out[o] = Math.max(0, Math.min(255, Math.round(rgb[0] * shade + (shade > 1.2 ? 60 : 0))));
+      out[o + 1] = Math.max(0, Math.min(255, Math.round(rgb[1] * shade + (shade > 1.2 ? 60 : 0))));
+      out[o + 2] = Math.max(0, Math.min(255, Math.round(rgb[2] * shade + (shade > 1.2 ? 60 : 0))));
+      out[o + 3] = 255;
+    }
+  }
+  // Crisp glints.
+  for (const [gx, gy] of [[3, 3], [4, 2], [11, 4], [5, 11], [12, 11]]) {
+    const o = (gy * size + gx) * 4;
+    out[o] = 255; out[o + 1] = 250; out[o + 2] = 224;
+  }
+  return encodePng(out, size, size);
+}
+
+for (let levelIndex = 0; levelIndex < 8; levelIndex++) {
+  for (let style = 0; style < 3; style++) {
+    const idx = levelIndex * 3 + style;
+    const colorId = PALETTE_IDS[idx];
+    const rgb = PALETTE_RGBS[colorId];
+    const texName = `yule_bauble_unique_${idx}_0.png`;
+    fs.writeFileSync(path.join(texDir, texName), makeUniqueBaubleTexture(rgb, style, levelIndex));
+    const textures = [texName, 'yule_bauble_cap.png'];
+    const { quads, bounds, addQuad } = makeQuadAdder();
+    const half = 2.9;
+    const centerY = 5.15;
+    const y0 = centerY - half;
+    const y1 = centerY + half;
+    addBox(addQuad, 0, 8 - half, y0, 8 - half, 8 + half, y1, 8 + half, [0, 0, 1, 1]);
+    if (style === 0) {
+      // Four tiny corner studs for the snowflake spinner.
+      for (const cx of [2.35, 11.35]) {
+        for (const cz of [2.35, 11.35]) {
+          addBox(addQuad, 0, cx, 4.85, cz, cx + 2.3, 5.45, cz + 2.3, [0, 0, 1, 1]);
+        }
+      }
+    } else if (style === 1) {
+      // Halo cube ring for the pulsing lantern.
+      addBox(addQuad, 0, 4.4, 8.35, 4.4, 11.6, 9.35, 11.6, [0, 0, 1, 1]);
+    } else {
+      // Top and bottom bobbing caps.
+      addBox(addQuad, 0, 5.4, y1, 5.4, 10.6, y1 + 1.1, 10.6, [0, 0, 1, 1]);
+      addBox(addQuad, 0, 5.8, y0 - 1.0, 5.8, 10.2, y0, 10.2, [0, 0, 1, 1]);
+    }
+    addBox(addQuad, 1, 7.15, y1 - 0.35, 7.15, 8.85, y1 + 0.8, 8.85, [0, 0, 0.25, 0.25]);
+    addBox(addQuad, 1, 7.65, y1 + 0.8, 7.85, 8.35, y1 + 1.65, 8.15, [0, 0, 0.12, 0.2]);
+    const model = { name: `yule_bauble_unique_${idx}`, bounds: bounds.map(round), textures, quads };
+    fs.writeFileSync(path.join(modelDir, model.name + '.json'), JSON.stringify(model) + '\n');
+  }
+}
+
+function makeCatalogIcon(category, rgb, rarityIndex, levelIndex, style) {
+  const size = 16;
+  const buf = new Uint8Array(size * size * 4);
+  const set = (x, y, c, a = 255) => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    const o = (y * size + x) * 4;
+    buf[o] = Math.max(0, Math.min(255, Math.round(c[0])));
+    buf[o + 1] = Math.max(0, Math.min(255, Math.round(c[1])));
+    buf[o + 2] = Math.max(0, Math.min(255, Math.round(c[2])));
+    buf[o + 3] = a;
+  };
+  const outline = [26, 30, 36];
+  const dark = [rgb[0] * 0.45, rgb[1] * 0.45, rgb[2] * 0.45];
+  const light = [Math.min(255, rgb[0] * 1.25 + 30), Math.min(255, rgb[1] * 1.25 + 30), Math.min(255, rgb[2] * 1.25 + 30)];
+  const rarityAccent = [[236, 240, 246], [112, 224, 140], [96, 196, 255], [190, 118, 255], [255, 214, 96]][rarityIndex];
+  const sparkle = (x, y, c = [255, 250, 220]) => {
+    set(x, y, c);
+    set(x - 1, y, c, 130); set(x + 1, y, c, 130); set(x, y - 1, c, 130); set(x, y + 1, c, 130);
+  };
+  if (category === 'bauble') {
+    for (let y = 3; y <= 12; y++) {
+      for (let x = 3; x <= 12; x++) {
+        const dx = Math.abs(x - 7.5), dy = Math.abs(y - 7.5);
+        if (dx + dy > 8.2) continue;
+        let c = rgb;
+        if (dx + dy > 6.8) c = outline;
+        else if (x <= 5 && y <= 6) c = light;
+        else if (x >= 10 || y >= 11) c = dark;
+        else if (rarityIndex >= 2 && ((x + y + style) % 5 === 0)) c = rarityAccent;
+        set(x, y, c);
+      }
+    }
+    // Metal cap and loop.
+    set(7, 1, outline); set(8, 1, outline); set(6, 2, outline); set(9, 2, outline);
+    set(7, 2, [206, 214, 224]); set(8, 2, [154, 164, 176]);
+    set(7, 3, [154, 164, 176]); set(8, 3, [184, 194, 206]);
+    if (rarityIndex === 4) {
+      sparkle(4, 4, [255, 250, 220]);
+      sparkle(11, 9, rarityAccent);
+      if (style === 0) { set(7, 0, rarityAccent); set(8, 0, rarityAccent); }
+    } else if (rarityIndex >= 2) {
+      set(4 + style * 2, 5, rarityAccent);
+    }
+  } else if (category === 'garland') {
+    // Wavy wire with 4 bulbs.
+    for (let x = 1; x <= 14; x++) {
+      const y = 7 + Math.round(Math.sin((x + style * 2) * 0.9) * 2.2);
+      set(x, y, [58, 62, 70]);
+      set(x, y + 1, [36, 40, 46]);
+    }
+    const bulbs = [[3, 0], [7, 1], [11, 0], [13, 2]];
+    for (const [bx, phase] of bulbs) {
+      const by = 7 + Math.round(Math.sin((bx + style * 2) * 0.9) * 2.2) - 2 + (phase % 2);
+      const c = (rarityIndex >= 2 && (bx + style) % 3 === 0) ? rarityAccent : rgb;
+      set(bx, by, c); set(bx + 1, by, c); set(bx, by + 1, dark); set(bx + 1, by + 1, c);
+      set(bx, by - 1, light); set(bx + 1, by - 1, c);
+    }
+    if (rarityIndex === 4) { sparkle(3, 12, [255, 250, 220]); sparkle(12, 3, rarityAccent); }
+    else if (rarityIndex >= 2) { set(2 + style * 3, 12, rarityAccent); }
+  } else if (category === 'tinsel') {
+    for (let x = 1; x <= 14; x++) {
+      const y = 8 + Math.round(Math.sin((x + style * 2) * 1.1) * 3);
+      set(x, y, light);
+      set(x, y + 1, rgb);
+      set(x, y + 2, dark);
+      if (rarityIndex >= 2 && (x + style) % 4 === 0) set(x, y - 1, rarityAccent);
+    }
+    if (rarityIndex === 4) { sparkle(2, 4, [255, 250, 220]); sparkle(13, 12, rarityAccent); }
+    else if (rarityIndex >= 2) { set(4 + style * 2, 3, rarityAccent); }
+  } else {
+    // Topper star cube with corner crown cubes.
+    const drawBox = (x0, y0, w, h, c) => {
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+        set(x, y, (x === x0 || x === x0 + w - 1 || y === y0 || y === y0 + h - 1) ? outline : c);
+      }
+    };
+    drawBox(5, 5, 6, 6, rgb);
+    drawBox(4, 3, 2, 2, light); drawBox(10, 3, 2, 2, light);
+    drawBox(7, 2, 2, 2, light); drawBox(6, 11, 4, 2, dark);
+    set(6, 6, light); set(7, 6, light);
+    if (rarityIndex >= 2) set(9, 9, rarityAccent);
+    if (rarityIndex === 4) { sparkle(2, 4, [255, 250, 220]); sparkle(13, 10, rarityAccent); set(7, 0, rarityAccent); set(8, 0, rarityAccent); }
+  }
+  return encodePng(buf, size, size);
+}
+
+const CATEGORIES = ['bauble', 'garland', 'tinsel', 'topper'];
+for (const category of CATEGORIES) {
+  for (let levelIndex = 0; levelIndex < 8; levelIndex++) {
+    for (let rarityIndex = 0; rarityIndex < 5; rarityIndex++) {
+      for (let style = 0; style < 3; style++) {
+        const meta = (levelIndex * 5 + rarityIndex) * 3 + style;
+        const colorId = PALETTE_IDS[levelIndex * 3 + style];
+        const icon = makeCatalogIcon(category, PALETTE_RGBS[colorId], rarityIndex, levelIndex, style);
+        fs.writeFileSync(path.join(modRoot, 'src/main/resources/assets/thaumicyule/textures/items',
+          `yule_${category}_icon_${meta}.png`), icon);
+      }
+    }
+  }
+}
+
+console.log(
+  'Generated baubles, garland/tinsel variants, cycle garland/tinsel, candles, toppers, 24 unique baubles and 480 ornament icons.'
+);

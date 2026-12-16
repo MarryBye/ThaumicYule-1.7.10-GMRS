@@ -17,8 +17,9 @@ import com.marrybye.thaumicyule.common.game.YuleTreats;
 /** Metadata item family for tree treats: three types x three tiers (9 variants). */
 public class ItemYuleTreat extends Item {
 
-    private static final String[] TEXTURES = { "treat_cookie", "treat_pumpkin_pie", "treat_cake", "treat_sweet_berries",
-        "treat_glow_berries", "treat_honey", "treat_snowball", "treat_firework_star", "treat_bell" };
+    private static final String[] TEXTURES = { "treat_ginger_bell", "treat_star_bun", "treat_log_roll",
+        "treat_peppermint", "treat_frost_truffle", "treat_aurora_caramel", "treat_spinning_top",
+        "treat_clockwork_snowman", "treat_toy_drum" };
 
     private IIcon[] icons;
 

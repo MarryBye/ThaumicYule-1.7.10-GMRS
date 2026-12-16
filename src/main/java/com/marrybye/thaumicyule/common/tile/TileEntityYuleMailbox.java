@@ -8,13 +8,11 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 
 import com.marrybye.thaumicyule.Config;
-import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleMailManager;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
-import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YulePassive;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 
@@ -32,7 +30,6 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
     private int animType;
     private int animParam;
     private int animTicks;
-    private int clientTickCounter;
 
     public void triggerAnimation(int type, int param) {
         animType = type;
@@ -113,38 +110,7 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         }
         if (worldObj.isRemote) {
             if (animTicks > 0) {
-                if (animType == YuleAnim.MAILBOX_OPEN && animTicks % 3 == 0) {
-                    worldObj.spawnParticle(
-                        "magicCrit",
-                        xCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.5D,
-                        yCoord + 0.95D + worldObj.rand.nextDouble() * 0.3D,
-                        zCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.5D,
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.03D,
-                        0.03D,
-                        (worldObj.rand.nextDouble() - 0.5D) * 0.03D);
-                } else if (animType == YuleAnim.MAILBOX_CLAIM && animTicks % 2 == 0) {
-                    double angle = worldObj.rand.nextDouble() * Math.PI * 2.0D;
-                    worldObj.spawnParticle(
-                        animTicks % 4 == 0 ? "fireworksSpark" : "happyVillager",
-                        xCoord + 0.5D + Math.cos(angle) * (0.25D + worldObj.rand.nextDouble() * 0.35D),
-                        yCoord + 0.5D + worldObj.rand.nextDouble() * 0.7D,
-                        zCoord + 0.5D + Math.sin(angle) * (0.25D + worldObj.rand.nextDouble() * 0.35D),
-                        0.0D,
-                        0.04D,
-                        0.0D);
-                }
                 animTicks--;
-            }
-            clientTickCounter++;
-            if (hasPendingGift() && clientTickCounter % 28 == 0) {
-                worldObj.spawnParticle(
-                    clientTickCounter % 56 == 0 ? "fireworksSpark" : "magicCrit",
-                    xCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.4D,
-                    yCoord + 1.55D + worldObj.rand.nextDouble() * 0.25D,
-                    zCoord + 0.5D + (worldObj.rand.nextDouble() - 0.5D) * 0.4D,
-                    0.0D,
-                    0.02D,
-                    0.0D);
             }
             return;
         }
@@ -165,7 +131,6 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
             changed = true;
         }
         if (!hadPending && pendingGift != null) {
-            worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yuleMailbox, YuleAnim.BOUNCE, 0);
             YuleSounds
                 .playAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YuleSounds.JINGLE_BELLS, 0.8F, 1.2F);
         }
@@ -237,20 +202,7 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         if (claimed) {
             syncSharedFields(key);
             sync();
-            worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yuleMailbox, YuleAnim.MAILBOX_CLAIM, 0);
             YuleSounds.playAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YuleSounds.GIFT_OPEN, 0.95F, 1.0F);
-            for (int i = 0; i < 16; i++) {
-                double angle = (Math.PI * 2.0D * i) / 16.0D;
-                YuleParticles.spawn(
-                    worldObj,
-                    i % 3 == 0 ? "fireworksSpark" : "happyVillager",
-                    xCoord + 0.5D + Math.cos(angle) * 0.45D,
-                    yCoord + 0.7D + worldObj.rand.nextDouble() * 0.55D,
-                    zCoord + 0.5D + Math.sin(angle) * 0.45D,
-                    Math.cos(angle) * 0.06D,
-                    0.06D,
-                    Math.sin(angle) * 0.06D);
-            }
         }
         return claimed;
     }

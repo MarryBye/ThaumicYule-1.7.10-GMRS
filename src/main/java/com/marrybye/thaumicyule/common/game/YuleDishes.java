@@ -57,18 +57,6 @@ public final class YuleDishes {
         return index >= 0 && index < REQUIREMENTS.length ? REQUIREMENTS[index] : 0;
     }
 
-    public static int indexOf(ItemStack stack) {
-        if (stack == null || stack.getItem() == null) {
-            return -1;
-        }
-        for (int i = 0; i < COUNT; i++) {
-            if (stack.getItem() == getDishItem(i)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     public static String getNameKey(int index) {
         Item item = getDishItem(index);
         return item == null ? ""

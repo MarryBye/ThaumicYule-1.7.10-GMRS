@@ -1,10 +1,14 @@
 package com.marrybye.thaumicyule;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.thaumicyule.common.ModRecipes;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.command.CommandYule;
+import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
 import com.marrybye.thaumicyule.common.handler.YuleProtectionHandler;
 import com.marrybye.thaumicyule.common.item.ModItems;
@@ -41,7 +45,18 @@ public class CommonProxy {
         MinecraftForge.EVENT_BUS.register(new YuleProtectionHandler());
     }
 
-    public void postInit(FMLPostInitializationEvent event) {}
+    public void postInit(FMLPostInitializationEvent event) {
+        List<String> auditErrors = new ArrayList<String>();
+        auditErrors.addAll(ModRecipes.audit());
+        auditErrors.addAll(YuleLoot.auditPools());
+        if (auditErrors.isEmpty()) {
+            ThaumicYule.LOG.info("Content audit passed: recipes and loot pools cover every intended item.");
+        } else {
+            for (String error : auditErrors) {
+                ThaumicYule.LOG.error("Content audit: {}", error);
+            }
+        }
+    }
 
     /** Client-only hook for block-event visuals and music-box playback. */
     public void onYuleBlockEvent(net.minecraft.world.World world, int x, int y, int z, int eventId, int eventParam) {}

@@ -5,7 +5,6 @@ import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
@@ -13,13 +12,12 @@ import net.minecraft.world.World;
 import com.marrybye.thaumicyule.ThaumicYule;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
-import com.marrybye.thaumicyule.common.game.YuleDishes;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 
 /**
  * Holiday table block. Four blocks placed in a 2x2 square form one multiblock table; right-clicking the completed
- * structure with a required dish delivers as many portions as the held stack can cover.
+ * structure opens the table screen where dish buttons deliver portions from the player's inventory.
  */
 public class BlockYuleTable extends BlockContainer {
 
@@ -94,9 +92,8 @@ public class BlockYuleTable extends BlockContainer {
             if (tile instanceof TileEntityYuleTable) {
                 ((TileEntityYuleTable) tile).triggerAnimation(eventId, eventParam);
             }
-            return true;
         }
-        return false;
+        return true;
     }
 
     @Override
@@ -116,10 +113,14 @@ public class BlockYuleTable extends BlockContainer {
                 YuleAccess.sendDenied(player);
                 return true;
             }
-            ItemStack held = player.getCurrentEquippedItem();
-            if (held != null && YuleDishes.indexOf(held) >= 0 && table.deliverHeld(player, held)) {
-                return true;
-            }
+            com.marrybye.thaumicyule.common.game.YuleSounds.playAt(
+                world,
+                x + 0.5D,
+                y + 0.5D,
+                z + 0.5D,
+                com.marrybye.thaumicyule.common.game.YuleSounds.GUI_OPEN,
+                0.75F,
+                1.0F);
             player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_TABLE, world, x, y, z);
         }
         return true;

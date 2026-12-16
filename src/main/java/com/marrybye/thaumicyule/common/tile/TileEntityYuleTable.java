@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
@@ -21,14 +22,13 @@ import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
-import com.marrybye.thaumicyule.common.game.YuleParticles;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 
 /**
  * One block of the 2x2 holiday table multiblock. The lower-x/lower-z corner is the origin and owns the delivered food
  * counts and active state; the other three blocks resolve their origin dynamically. A table becomes active once all
- * eight dish requirements are delivered (right-click the complete structure with the dish) and then offers a timed
- * meal to every player.
+ * eight dish requirements are delivered through the table screen's dish buttons and then offers a timed meal to every
+ * player.
  */
 public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
 
@@ -43,7 +43,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
     private int animType;
     private int animParam;
     private int animTicks;
-    private int clientTickCounter;
 
     // ---- multiblock structure ----
 
@@ -186,36 +185,30 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         return Math.max(0.0F, Math.min(1.0F, elapsed / (float) total));
     }
 
-    /** Right-click delivery: consumes as much of the held dish stack as this table still needs. */
-    public boolean deliverHeld(EntityPlayer player, ItemStack held) {
-        if (player == null || held == null || worldObj == null) {
+    /**
+     * GUI delivery: adds one portion of the selected dish and consumes one matching dish from the player's inventory
+     * (creative mode consumes nothing). The screen sends one action per click.
+     */
+    public boolean deliverFromInventory(EntityPlayer player, int index) {
+        if (player == null || worldObj == null || index < 0 || index >= YuleDishes.COUNT) {
             return false;
         }
         TileEntityYuleTable origin = resolveOriginTile();
         if (origin == null || origin.active) {
             return false;
         }
-        int index = YuleDishes.indexOf(held);
-        if (index < 0) {
-            return false;
-        }
         int requirement = YuleDishes.getRequirement(index);
-        int remaining = requirement - origin.delivered[index];
-        if (remaining <= 0) {
+        if (origin.delivered[index] >= requirement) {
             return false;
         }
-        // Creative right-click delivers one portion per click (not the whole required amount at once).
-        int amount = player.capabilities.isCreativeMode ? 1 : Math.min(held.stackSize, remaining);
-        if (amount <= 0) {
+        if (!player.capabilities.isCreativeMode && !consumeDish(player, index)) {
+            player.addChatMessage(
+                new ChatComponentTranslation(
+                    "chat.thaumicyule.table.nodish",
+                    new ChatComponentTranslation(YuleDishes.getNameKey(index))));
             return false;
         }
-        origin.delivered[index] += amount;
-        if (!player.capabilities.isCreativeMode) {
-            held.stackSize -= amount;
-            if (held.stackSize <= 0) {
-                player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
-            }
-        }
+        origin.delivered[index]++;
         if (origin.areAllRequirementsMet() && !origin.active) {
             origin.active = true;
             origin.servingsLeft = MAX_SERVINGS;
@@ -233,6 +226,27 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         return true;
     }
 
+    private static boolean consumeDish(EntityPlayer player, int index) {
+        Item dish = YuleDishes.getDishItem(index);
+        if (dish == null) {
+            return false;
+        }
+        ItemStack[] inventory = player.inventory.mainInventory;
+        for (int slot = 0; slot < inventory.length; slot++) {
+            ItemStack stack = inventory[slot];
+            if (stack == null || stack.stackSize <= 0 || stack.getItem() != dish) {
+                continue;
+            }
+            stack.stackSize--;
+            if (stack.stackSize <= 0) {
+                inventory[slot] = null;
+            }
+            player.inventory.markDirty();
+            return true;
+        }
+        return false;
+    }
+
     private void announceReady(TileEntityYuleTable origin) {
         World world = origin.worldObj;
         if (world == null) {
@@ -244,18 +258,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         world.playSoundEffect(cx, cy, cz, "random.levelup", 0.9F, 1.2F);
         YuleSounds.playAt(world, cx, cy, cz, YuleSounds.TABLE_READY, 1.0F, 1.0F);
         world.addBlockEvent(origin.xCoord, origin.yCoord, origin.zCoord, ModBlocks.yuleTable, YuleAnim.TABLE_FEAST, 0);
-        for (int i = 0; i < 22; i++) {
-            double angle = (Math.PI * 2.0D * i) / 22.0D;
-            YuleParticles.spawn(
-                world,
-                i % 3 == 0 ? "fireworksSpark" : "happyVillager",
-                cx + Math.cos(angle) * 1.15D,
-                cy + 0.2D + world.rand.nextDouble() * 0.8D,
-                cz + Math.sin(angle) * 1.15D,
-                0.0D,
-                0.045D,
-                0.0D);
-        }
         for (Object entry : world.playerEntities) {
             if (entry instanceof EntityPlayer && ((EntityPlayer) entry).getDistanceSq(cx, cy, cz) <= 24.0D * 24.0D) {
                 ((EntityPlayer) entry).addChatMessage(new ChatComponentTranslation("chat.thaumicyule.table.ready"));
@@ -322,17 +324,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
             1.0F);
         worldObj
             .addBlockEvent(origin.xCoord, origin.yCoord, origin.zCoord, ModBlocks.yuleTable, YuleAnim.TABLE_FEAST, 1);
-        for (int i = 0; i < 8; i++) {
-            YuleParticles.spawn(
-                worldObj,
-                i % 2 == 0 ? "magicCrit" : "happyVillager",
-                origin.xCoord + 1.0D + (worldObj.rand.nextDouble() - 0.5D) * 1.2D,
-                origin.yCoord + 1.2D + worldObj.rand.nextDouble() * 0.6D,
-                origin.zCoord + 1.0D + (worldObj.rand.nextDouble() - 0.5D) * 1.2D,
-                0.0D,
-                0.04D,
-                0.0D);
-        }
         origin.syncTable();
         return true;
     }
@@ -351,36 +342,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
                 ((EntityPlayer) entry).addChatMessage(new ChatComponentTranslation("chat.thaumicyule.table.empty"));
             }
         }
-    }
-
-    /** Returns a prepared dish back to the player before the table is activated. */
-    public boolean clearDishes(EntityPlayer player) {
-        if (player == null || worldObj == null) {
-            return false;
-        }
-        TileEntityYuleTable origin = resolveOriginTile();
-        if (origin == null || origin.active) {
-            return false;
-        }
-        boolean refunded = false;
-        for (int i = 0; i < YuleDishes.COUNT; i++) {
-            int count = origin.delivered[i];
-            if (count <= 0) {
-                continue;
-            }
-            refunded = true;
-            ItemStack stack = new ItemStack(YuleDishes.getDishItem(i), count);
-            if (!player.inventory.addItemStackToInventory(stack)) {
-                player.entityDropItem(stack, 0.5F);
-            }
-            origin.delivered[i] = 0;
-        }
-        if (refunded) {
-            origin.active = false;
-            origin.servingsLeft = 0;
-            origin.syncTable();
-        }
-        return refunded;
     }
 
     /** Admin command helper: fill every requirement without consuming items. */
@@ -446,27 +407,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         if (worldObj.isRemote) {
             if (animTicks > 0) {
                 animTicks--;
-            }
-            clientTickCounter++;
-            if (clientTickCounter % 11 == 0) {
-                TileEntityYuleTable origin = resolveOriginTile();
-                if (origin != null && origin.active && origin == this) {
-                    int idx = (clientTickCounter / 11) % YuleDishes.COUNT;
-                    if (origin.delivered[idx] > 0) {
-                        int col = idx % 4;
-                        int row = idx / 4;
-                        double px = xCoord + (4 + col * 8) / 16.0D;
-                        double pz = zCoord + (8 + row * 16) / 16.0D;
-                        worldObj.spawnParticle(
-                            (clientTickCounter / 11) % 3 == 0 ? "fireworksSpark" : "magicCrit",
-                            px,
-                            yCoord + 1.12D + worldObj.rand.nextDouble() * 0.18D,
-                            pz,
-                            0.0D,
-                            0.015D,
-                            0.0D);
-                    }
-                }
             }
             return;
         }

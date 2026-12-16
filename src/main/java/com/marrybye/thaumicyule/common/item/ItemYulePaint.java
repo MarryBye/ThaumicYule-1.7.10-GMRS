@@ -64,9 +64,20 @@ public class ItemYulePaint extends Item {
         if (variant == null) {
             return;
         }
-        tooltip.add("\u00A77" + StatCollector.translateToLocal("tooltip.thaumicyule.paint"));
-        if (variant.isRare()) {
-            tooltip.add("\u00A7d" + StatCollector.translateToLocal("tooltip.thaumicyule.paint.rare"));
+        tooltip.add(
+            variant.getRarity()
+                .getColor()
+                + StatCollector.translateToLocalFormatted(
+                    "tooltip.thaumicyule.rarity",
+                    variant.getRarity()
+                        .getLocalizedName()));
+        tooltip.add(
+            "\u00A7e" + StatCollector.translateToLocalFormatted(
+                "tooltip.thaumicyule.paint.property",
+                StatCollector.translateToLocal(variant.getPropertyKey())));
+        if (variant.isAnimated()) {
+            tooltip.add("\u00A7d" + StatCollector.translateToLocal("tooltip.thaumicyule.animated"));
         }
+        tooltip.add("\u00A77" + StatCollector.translateToLocal("tooltip.thaumicyule.paint"));
     }
 }

@@ -7,7 +7,7 @@ public final class YuleUiPanel {
 
     /** Draws the panel shadow, gold trim, evergreen body, crimson header, gold divider and corner studs. */
     public static void drawChrome(int guiLeft, int guiTop, int xSize, int ySize) {
-        YuleUiDraw.rect(guiLeft + 4, guiTop + 5, guiLeft + xSize + 4, guiTop + ySize + 5, 0x66000000);
+        YuleUiDraw.rect(guiLeft + 4, guiTop + 5, guiLeft + xSize + 4, guiTop + ySize + 5, YuleUiTheme.SHADOW);
         YuleUiDraw.rect(guiLeft - 2, guiTop - 2, guiLeft + xSize + 2, guiTop + ySize + 2, YuleUiTheme.GOLD);
         YuleUiDraw.rect(guiLeft, guiTop, guiLeft + xSize, guiTop + ySize, YuleUiTheme.PANEL);
         YuleUiDraw
@@ -29,8 +29,8 @@ public final class YuleUiPanel {
             guiTop + YuleUiTheme.HEADER_HEIGHT + 4,
             guiLeft + xSize - 4,
             guiTop + YuleUiTheme.HEADER_HEIGHT + 5,
-            0x55304E40);
-        int stud = 0xFFE6C36A;
+            YuleUiTheme.HEADER_SHADE);
+        int stud = YuleUiTheme.GOLD_STUD;
         YuleUiDraw.rect(guiLeft + 4, guiTop + 4, guiLeft + 8, guiTop + 8, stud);
         YuleUiDraw.rect(guiLeft + xSize - 8, guiTop + 4, guiLeft + xSize - 4, guiTop + 8, stud);
         YuleUiDraw.rect(guiLeft + 4, guiTop + ySize - 8, guiLeft + 8, guiTop + ySize - 4, stud);
@@ -54,7 +54,7 @@ public final class YuleUiPanel {
             int speed = 9 + Math.abs(seed) % 11;
             int drift = (int) ((now / 120L + i * 17L) % 13L) - 6;
             int y = top + (int) ((now / 60L * speed + i * 43L) % height);
-            int color = (i % 3 == 0) ? 0x77CFE8FF : 0x66FFFFFF;
+            int color = (i % 3 == 0) ? YuleUiTheme.SNOW_COLOR_A : YuleUiTheme.SNOW_COLOR_B;
             YuleUiDraw.rect(baseX + drift, y, baseX + drift + ((i & 1) == 0 ? 2 : 1), y + 2, color);
         }
     }
@@ -66,12 +66,14 @@ public final class YuleUiPanel {
 
     /** Shared selectable/card row used by effects, passives, dishes and mailbox rarity tiers. */
     public static void drawRow(int x, int y, int width, int height, boolean selected, boolean hovered) {
-        int border = selected ? YuleUiTheme.GOLD : (hovered ? YuleUiTheme.HOVER_BORDER : YuleUiTheme.BORDER);
-        int fill = selected ? YuleUiTheme.SELECTED_FILL : (hovered ? YuleUiTheme.HOVER_FILL : YuleUiTheme.PANEL_INNER);
+        int border = selected ? YuleUiTheme.ROW_SELECTED_BORDER
+            : (hovered ? YuleUiTheme.ROW_HOVER_BORDER : YuleUiTheme.ROW_BORDER);
+        int fill = selected ? YuleUiTheme.ROW_SELECTED_FILL
+            : (hovered ? YuleUiTheme.ROW_HOVER_FILL : YuleUiTheme.ROW_FILL);
         YuleUiDraw.rect(x, y, x + width, y + height, border);
         YuleUiDraw.rect(x + 1, y + 1, x + width - 1, y + height - 1, fill);
         if (selected) {
-            YuleUiDraw.rect(x + 1, y + 1, x + 4, y + height - 1, YuleUiTheme.GOLD);
+            YuleUiDraw.rect(x + 1, y + 1, x + 4, y + height - 1, YuleUiTheme.ROW_SELECTED_ACCENT);
         }
     }
 }

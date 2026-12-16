@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Random;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.S30PacketWindowItems;
 
 import com.marrybye.thaumicyule.common.item.ModItems;
 
@@ -56,12 +58,11 @@ public final class YuleTreats {
     public static List<ItemStack> rollGiftTreats(Random rand, YuleMailboxRarity rarity, boolean extraTreat,
         boolean starLuck) {
         List<ItemStack> drops = new ArrayList<ItemStack>();
+        YuleMailboxRarity safe = rarity == null ? YuleMailboxRarity.COMMON : rarity;
         int count = 1;
-        if (rarity == YuleMailboxRarity.RARE) {
+        if (safe == YuleMailboxRarity.RARE || safe == YuleMailboxRarity.SUPER_RARE) {
             count = 2;
-        } else if (rarity == YuleMailboxRarity.EPIC) {
-            count = 2;
-        } else if (rarity == YuleMailboxRarity.LEGENDARY) {
+        } else if (safe == YuleMailboxRarity.UNIQUE) {
             count = 3;
         }
         if (extraTreat) {
@@ -69,35 +70,55 @@ public final class YuleTreats {
         }
         for (int i = 0; i < count; i++) {
             YuleTreatType type = YuleTreatType.byIndex(rand.nextInt(YuleTreatType.values().length));
-            int tier = pickTier(rand, rarity);
+            int tier = pickTier(rand, safe);
             drops.add(new ItemStack(ModItems.yuleTreat, 1, getMeta(type, tier)));
         }
-        double starChance = 0.04D + rarity.ordinal() * 0.04D + (starLuck ? 0.10D : 0.0D);
+        // Winter Star is rare (2-6% by rarity); Star Luck adds a +10% roll as described by the passive.
+        double starChance = 0.02D + safe.ordinal() * 0.01D + (starLuck ? 0.10D : 0.0D);
         if (rand.nextDouble() < starChance) {
             drops.add(new ItemStack(ModItems.yuleStarTreat, 1));
         }
         return drops;
     }
 
-    /** Gives one item stack to the player, dropping it at their feet when the inventory is full. */
+    /** Gives one item stack to the player, dropping any leftovers at their feet when the inventory is full. */
     public static void giveToPlayer(EntityPlayer player, ItemStack stack) {
         if (player == null || stack == null || stack.stackSize <= 0) {
             return;
         }
-        if (!player.inventory.addItemStackToInventory(stack)) {
+        if (!player.inventory.addItemStackToInventory(stack) && stack.stackSize > 0) {
             player.entityDropItem(stack, 0.5F);
         }
+        player.inventory.markDirty();
+    }
+
+    /**
+     * Pushes the full player inventory to the client right away. Vanilla's block-activation handler wraps its
+     * detectAndSendChanges() call in isChangingQuantityOnly, which updates the server's slot cache without sending
+     * packets, so items added inside onBlockActivated (ground gifts) otherwise stay invisible until a later resync.
+     */
+    public static void syncInventory(EntityPlayer player) {
+        if (!(player instanceof EntityPlayerMP)) {
+            return;
+        }
+        EntityPlayerMP serverPlayer = (EntityPlayerMP) player;
+        // Window 0 is always the player inventory; send it explicitly because FML overwrites the client's
+        // inventoryContainer.windowId with a dummy container id while a plain GuiScreen is open.
+        serverPlayer.playerNetServerHandler
+            .sendPacket(new S30PacketWindowItems(0, serverPlayer.inventoryContainer.getInventory()));
     }
 
     private static int pickTier(Random rand, YuleMailboxRarity rarity) {
         int roll = rand.nextInt(100);
         switch (rarity) {
-            case LEGENDARY:
-                return roll < 30 ? 1 : 2;
-            case EPIC:
-                return roll < 15 ? 0 : (roll < 65 ? 1 : 2);
+            case UNIQUE:
+                return roll < 15 ? 0 : (roll < 60 ? 1 : 2);
+            case SUPER_RARE:
+                return roll < 30 ? 0 : (roll < 75 ? 1 : 2);
             case RARE:
-                return roll < 40 ? 0 : (roll < 85 ? 1 : 2);
+                return roll < 50 ? 0 : (roll < 85 ? 1 : 2);
+            case UNCOMMON:
+                return roll < 70 ? 0 : (roll < 95 ? 1 : 2);
             case COMMON:
             default:
                 return roll < 85 ? 0 : 1;

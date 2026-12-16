@@ -2,7 +2,8 @@
 /*
  * Generates Thaumic Yule's original holiday music-box tunes and sound effects as OGG Vorbis files.
  * All audio is synthesized from scratch here: no third-party recordings are used. The music-box melodies are
- * traditional public-domain tunes (Jingle Bells 1857, Deck the Halls traditional 16th c. Welsh, Silent Night 1818).
+ * traditional public-domain tunes and carols (see the comments above each track; Russian New Year song
+ * "В лесу родилась ёлочка" music by Leonid Beckman, 1905).
  *
  * Usage: node tools/audio/generate_audio.mjs
  * ffmpeg must be on PATH (or set FFMPEG to the executable path).
@@ -204,7 +205,10 @@ function writeWav(file, track) {
   fs.writeFileSync(file, buffer);
 }
 
+const ONLY_SOUNDS = process.argv.slice(2);
+
 function encodeOgg(relativePath, track) {
+  if (ONLY_SOUNDS.length > 0 && !ONLY_SOUNDS.includes(relativePath)) return;
   const wavPath = path.join(tmpDir, relativePath.replace(/[\\/]/g, '_') + '.wav');
   const outPath = path.join(outDir, relativePath + '.ogg');
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -316,6 +320,229 @@ for (let bar = 0; bar < 18; bar++) {
   silentBass.push([bar * 3, chord[0], 1], [bar * 3 + 1, chord[1], 1], [bar * 3 + 2, chord[2], 1]);
 }
 encodeOgg('music_box/silent', buildMusicBoxSong(silentNight, 74, 56 * (60 / 74) + 3.2, silentBass));
+
+// ---- additional public-domain holiday and New Year melodies ----
+// Helpers for compact [midi, beats] note lists and a gentle root/fifth music-box bass.
+function sequence(startBeat, notes, shift = 0) {
+  const events = [];
+  let beat = startBeat;
+  for (const [midi, len] of notes) {
+    events.push([beat, midi + shift, len]);
+    beat += len;
+  }
+  return events;
+}
+const CHORDS = {
+  C: [48, 55],
+  D: [50, 57],
+  D7: [50, 57],
+  E: [52, 59],
+  F: [53, 60],
+  G: [43, 50],
+  G7: [43, 50],
+  A: [45, 52],
+  Am: [45, 52],
+  Bb: [46, 53],
+  Eb: [51, 58],
+  Gm: [43, 50]
+};
+function chordBass(chords, beatsPerBar, startBeat = 0) {
+  const out = [];
+  chords.forEach((chord, bar) => {
+    const pair = CHORDS[chord] || CHORDS.C;
+    const base = startBeat + bar * beatsPerBar;
+    if (beatsPerBar === 4) {
+      out.push([base, pair[0], 2], [base + 2, pair[1], 2]);
+    } else if (beatsPerBar === 3) {
+      out.push([base, pair[0], 1], [base + 1, pair[1], 1], [base + 2, pair[0], 1]);
+    } else {
+      out.push([base, pair[0], 1], [base + 1, pair[1], 1]);
+    }
+  });
+  return out;
+}
+function addMusicBoxTrack(fileName, events, bass, bpm, beats, tail = 2.5) {
+  const seconds = beats * (60 / bpm);
+  encodeOgg('music_box/' + fileName, buildMusicBoxSong(events, bpm, seconds, bass, tail));
+  const ticks = Math.round((seconds + 1.1) * 20);
+  console.log(`  music_box/${fileName}: ~${ticks} ticks (${(seconds + tail).toFixed(1)} s)`);
+  return ticks;
+}
+
+// We Wish You a Merry Christmas (traditional English carol, public domain).
+// G major transposed up an octave; 3/4 with one-beat pickup, 48 beats total.
+{
+  const G = 79, A = 81, B = 83, C = 84, D = 86, E = 88, Fs = 78, Dpickup = 74;
+  const notes = [
+    [Dpickup, 1],
+    [G, 1], [G, 0.5], [A, 0.5], [G, 0.5], [Fs, 0.5],
+    [E, 1], [E, 1], [E, 1],
+    [A, 1], [A, 0.5], [B, 0.5], [A, 0.5], [G, 0.5],
+    [Fs, 1], [Dpickup, 1], [Dpickup, 1],
+    [B, 1], [B, 0.5], [C, 0.5], [B, 0.5], [A, 0.5],
+    [G, 1], [E, 1], [E, 0.5], [E, 0.5],
+    [E, 1], [A, 1], [Fs, 1],
+    [G, 2],
+    [Dpickup, 1],
+    [G, 1], [G, 1], [G, 1],
+    [Fs, 2], [Fs, 1],
+    [G, 1], [Fs, 1], [E, 1],
+    [D, 2], [B, 1],
+    [C, 1], [B, 1], [A, 1],
+    [D, 1], [Dpickup, 1], [Dpickup, 0.5], [Dpickup, 0.5],
+    [E, 1], [A, 1], [Fs, 1],
+    [G, 2]
+  ];
+  const chords = ['G', 'C', 'G', 'D7', 'G', 'C', 'D7', 'G', 'G', 'D7', 'G', 'G', 'Am', 'D7', 'D7', 'G'];
+  addMusicBoxTrack('wewish', sequence(0, notes), chordBass(chords, 3), 154, 48, 3.0);
+}
+
+// O Christmas Tree / O Tannenbaum (traditional German melody, 16th c.; words Ernst Anschütz 1824, public domain).
+// G major transposed up an octave; 3/4 with one-beat pickup, 48 beats total.
+{
+  const G = 79, A = 81, B = 83, C = 84, d = 86, e = 88, D = 74, Fs = 78;
+  const barA = [[G, 0.75], [G, 0.25], [G, 1], [A, 1]];
+  const barB = [[B, 0.75], [B, 0.25], [B, 1.5], [B, 0.5]];
+  const barC = [[A, 0.75], [B, 0.25], [C, 1], [Fs, 1]];
+  const barD = [[A, 1], [G, 1.5], [D, 0.5]];
+  const notes = [
+    [D, 1],
+    ...barA, ...barB, ...barC, ...barD,
+    ...barA, ...barB, ...barC,
+    [A, 1], [G, 1], [d, 0.5],
+    [d, 0.75], [B, 0.25], [e, 1.5], [d, 0.5],
+    [d, 0.75], [C, 0.25], [C, 1.5], [C, 0.5],
+    [C, 0.75], [A, 0.25], [d, 1], [C, 1],
+    [C, 0.75], [B, 0.25], [B, 1.5], [D, 0.5],
+    ...barA, ...barB, ...barC,
+    [A, 1], [G, 2]
+  ];
+  const chords = ['G', 'G', 'D7', 'G', 'G', 'G', 'D7', 'G', 'G', 'C', 'G', 'D7', 'G', 'G', 'D7', 'G'];
+  addMusicBoxTrack('tannenbaum', sequence(0, notes), chordBass(chords, 3), 168, 49, 3.0);
+}
+
+// Joy to the World (ANTIOCH, Lowell Mason 1836 after Handel; words Isaac Watts 1719, public domain).
+// C major, 2/4, 19 bars = 38 beats.
+{
+  const C = 84, B = 83, A = 81, G = 79, F = 77, E = 76, D = 74, c = 72;
+  const notes = [
+    [C, 1], [B, 0.75], [A, 0.25],
+    [G, 1.5], [F, 0.5],
+    [E, 1], [D, 1],
+    [c, 1.5], [G, 0.5],
+    [A, 1.5], [A, 0.5],
+    [B, 1.5], [B, 0.5],
+    [C, 1.5], [C, 0.5],
+    [C, 0.5], [B, 0.5], [A, 0.5], [G, 0.5],
+    [G, 0.75], [F, 0.25], [E, 0.5], [C, 0.5],
+    [C, 0.5], [B, 0.5], [A, 0.5], [G, 0.5],
+    [G, 0.75], [F, 0.25], [E, 0.5], [E, 0.5],
+    [E, 0.5], [E, 0.5], [E, 0.5], [E, 0.25], [F, 0.25],
+    [G, 1.5], [F, 0.25], [E, 0.25],
+    [D, 0.5], [C, 1], [B, 0.5],
+    [A, 0.75], [G, 0.25], [F, 0.5], [G, 0.5],
+    [F, 1], [E, 1],
+    [D, 2]
+  ];
+  const chords = ['C', 'C', 'F', 'G', 'G', 'G', 'C', 'F', 'C', 'F', 'F', 'G', 'C', 'C', 'G', 'G', 'F', 'C', 'C'];
+  addMusicBoxTrack('joy', sequence(0, notes), chordBass(chords, 2), 104, 38, 3.0);
+}
+
+// Auld Lang Syne (traditional Scottish melody; words Robert Burns 1788, public domain).
+// G major transposed up an octave; 4/4 with one-beat pickup, 65 beats total.
+{
+  const G = 79, A = 81, B = 83, D = 74, E = 76, Fs = 78, d = 86, e = 88, g = 91;
+  const barA = [[A, 1.5], [G, 0.5], [A, 1], [B, 0.5], [A, 0.5]];
+  const barB = [[G, 1.5], [E, 0.5], [E, 1], [D, 1]];
+  const barC = [[d, 1.5], [B, 0.5], [B, 1], [G, 1]];
+  const notes = [
+    [D, 1],
+    [G, 1.5], [Fs, 0.5], [G, 1], [B, 1],
+    ...barA,
+    [G, 1.5], [G, 0.5], [B, 1], [d, 1],
+    [e, 3], [e, 1],
+    ...barC,
+    ...barA,
+    ...barB,
+    [G, 3], [e, 1],
+    ...barC,
+    [A, 1.5], [G, 0.5], [A, 1], [e, 1],
+    [d, 1.5], [B, 0.5], [B, 1], [d, 1],
+    [e, 3], [g, 1],
+    ...barC,
+    ...barA,
+    ...barB,
+    [G, 4]
+  ];
+  const chords = ['G', 'D', 'G', 'C', 'G', 'D', 'C', 'G', 'G', 'D', 'G', 'C', 'G', 'D', 'D', 'G'];
+  addMusicBoxTrack('auld', sequence(0, notes), chordBass(chords, 4, 1), 86, 65, 3.2);
+}
+
+// В лесу родилась ёлочка (music by Leonid Beckman, 1905; words Raisa Kudasheva, 1903, public domain).
+// F major, 4/4, one verse = 48 beats, played twice = 96 beats.
+{
+  const notes = [
+    [72, 1], [81, 1], [81, 1], [79, 1], [81, 1], [77, 1], [72, 0.5], [72, 0.5], [72, 1],
+    [72, 1], [81, 1], [81, 1], [82, 1], [86, 1], [84, 3],
+    [82, 1], [86, 1], [86, 1], [82, 1], [82, 1], [81, 1], [79, 1], [77, 1],
+    [72, 1], [81, 1], [81, 1], [79, 1], [81, 1], [77, 3],
+    [76, 1], [74, 1], [74, 1], [82, 1], [82, 1], [81, 1], [79, 1], [77, 1],
+    [72, 1], [81, 1], [81, 1], [79, 1], [81, 1], [77, 3]
+  ];
+  const verse = sequence(0, notes);
+  const events = [...verse, ...sequence(48, notes)];
+  const verseChords = ['F', 'F', 'Bb', 'F', 'Bb', 'Gm', 'F', 'C', 'F', 'C', 'Bb', 'F'];
+  const chords = [...verseChords, ...verseChords];
+  addMusicBoxTrack('elochka', events, chordBass(chords, 4), 132, 96, 3.0);
+}
+
+// Carol of the Bells / Shchedryk (Mykola Leontovych, 1916, from a traditional Ukrainian New Year song; public domain).
+// Transposed from G minor up a fifth; 3/4, 24 bars = 72 beats.
+{
+  const motifA = [[77, 1], [76, 0.5], [77, 0.5], [74, 1]]; // Bb A Bb G
+  const motifB = [[81, 1], [79, 0.5], [81, 0.5], [77, 1]]; // D C D Bb
+  const notes = [];
+  for (let i = 0; i < 4; i++) notes.push(...motifA);
+  for (let i = 0; i < 4; i++) notes.push(...motifB);
+  notes.push(
+    [86, 0.5], [86, 0.5], [86, 0.5], [84, 0.5], [82, 1],
+    [81, 0.5], [81, 0.5], [81, 0.5], [79, 0.5], [77, 1],
+    [79, 0.5], [79, 0.5], [79, 0.5], [81, 0.5], [79, 1],
+    [86, 0.75], [86, 0.75], [86, 0.75], [86, 0.75]
+  );
+  for (let i = 0; i < 4; i++) notes.push(...motifA);
+  for (let i = 0; i < 4; i++) notes.push(...motifB);
+  for (let i = 0; i < 4; i++) notes.push(...motifA);
+  const chords = ['Gm', 'Gm', 'F', 'Gm', 'Gm', 'Gm', 'F', 'Gm', 'Gm', 'F', 'Eb', 'D',
+    'Gm', 'Gm', 'F', 'Gm', 'Eb', 'F', 'Gm', 'D', 'Gm', 'Gm', 'F', 'Gm'];
+  addMusicBoxTrack('carol', sequence(0, notes), chordBass(chords, 3), 144, 72, 3.0);
+}
+
+// Jolly Old Saint Nicholas (traditional; first printed in James R. Murray's School Chimes, 1874, public domain).
+// C major, 4/4, 16 bars = 64 beats.
+{
+  const E = 76, D = 74, C = 72, G = 67, A = 69, B = 71;
+  const notes = [
+    [E, 1], [E, 1], [E, 1], [E, 1],
+    [D, 1], [D, 1], [D, 2],
+    [C, 1], [C, 1], [C, 1], [C, 1],
+    [E, 4],
+    [A, 1], [A, 1], [A, 1], [A, 1],
+    [G, 1], [G, 1], [C, 2],
+    [B, 1], [C, 1], [D, 1], [E, 1],
+    [D, 4],
+    [E, 1], [E, 1], [E, 1], [E, 1],
+    [D, 1], [D, 1], [D, 2],
+    [C, 1], [C, 1], [C, 1], [C, 1],
+    [E, 4],
+    [A, 1], [A, 1], [A, 1], [A, 1],
+    [G, 1], [G, 1], [C, 2],
+    [D, 1], [C, 1], [D, 1], [E, 1],
+    [C, 4]
+  ];
+  const chords = ['C', 'G7', 'C', 'C', 'F', 'C', 'G7', 'G7', 'C', 'G7', 'C', 'C', 'F', 'C', 'G7', 'C'];
+  addMusicBoxTrack('jolly', sequence(0, notes), chordBass(chords, 4), 116, 64, 3.0);
+}
 
 // ---- sound effects ----
 
@@ -542,6 +769,171 @@ encodeOgg('music_box/silent', buildMusicBoxSong(silentNight, 74, 56 * (60 / 74) 
   t.addDelay(0.08, 0.1);
   t.normalize(0.7);
   encodeOgg('fx/planner_open', t);
+}
+
+// ---- decoration interaction sounds ----
+
+// Wreath / mistletoe / fir branch / mini spruce leaf rustle.
+{
+  const t = new Track(1.1);
+  addNoise(t, 0.0, 0.28, 0.20, 'high', 301);
+  addNoise(t, 0.16, 0.32, 0.14, 'band', 302);
+  addNoise(t, 0.38, 0.24, 0.08, 'high', 303);
+  addBell(t, 0.24, 2200, 0.3, 0.04, 1.3);
+  t.normalize(0.68);
+  encodeOgg('fx/leaf_rustle', t);
+}
+
+// Stockings and fabric decor rustle.
+{
+  const t = new Track(0.85);
+  addNoise(t, 0.0, 0.22, 0.20, 'band', 311);
+  addNoise(t, 0.14, 0.26, 0.15, 'band', 312);
+  addNoise(t, 0.34, 0.2, 0.09, 'band', 313);
+  t.normalize(0.66);
+  encodeOgg('fx/cloth_rustle', t);
+}
+
+// Candy cane / gumdrop bright tap.
+{
+  const t = new Track(0.65);
+  for (const [offset, freq] of [[0, 1180], [0.09, 1480]]) {
+    const startIdx = Math.round(offset * SR);
+    const total = Math.round(0.16 * SR);
+    for (let i = 0; i < total && startIdx + i < t.length; i++) {
+      const x = i / SR;
+      const env = Math.exp(-x * 42);
+      const s = Math.sin(TAU * freq * x) * 0.5 + Math.sin(TAU * freq * 2.02 * x) * 0.22;
+      t.add(startIdx + i, s * env * 0.5);
+    }
+    addNoise(t, offset, 0.018, 0.16, 'high', 320);
+  }
+  t.addDelay(0.06, 0.1);
+  t.normalize(0.76);
+  encodeOgg('fx/candy_tap', t);
+}
+
+// Gingerbread house cookie crunch.
+{
+  const t = new Track(0.8);
+  addNoise(t, 0.0, 0.16, 0.30, 'low', 331);
+  addNoise(t, 0.14, 0.12, 0.20, 'band', 332);
+  addNoise(t, 0.26, 0.18, 0.14, 'low', 333);
+  t.normalize(0.68);
+  encodeOgg('fx/cookie_crunch', t);
+}
+
+// Sled sleigh bells.
+{
+  const t = new Track(1.25);
+  for (let i = 0; i < 7; i++) {
+    const start = i * 0.11;
+    addBell(t, start, 2350 + (i % 3) * 160, 0.55, 0.13, 1.4);
+    addNoise(t, start, 0.05, 0.06, 'high', 340 + i);
+  }
+  t.addDelay(0.09, 0.12);
+  t.normalize(0.78);
+  encodeOgg('fx/sleigh_bell', t);
+}
+
+// Snowman frosty puff with a small magical shimmer.
+{
+  const t = new Track(1.2);
+  addNoise(t, 0.0, 0.5, 0.16, 'band', 351);
+  addNoise(t, 0.15, 0.4, 0.08, 'high', 352);
+  addMusicBox(t, 0.1, 91, 0.25, 0.14, -0.3);
+  addMusicBox(t, 0.24, 96, 0.25, 0.12, 0.3);
+  t.addDelay(0.08, 0.12);
+  t.normalize(0.7);
+  encodeOgg('fx/frost_puff', t);
+}
+
+// Giant bauble glass chime.
+{
+  const t = new Track(1.1);
+  addBell(t, 0.0, 1320, 0.9, 0.2, 1.5);
+  addBell(t, 0.02, 1980, 0.6, 0.12, 1.5);
+  addMusicBox(t, 0.04, 96, 0.25, 0.12, 0.2);
+  t.addDelay(0.07, 0.14);
+  t.normalize(0.76);
+  encodeOgg('fx/glass_chime', t);
+}
+
+// Lantern metal clink.
+{
+  const t = new Track(0.9);
+  for (const offset of [0, 0.09, 0.19]) {
+    addBell(t, offset, 1720 + offset * 1200, 0.55, 0.16, 1.1);
+    addNoise(t, offset, 0.02, 0.12, 'high', 361);
+  }
+  t.normalize(0.7);
+  encodeOgg('fx/metal_clink', t);
+}
+
+// Candle soft airy whoosh.
+{
+  const t = new Track(0.75);
+  addNoise(t, 0.0, 0.38, 0.16, 'band', 371);
+  addNoise(t, 0.08, 0.28, 0.08, 'low', 372);
+  addMusicBox(t, 0.05, 88, 0.2, 0.08, 0.1);
+  t.normalize(0.62);
+  encodeOgg('fx/candle_whoosh', t);
+}
+
+// Wood creak for sitting down / getting up.
+{
+  const t = new Track(0.8);
+  const total = Math.round(0.45 * SR);
+  for (let i = 0; i < total; i++) {
+    const x = i / SR;
+    const env = Math.min(1, x / 0.03) * Math.max(0, 1 - x / 0.45);
+    const f = 190 + 55 * Math.sin(x * 15.0) + 30 * Math.sin(x * 37.0);
+    const s = Math.sin(TAU * f * x) * 0.5 + Math.sin(TAU * f * 2.01 * x) * 0.18;
+    t.add(i, s * env * 0.34);
+  }
+  addNoise(t, 0.02, 0.22, 0.12, 'low', 381);
+  t.normalize(0.65);
+  encodeOgg('fx/wood_creak', t);
+}
+
+// Drawer / cabinet slide out and close.
+{
+  const t = new Track(0.85);
+  addNoise(t, 0.0, 0.38, 0.16, 'low', 391);
+  addNoise(t, 0.05, 0.28, 0.10, 'band', 392);
+  addNoise(t, 0.30, 0.06, 0.22, 'low', 393);
+  t.normalize(0.68);
+  encodeOgg('fx/drawer_slide', t);
+}
+
+// Wall cabinet door creak and latch.
+{
+  const t = new Track(0.95);
+  const total = Math.round(0.36 * SR);
+  for (let i = 0; i < total; i++) {
+    const x = i / SR;
+    const env = Math.min(1, x / 0.04) * Math.max(0, 1 - x / 0.36);
+    const f = 230 + 80 * Math.sin(x * 12.0);
+    t.add(i, Math.sin(TAU * f * x) * env * 0.26 + Math.sin(TAU * f * 1.51 * x) * env * 0.1);
+  }
+  addNoise(t, 0.0, 0.25, 0.12, 'band', 401);
+  addNoise(t, 0.34, 0.03, 0.22, 'high', 402);
+  t.normalize(0.66);
+  encodeOgg('fx/door_creak', t);
+}
+
+// Sink water pour and splash.
+{
+  const t = new Track(1.1);
+  addNoise(t, 0.0, 0.65, 0.20, 'band', 411);
+  addNoise(t, 0.12, 0.55, 0.14, 'high', 412);
+  addNoise(t, 0.38, 0.30, 0.10, 'band', 413);
+  const rand = rng(414);
+  for (let i = 0; i < 5; i++) {
+    addMusicBox(t, 0.08 + i * 0.11, 87 + Math.floor(rand() * 12), 0.18, 0.07, rand() - 0.5);
+  }
+  t.normalize(0.72);
+  encodeOgg('fx/water_pour', t);
 }
 
 console.log('Audio generation complete.');

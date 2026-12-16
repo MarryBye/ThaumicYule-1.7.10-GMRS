@@ -1,5 +1,15 @@
 package com.marrybye.thaumicyule.common.block;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+
+import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
+
 /**
  * Cozy holiday decorations: animated fireplaces, colored gift stockings and presents, firewood, snow globe and a
  * lit candle cluster. Metadata remains below 16 so it fits a single world metadata block.
@@ -43,5 +53,113 @@ public final class BlockYuleDecorCozy extends BlockYuleDecor {
 
     public static boolean isFireplaceMeta(int meta) {
         return meta == 0 || meta == 1;
+    }
+
+    public static String getFireplaceModelName(int meta, int width, int height) {
+        String base = meta == 0 ? "yule_fireplace_brick" : "yule_fireplace_stone";
+        if (width <= 1 && height <= 1) {
+            return base;
+        }
+        return base + "_" + width + "x" + height;
+    }
+
+    private static long pack(int x, int y, int z) {
+        return ((long) (x & 0x3FFFFFF) << 38) | ((long) (y & 0xFFF) << 26) | (long) (z & 0x3FFFFFF);
+    }
+
+    /**
+     * Finds the filled rectangular fireplace multiblock (up to 3 wide x 2 high) containing this block. Returns
+     * {originX, originY, originZ, width, height, rotation} or null when the shape is not a valid rectangle / not a
+     * fireplace. Rotation/facing must match on every cell.
+     */
+    public static int[] getFireplaceLayout(World world, int x, int y, int z) {
+        if (world == null) {
+            return null;
+        }
+        if (world.getBlock(x, y, z) != ModBlocks.yuleDecorCozy) {
+            return null;
+        }
+        int meta = world.getBlockMetadata(x, y, z);
+        if (!isFireplaceMeta(meta)) {
+            return null;
+        }
+        TileEntity startTile = world.getTileEntity(x, y, z);
+        if (!(startTile instanceof TileEntityYuleDecor)) {
+            return null;
+        }
+        TileEntityYuleDecor startDecor = (TileEntityYuleDecor) startTile;
+        if (startDecor.getMountFace() != 0) {
+            return null;
+        }
+        int rotation = startDecor.getRotation();
+        int[] right = BlockYuleCrate.getLocalRight(rotation);
+        Set<Long> visited = new HashSet<Long>();
+        List<int[]> queue = new ArrayList<int[]>();
+        queue.add(new int[] { x, y, z });
+        visited.add(pack(x, y, z));
+        int[][] offsets = { { right[0], 0, right[1] }, { -right[0], 0, -right[1] }, { 0, 1, 0 }, { 0, -1, 0 } };
+        for (int index = 0; index < queue.size(); index++) {
+            int[] cur = queue.get(index);
+            for (int[] off : offsets) {
+                int nx = cur[0] + off[0];
+                int ny = cur[1] + off[1];
+                int nz = cur[2] + off[2];
+                long key = pack(nx, ny, nz);
+                if (visited.contains(key)) {
+                    continue;
+                }
+                if (world.getBlock(nx, ny, nz) != ModBlocks.yuleDecorCozy) {
+                    continue;
+                }
+                if (world.getBlockMetadata(nx, ny, nz) != meta) {
+                    continue;
+                }
+                TileEntity tile = world.getTileEntity(nx, ny, nz);
+                if (!(tile instanceof TileEntityYuleDecor)) {
+                    continue;
+                }
+                TileEntityYuleDecor decor = (TileEntityYuleDecor) tile;
+                if (decor.getMountFace() != 0 || decor.getRotation() != rotation) {
+                    continue;
+                }
+                visited.add(key);
+                queue.add(new int[] { nx, ny, nz });
+                if (visited.size() > 6) {
+                    return null;
+                }
+            }
+        }
+        int minS = Integer.MAX_VALUE, maxS = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        int originX = 0, originZ = 0;
+        for (int[] cell : queue) {
+            int s = cell[0] * right[0] + cell[2] * right[1];
+            if (s < minS) {
+                minS = s;
+            }
+            if (s > maxS) {
+                maxS = s;
+            }
+            if (cell[1] < minY) {
+                minY = cell[1];
+            }
+            if (cell[1] > maxY) {
+                maxY = cell[1];
+            }
+        }
+        int width = maxS - minS + 1;
+        int height = maxY - minY + 1;
+        if (width < 1 || width > 3 || height < 1 || height > 2 || visited.size() != width * height) {
+            return null;
+        }
+        for (int[] cell : queue) {
+            int s = cell[0] * right[0] + cell[2] * right[1];
+            if (s == minS && cell[1] == minY) {
+                originX = cell[0];
+                originZ = cell[2];
+                break;
+            }
+        }
+        return new int[] { originX, minY, originZ, width, height, rotation };
     }
 }
