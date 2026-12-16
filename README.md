@@ -499,12 +499,12 @@ server with many regions, and private-region access rules are enforced just like
 
 ## Development status
 
-Version 1.2.0 is the current release, adding the usable Gift Wrapping Table with a dedicated wrapping screen, recipe
-materials list and Wrap button, placeable player-wrapped gifts with stored contents, tooltips, intact pickup and a
-lid-popping unwrap animation, plus the post-1.1.0 polish for decor interactions, mechanical cabinet sounds, light
-levels, static planning boards and Z-fighting-free bench, bed and music-box models with the connected drum axle and
-crank. Further planned work is tracked in [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion
-recipes, Holiday Imp wave events, Botania and Tinkers' integration and further model polish.
+Version 1.2.1 is the current patch release. It shrinks the Music Box screen into a compact 300x300 layout with slim
+15px melody rows and a 20px Play button so every entry fits vertically, and adds two more public-domain melodies
+(O Come, All Ye Faithful / Adeste Fideles and Hark! The Herald Angels Sing) for twelve tunes total. It keeps the
+1.2.0 Gift Wrapping Table, placeable player-wrapped gifts and post-1.1.0 interaction, sound, light and model fixes.
+Further planned work is tracked in [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes,
+Holiday Imp wave events, Botania and Tinkers' integration and further model polish.
 
 ## Credits and licence
 
