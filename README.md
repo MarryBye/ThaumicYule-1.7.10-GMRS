@@ -499,11 +499,12 @@ server with many regions, and private-region access rules are enforced just like
 
 ## Development status
 
-Version 1.1.0 is the current release, adding the 3x2 Holiday Planning Table board, expanded tree customization, larger
-multi-block decorations, merged fireplaces, same-wood kitchen and furniture sets, a scripted natural fir bough, the
-red music box with ten melodies, improved table screens and the final interaction, sitting and audio polish. Further
-planned work is tracked in [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes,
-Holiday Imp wave events, Botania and Tinkers' integration, additional gift tables and further model polish.
+Version 1.2.0 is the current release, adding the usable Gift Wrapping Table with a dedicated wrapping screen, recipe
+materials list and Wrap button, placeable player-wrapped gifts with stored contents, tooltips, intact pickup and a
+lid-popping unwrap animation, plus the post-1.1.0 polish for decor interactions, mechanical cabinet sounds, light
+levels, static planning boards and Z-fighting-free bench, bed and music-box models with the connected drum axle and
+crank. Further planned work is tracked in [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion
+recipes, Holiday Imp wave events, Botania and Tinkers' integration and further model polish.
 
 ## Credits and licence
 
