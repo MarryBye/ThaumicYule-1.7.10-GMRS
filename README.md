@@ -255,7 +255,7 @@ Thaumic Yule runs on Minecraft 1.7.10 with Forge 10.13.4.1614. Every entry below
 | GTNHLib | 0.12.17 | [Modrinth](https://modrinth.com/mod/gtnhlib) |
 | Hodgepodge | 2.8.23 | [Modrinth](https://modrinth.com/mod/hodgepodge) |
 | Angelica | 2.2.52 | [Modrinth](https://modrinth.com/mod/angelica) |
-| MBUI | 2.0.0 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
+| MBUI | 2.1.0 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
 | Thaumcraft 4 | 4.2.3.5 | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) |
 | Baubles-Expanded | 2.3.2 | [Modrinth](https://modrinth.com/mod/baubles-expanded) |
 
