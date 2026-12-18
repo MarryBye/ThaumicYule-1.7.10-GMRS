@@ -2,10 +2,10 @@ package com.marrybye.thaumicyule.client;
 
 import net.minecraft.client.gui.GuiScreen;
 
-import com.marrybye.configui.client.GuiConfigScreen;
+import com.marrybye.mbui.client.MbConfigScreen;
 import com.marrybye.thaumicyule.ThaumicYule;
 
-public class YuleConfigScreen extends GuiConfigScreen {
+public class YuleConfigScreen extends MbConfigScreen {
 
     public YuleConfigScreen(GuiScreen parent) {
         super(parent, ThaumicYule.MODID);

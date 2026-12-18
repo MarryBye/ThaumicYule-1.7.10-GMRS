@@ -6,7 +6,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
 
-import com.marrybye.configui.api.ConfigUiRegistry;
+import com.marrybye.mbui.api.MbUiRegistry;
 import com.marrybye.thaumicyule.client.YuleConfigProvider;
 import com.marrybye.thaumicyule.client.YuleGiftFinderClient;
 import com.marrybye.thaumicyule.client.render.RenderYuleCrate;
@@ -38,7 +38,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
-        ConfigUiRegistry.register(new YuleConfigProvider());
+        MbUiRegistry.register(new YuleConfigProvider());
     }
 
     @Override

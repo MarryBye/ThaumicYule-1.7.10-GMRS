@@ -240,7 +240,7 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   and point to the Almanac where details live. The
   360x304 Almanac has tabbed pages for tree stages/aspects, effects, mailbox rarity loot pools (click a rarity row) and
   dishes, with extra spacing between the tabs, sections and wrapped lines. All options are also available on the
-  shared Config UI screen.
+  shared MBUI configuration screen.
   `/yuletide` helpers make testing quick and work without enabling cheats.
 
 ## Requirements
@@ -255,7 +255,7 @@ Thaumic Yule runs on Minecraft 1.7.10 with Forge 10.13.4.1614. Every entry below
 | GTNHLib | 0.12.17 | [Modrinth](https://modrinth.com/mod/gtnhlib) |
 | Hodgepodge | 2.8.23 | [Modrinth](https://modrinth.com/mod/hodgepodge) |
 | Angelica | 2.2.52 | [Modrinth](https://modrinth.com/mod/angelica) |
-| Config UI | 1.3.0 | [GitHub releases](https://github.com/MarryBye/ConfigUI-1.7.10-GMRS/releases) |
+| MBUI | 1.3.1 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
 | Thaumcraft 4 | 4.2.3.5 | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) |
 | Baubles-Expanded | 2.3.2 | [Modrinth](https://modrinth.com/mod/baubles-expanded) |
 

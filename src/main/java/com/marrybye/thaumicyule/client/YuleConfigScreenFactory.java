@@ -1,9 +1,9 @@
 package com.marrybye.thaumicyule.client;
 
-import com.marrybye.configui.client.ConfigUiFactory;
+import com.marrybye.mbui.client.MbUiFactory;
 import com.marrybye.thaumicyule.ThaumicYule;
 
-public class YuleConfigScreenFactory extends ConfigUiFactory {
+public class YuleConfigScreenFactory extends MbUiFactory {
 
     public YuleConfigScreenFactory() {
         super(ThaumicYule.MODID, YuleConfigScreen.class);

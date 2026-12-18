@@ -244,7 +244,7 @@
   готовые «глупые» компоненты (`YuleUiButton`, `YuleUiTabs`, `YuleUiIconButton`, `YuleUiListButton`, `YuleUiCheckbox`,
   `YuleUiSection`, `YuleUiLayout`), `YuleUiDraw` отключает освещение перед плоскими заливками, `YuleUiItem`
   сбрасывает состояние GUI после предметов; `YuleUiTooltip` для тултипов/замков.
-- Config UI: категории «Общее», «Таум-ёлка», «Почтовый ящик», «Новогодний стол».
+- MBUI config: категории «Общее», «Таум-ёлка», «Почтовый ящик», «Новогодний стол».
 - Локализация: `en_US.lang`, `ru_RU.lang`.
 - Модели: собственный компактный формат (baked quads) + `YuleModelRenderer`; генераторы в `tools/models/`.
 

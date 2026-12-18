@@ -16,7 +16,7 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     name = ThaumicYule.NAME,
     guiFactory = "com.marrybye.thaumicyule.client.YuleConfigScreenFactory",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:gtnhlib@[0.12.17,);required-after:configui;required-after:Thaumcraft;required-after:unimixins")
+    dependencies = "required-after:gtnhlib@[0.12.17,);required-after:mbui;required-after:Thaumcraft;required-after:unimixins")
 public class ThaumicYule {
 
     public static final String MODID = "thaumicyule";

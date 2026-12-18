@@ -1,13 +1,13 @@
 package com.marrybye.thaumicyule.client;
 
-import com.marrybye.configui.api.ConfigCategory;
-import com.marrybye.configui.api.ConfigScreenBuilder;
-import com.marrybye.configui.api.ConfigScreenProvider;
-import com.marrybye.configui.ui.UiIcons;
+import com.marrybye.mbui.api.MbConfigCategory;
+import com.marrybye.mbui.api.MbConfigScreenBuilder;
+import com.marrybye.mbui.api.MbConfigScreenProvider;
+import com.marrybye.mbui.ui.UiIcons;
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.ThaumicYule;
 
-public class YuleConfigProvider implements ConfigScreenProvider {
+public class YuleConfigProvider implements MbConfigScreenProvider {
 
     @Override
     public String getModId() {
@@ -20,8 +20,8 @@ public class YuleConfigProvider implements ConfigScreenProvider {
     }
 
     @Override
-    public void build(ConfigScreenBuilder builder) {
-        ConfigCategory general = builder.category("general", "config.thaumicyule.category.general", UiIcons.COMPASS);
+    public void build(MbConfigScreenBuilder builder) {
+        MbConfigCategory general = builder.category("general", "config.thaumicyule.category.general", UiIcons.COMPASS);
         builder.bool(
             general,
             "config.thaumicyule.enabled",
@@ -37,7 +37,7 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             value -> Config.debugLogging = value,
             false);
 
-        ConfigCategory tree = builder.category("tree", "config.thaumicyule.category.tree", UiIcons.SAPLING);
+        MbConfigCategory tree = builder.category("tree", "config.thaumicyule.category.tree", UiIcons.SAPLING);
         builder.integer(
             tree,
             "config.thaumicyule.treeJarRadius",
@@ -68,7 +68,8 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             200,
             10);
 
-        ConfigCategory festival = builder.category("festival", "config.thaumicyule.category.festival", UiIcons.SAPLING);
+        MbConfigCategory festival = builder
+            .category("festival", "config.thaumicyule.category.festival", UiIcons.SAPLING);
         builder.integer(
             festival,
             "config.thaumicyule.festivalBaseRadius",
@@ -146,7 +147,7 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             1200,
             10);
 
-        ConfigCategory mailbox = builder.category("mailbox", "config.thaumicyule.category.mailbox", UiIcons.PAPER);
+        MbConfigCategory mailbox = builder.category("mailbox", "config.thaumicyule.category.mailbox", UiIcons.PAPER);
         builder.integer(
             mailbox,
             "config.thaumicyule.mailboxIntervalMinutes",
@@ -194,7 +195,7 @@ public class YuleConfigProvider implements ConfigScreenProvider {
             5,
             10);
 
-        ConfigCategory table = builder.category("table", "config.thaumicyule.category.table", UiIcons.PORKCHOP);
+        MbConfigCategory table = builder.category("table", "config.thaumicyule.category.table", UiIcons.PORKCHOP);
         builder.integer(
             table,
             "config.thaumicyule.tableBuffDurationSeconds",

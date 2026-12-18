@@ -1,7 +1,7 @@
 /*
  * Dependencies of Thaumic Yule.
  *
- * Required runtime stack: GTNHLib, Hodgepodge, Angelica, lwjgl3ify, Config UI,
+ * Required runtime stack: GTNHLib, Hodgepodge, Angelica, lwjgl3ify, MBUI,
  * Thaumcraft 4 and Baubles-Expanded (the runtime Baubles provider used by the
  * GTNH Thaumcraft 4 package).
  *
@@ -17,7 +17,7 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:lwjgl3ify:3.1.1:dev")
 
     // Shared in-game configuration screen.
-    implementation("com.github.MarryBye:ConfigUI-1.7.10-GMRS:1.3.0:dev")
+    implementation("com.github.MarryBye:MBUI-1.7.10-GMRS:1.3.1:dev")
 
     // Thaumcraft 4 is the source of holiday magic. The runtime copy comes from
     // the modpack; the dev runtime below supplies it for local testing.
