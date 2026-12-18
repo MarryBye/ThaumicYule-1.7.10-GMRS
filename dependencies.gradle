@@ -17,7 +17,7 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:lwjgl3ify:3.1.1:dev")
 
     // Shared in-game configuration screen.
-    implementation("com.github.MarryBye:MBUI-1.7.10-GMRS:1.3.1:dev")
+    implementation("com.github.MarryBye:MBUI-1.7.10-GMRS:2.0.0:dev")
 
     // Thaumcraft 4 is the source of holiday magic. The runtime copy comes from
     // the modpack; the dev runtime below supplies it for local testing.

@@ -255,7 +255,7 @@ Thaumic Yule runs on Minecraft 1.7.10 with Forge 10.13.4.1614. Every entry below
 | GTNHLib | 0.12.17 | [Modrinth](https://modrinth.com/mod/gtnhlib) |
 | Hodgepodge | 2.8.23 | [Modrinth](https://modrinth.com/mod/hodgepodge) |
 | Angelica | 2.2.52 | [Modrinth](https://modrinth.com/mod/angelica) |
-| MBUI | 1.3.1 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
+| MBUI | 2.0.0 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
 | Thaumcraft 4 | 4.2.3.5 | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) |
 | Baubles-Expanded | 2.3.2 | [Modrinth](https://modrinth.com/mod/baubles-expanded) |
 
@@ -499,10 +499,9 @@ server with many regions, and private-region access rules are enforced just like
 
 ## Development status
 
-Version 1.2.1 is the current patch release. It shrinks the Music Box screen into a compact 300x300 layout with slim
-15px melody rows and a 20px Play button so every entry fits vertically, and adds two more public-domain melodies
-(O Come, All Ye Faithful / Adeste Fideles and Hark! The Herald Angels Sing) for twelve tunes total. It keeps the
-1.2.0 Gift Wrapping Table, placeable player-wrapped gifts and post-1.1.0 interaction, sound, light and model fixes.
+Version 1.2.2 is the current patch release. It moves the in-game configuration screen to the shared MBUI library and
+keeps the 1.2.1 compact 300x300 Music Box screen with slim melody rows, twelve public-domain tunes, the 1.2.0 Gift
+Wrapping Table, placeable player-wrapped gifts and post-1.1.0 interaction, sound, light and model fixes.
 Further planned work is tracked in [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes,
 Holiday Imp wave events, Botania and Tinkers' integration and further model polish.
 
