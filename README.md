@@ -234,13 +234,11 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   uses its own glowing ember-crack texture and crumbles into black smoke. Magic Mandarin is crafted from an apple,
   orange dye and a gold nugget, and its tooltip shows the recipe. Placeable blocks use their real 3D models in inventory
   slots, in the hand and as dropped items (scaled to fit the slot), while ordinary items stay 2D.
-- **In-game screens.** Each object has its own frost-and-gold screen built from the shared `client.ui` components
-  (including the Gift Wrapping Table screen and the compact music box screen listing all twelve melodies with Play/Stop); question-mark
-  badges and row tooltips carry short explanations
-  and point to the Almanac where details live. The
-  360x304 Almanac has tabbed pages for tree stages/aspects, effects, mailbox rarity loot pools (click a rarity row) and
-  dishes, with extra spacing between the tabs, sections and wrapped lines. All options are also available on the
-  shared MBUI configuration screen.
+- **In-game screens.** Each object has its own screen built exclusively from MBUI components and layouts, including
+  the Gift Wrapping Table screen and the compact music box screen listing all twelve melodies with Play/Stop;
+  question-mark badges and row tooltips carry short explanations and point to the Almanac where details live. The
+  360x304 Almanac has tabbed pages for tree stages/aspects, effects, mailbox rarity loot pools and dishes. All options
+  are also available on the shared MBUI configuration screen.
   `/yuletide` helpers make testing quick and work without enabling cheats.
 
 ## Requirements
@@ -249,24 +247,24 @@ Thaumic Yule runs on Minecraft 1.7.10 with Forge 10.13.4.1614. Every entry below
 
 | Dependency | Minimum version | Manual download |
 | --- | --- | --- |
+| Minecraft | 1.7.10 | [Minecraft Wiki](https://minecraft.wiki/w/Java_Edition_1.7.10) |
 | Minecraft Forge | 10.13.4.1614 | [Forge 1.7.10 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.7.10.html) |
-| lwjgl3ify | 3.1.1 | [Modrinth](https://modrinth.com/mod/lwjgl3ify) |
-| UniMixins | 0.3.2-all | [Modrinth](https://modrinth.com/mod/unimixins) |
-| GTNHLib | 0.12.17 | [Modrinth](https://modrinth.com/mod/gtnhlib) |
-| Hodgepodge | 2.8.23 | [Modrinth](https://modrinth.com/mod/hodgepodge) |
-| Angelica | 2.2.52 | [Modrinth](https://modrinth.com/mod/angelica) |
 | MBUI | 2.1.0 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
-| Thaumcraft 4 | 4.2.3.5 | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) |
-| Baubles-Expanded | 2.3.2 | [Modrinth](https://modrinth.com/mod/baubles-expanded) |
+| UniMixins | 0.3.2 | [GitHub releases](https://github.com/LegacyModdingMC/UniMixins/releases) |
+| Thaumcraft 4 | 4.2.3.5 | [CurseForge file 2227552](https://www.curseforge.com/minecraft/mc-mods/thaumcraft/files/2227552) |
 
 Thaumcraft 4 is the source of holiday magic: its jars, aspects and crucible are the intended fuel for the tree.
-Botania and Tinkers' Construct are not required and are not referenced by the first build. Optional integrations with
-them and with Thaumcraft addons are planned in `docs/PLAN.md`. Optional NotEnoughItems 2.9.29 integration shows the
-custom ornament rarity upgrade recipes and their usage; it is a soft dependency and the mod runs without it.
+Every in-game screen and the configuration screen are provided by MBUI. Optional NotEnoughItems 2.9.29 integration
+shows the custom ornament rarity upgrade recipes and their usage; it is a soft dependency and the mod runs without it.
+
+## Compatible mods
+
+Thaumic Yule is tested with NotEnoughItems 2.9.29 for the optional ornament recipe category. Thaumcraft addons and
+other holiday mods are not required.
 
 ## Installation
 
-### From a release
+### From Releases
 
 1. Download `ThaumicYule-<version>-1.7.10-GMRS.jar` from
    [Releases](https://github.com/MarryBye/ThaumicYule-1.7.10-GMRS/releases). The plain jar is the playable one; the
@@ -275,7 +273,7 @@ custom ornament rarity upgrade recipes and their usage; it is a soft dependency 
 3. Add every dependency from the table above to the same `mods/` folder.
 4. Start the game with Forge 1.7.10.
 
-### From source
+### From Source
 
 1. Install JDK 25. The build pins it in `.java-version` and `gradle/gradle-daemon-jvm.properties`.
 2. Build the mod:
@@ -499,17 +497,20 @@ server with many regions, and private-region access rules are enforced just like
 
 ## Development status
 
-Version 1.2.2 is the current patch release. It moves the in-game configuration screen to the shared MBUI library and
-keeps the 1.2.1 compact 300x300 Music Box screen with slim melody rows, twelve public-domain tunes, the 1.2.0 Gift
-Wrapping Table, placeable player-wrapped gifts and post-1.1.0 interaction, sound, light and model fixes.
-Further planned work is tracked in [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes,
-Holiday Imp wave events, Botania and Tinkers' integration and further model polish.
+Version 1.2.4 is the current patch release. All in-game screens and the configuration screen use MBUI components,
+required dependencies are MBUI 2.1.0, UniMixins 0.3.2 and Thaumcraft 4.2.3.5 on Minecraft 1.7.10 with Forge
+10.13.4.1614, and diagnostic logging is controlled by the `enableDebugLogging` config option. Further planned work is tracked in
+[`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes, Holiday Imp wave events and
+further model polish.
 
-## Credits and licence
+## License
+
+The mod's own code and documentation are released under the MIT licence; see [`LICENSE`](LICENSE).
+
+## Credits
 
 Models were downloaded from BlockModels.com, Noel, MightyMail and Happy Holidays, and the layered Thaum-Yolka model is
 generated from Mojang spruce textures; the Holiday Almanac book, Winter Star, festive treats, Naughty Coal, 33 Gift
 Finder compass frames, the 3x2 Holiday Planning Table board/textures, the scripted red music box, the scripted blue
 player-wrapped gift box and the natural fir bough with needle sprays, holly and pinecones are scripted generated assets. See
-[`ATTRIBUTION.md`](ATTRIBUTION.md) for creators, source links, licences and the generation pipeline. The mod's own code
-and documentation are released under the MIT licence; see [`LICENSE`](LICENSE).
+[`ATTRIBUTION.md`](ATTRIBUTION.md) for creators, source links, licences and the generation pipeline.
