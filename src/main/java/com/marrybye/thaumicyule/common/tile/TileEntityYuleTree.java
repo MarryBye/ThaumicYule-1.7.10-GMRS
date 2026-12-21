@@ -528,6 +528,8 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         }
         evolvingTicks = EVOLUTION_DURATION_TICKS;
         scanJarsNow();
+        com.marrybye.thaumicyule.ThaumicYule
+            .debug("Tree at {}, {}, {} started evolution from stage {}", xCoord, yCoord, zCoord, stage);
         worldObj.playSoundEffect(xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, "random.orb", 0.8F, 0.6F);
         YuleSounds
             .playAt(worldObj, xCoord + 0.5D, yCoord + 1.0D, zCoord + 0.5D, YuleSounds.ORNAMENT_CHIME, 0.8F, 0.85F);
@@ -621,6 +623,8 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         evolvingTicks = 0;
         scanCooldown = 0;
         if (oldStage != stage) {
+            com.marrybye.thaumicyule.ThaumicYule
+                .debug("Tree at {}, {}, {} advanced from stage {} to {}", xCoord, yCoord, zCoord, oldStage, stage);
             celebrateStageUp();
         }
         sync();

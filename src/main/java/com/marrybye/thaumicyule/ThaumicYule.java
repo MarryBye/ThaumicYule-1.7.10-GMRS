@@ -16,12 +16,19 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     name = ThaumicYule.NAME,
     guiFactory = "com.marrybye.thaumicyule.client.YuleConfigScreenFactory",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:gtnhlib@[0.12.17,);required-after:mbui;required-after:Thaumcraft;required-after:unimixins")
+    dependencies = "required-after:mbui@[2.1.0,);required-after:unimixins@[0.3.2,);required-after:Thaumcraft@[4.2.3.5,)")
 public class ThaumicYule {
 
     public static final String MODID = "thaumicyule";
     public static final String NAME = "Thaumic Yule";
     public static final Logger LOG = LogManager.getLogger(MODID);
+
+    /** Writes a diagnostic message only when the enableDebugLogging config option is on. */
+    public static void debug(String message, Object... args) {
+        if (Config.enableDebugLogging) {
+            LOG.info("[debug] " + message, args);
+        }
+    }
 
     @Mod.Instance(MODID)
     public static ThaumicYule instance;

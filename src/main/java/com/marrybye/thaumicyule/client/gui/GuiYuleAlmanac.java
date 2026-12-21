@@ -1,16 +1,16 @@
 package com.marrybye.thaumicyule.client.gui;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-import net.minecraft.item.ItemStack;
-
+import com.marrybye.mbui.ui.UiComponent;
+import com.marrybye.mbui.ui.UiListItem;
+import com.marrybye.mbui.ui.UiOptionRow;
+import com.marrybye.mbui.ui.UiText;
+import com.marrybye.mbui.ui.UiTextButton;
+import com.marrybye.mbui.ui.UiTheme;
 import com.marrybye.thaumicyule.Config;
-import com.marrybye.thaumicyule.client.ui.YuleUiItem;
-import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
-import com.marrybye.thaumicyule.client.ui.YuleUiSection;
-import com.marrybye.thaumicyule.client.ui.YuleUiTabs;
-import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
-import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
 import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
@@ -26,16 +26,35 @@ public class GuiYuleAlmanac extends GuiYuleBase {
     private static final String[] TAB_KEYS = { "gui.thaumicyule.almanac.tab.tree",
         "gui.thaumicyule.almanac.tab.effects", "gui.thaumicyule.almanac.tab.mailbox",
         "gui.thaumicyule.almanac.tab.table" };
-    private static final int CONTENT_X = 16;
-    private static final int CONTENT_Y = 64;
-    private static final int CONTENT_WIDTH = 328;
-    private static final int LINE_HEIGHT = 11;
-    private static final int MAILBOX_LIST_WIDTH = 112;
+    private static final int CONTENT_X = UI_PADDING;
+    private static final int CONTENT_Y = 60;
+    private static final int CONTENT_WIDTH = 336;
+    private static final int MAILBOX_LIST_WIDTH = 116;
     private static final int MAILBOX_ROW_HEIGHT = 20;
     private static final int MAILBOX_ROW_STEP = 23;
-    private YuleUiTabs tabs;
+
+    private final UiTextButton[] tabButtons = new UiTextButton[TAB_KEYS.length];
+    private final List<UiComponent> treeWidgets = new ArrayList<UiComponent>();
+    private final List<UiComponent> effectWidgets = new ArrayList<UiComponent>();
+    private final List<UiComponent> mailboxWidgets = new ArrayList<UiComponent>();
+    private final List<UiComponent> tableWidgets = new ArrayList<UiComponent>();
+
     private int tabIndex;
     private int selectedRarity;
+
+    private UiText effectsSummary;
+    private final UiOptionRow[] effectRows = new UiOptionRow[YuleEffect.values().length];
+
+    private UiText mailboxSummary;
+    private final UiListItem[] rarityRows = new UiListItem[YuleMailboxRarity.values().length];
+    private UiText mailboxHint;
+    private UiText mailboxTitle;
+    private UiText mailboxCosmetics;
+    private UiText mailboxDrops;
+    private UiText mailboxTreats;
+
+    private UiText tableDesc;
+    private UiText tableSummary;
 
     public GuiYuleAlmanac() {
         super();
@@ -48,214 +67,315 @@ public class GuiYuleAlmanac extends GuiYuleBase {
         return "gui.thaumicyule.almanac.title";
     }
 
-    @Override
-    public void initGui() {
-        super.initGui();
-        tabs = new YuleUiTabs(TAB_KEYS, guiLeft + CONTENT_X, guiTop + 36, CONTENT_WIDTH, 20, 4);
-        tabs.setSelected(tabIndex);
+    private <T extends UiComponent> T addToTab(List<UiComponent> tab, T widget) {
+        add(widget);
+        tab.add(widget);
+        return widget;
     }
 
     @Override
-    protected void drawContent(int mouseX, int mouseY, float partialTicks) {
-        if (tabs == null) {
-            return;
+    protected void buildUi() {
+        int tabWidth = (CONTENT_WIDTH - 4 * 3) / 4;
+        for (int i = 0; i < TAB_KEYS.length; i++) {
+            final int index = i;
+            UiTextButton button = add(new UiTextButton(tr(TAB_KEYS[i])));
+            button.x = CONTENT_X + i * (tabWidth + 4);
+            button.y = UI_CONTENT_Y;
+            button.width = tabWidth;
+            button.height = 20;
+            button.setOnPress(() -> selectTab(index));
+            tabButtons[i] = button;
         }
-        tabs.draw(fontRendererObj, mouseX, mouseY);
-        switch (tabs.getSelected()) {
-            case 1:
-                drawEffectsTab();
-                break;
-            case 2:
-                drawMailboxTab(mouseX, mouseY);
-                break;
-            case 3:
-                drawTableTab();
-                break;
-            case 0:
-            default:
-                drawTreeTab();
-                break;
-        }
+        tabButtons[tabIndex].setSelected(true);
+
+        buildTreeTab();
+        buildEffectsTab();
+        buildMailboxTab();
+        buildTableTab();
     }
 
-    @Override
-    protected boolean onCustomClick(int mouseX, int mouseY) {
-        if (tabs != null) {
-            int clicked = tabs.mouseClicked(mouseX, mouseY);
-            if (clicked >= 0) {
-                tabIndex = clicked;
-                tabs.setSelected(clicked);
-                playClick();
-                return true;
-            }
-            if (tabs.getSelected() == 2) {
-                int x = guiLeft + CONTENT_X;
-                int listY = mailboxListY();
-                YuleMailboxRarity[] rarities = YuleMailboxRarity.values();
-                for (int i = 0; i < rarities.length; i++) {
-                    int rowY = listY + i * MAILBOX_ROW_STEP;
-                    if (YuleUiTooltip.isOver(mouseX, mouseY, x, rowY, MAILBOX_LIST_WIDTH, MAILBOX_ROW_HEIGHT)) {
-                        if (selectedRarity != i) {
-                            selectedRarity = i;
-                            playClick();
-                        }
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private void drawTreeTab() {
-        int x = guiLeft + CONTENT_X;
-        int width = CONTENT_WIDTH;
-        int rowHeight = 23;
-        int rowStep = 24;
+    private void buildTreeTab() {
         for (int stage = 0; stage <= TileEntityYuleTree.MAX_STAGE; stage++) {
-            int rowY = guiTop + CONTENT_Y + stage * rowStep;
-            YuleUiPanel.drawRow(x, rowY, width, rowHeight, false, false);
-            fontRendererObj.drawString(tr("gui.thaumicyule.tree.stage." + stage), x + 8, rowY + 3, YuleUiTheme.TEXT);
-            fontRendererObj.drawString(
-                trf("gui.thaumicyule.tree.height", (int) Math.ceil(TileEntityYuleTree.TREE_HEIGHTS[stage])),
-                x + 8,
-                rowY + 13,
-                YuleUiTheme.MUTED);
-            if (stage >= TileEntityYuleTree.MAX_STAGE) {
-                String done = tr("gui.thaumicyule.almanac.tree.done");
-                fontRendererObj
-                    .drawString(done, x + width - 8 - fontRendererObj.getStringWidth(done), rowY + 8, YuleUiTheme.WARM);
-                continue;
-            }
-            int count = TileEntityYuleTree.getRequiredAspectCount(stage);
-            int slotWidth = 42;
-            int aspectsWidth = count * slotWidth;
-            int aspectX = x + width - aspectsWidth - 6;
-            for (int i = 0; i < count; i++) {
-                Aspect aspect = TileEntityYuleTree.getRequiredAspect(stage, i);
-                int need = TileEntityYuleTree.getRequiredAmount(stage, i);
-                int ax = aspectX + i * slotWidth;
-                YuleUiItem.drawAspect(mc, aspect, ax, rowY + 3);
-                fontRendererObj.drawString(String.valueOf(need), ax + 20, rowY + 7, YuleUiTheme.GOLD_LIGHT);
-            }
+            final int stageIndex = stage;
+            UiOptionRow row = addToTab(treeWidgets, new UiOptionRow(""));
+            row.x = CONTENT_X;
+            row.y = CONTENT_Y + stage * 24;
+            row.width = CONTENT_WIDTH;
+            row.height = 22;
+            row.setControlWidth(156);
+            UiText aspects = new UiText("").setShadow(true)
+                .setColor(UiTheme.TEXT_SELECTED)
+                .setTrimWidth(150);
+            aspects.width = 156;
+            aspects.height = 10;
+            row.setControl(aspects);
+            bindTooltip(row, () -> buildTreeStageTooltip(stageIndex));
         }
     }
 
-    private void drawEffectsTab() {
-        int x = guiLeft + CONTENT_X;
-        int width = CONTENT_WIDTH;
-        int y = drawWrappedLines(
-            trf("gui.thaumicyule.almanac.effects.summary", YuleFestival.MAX_LEVEL),
-            x,
-            guiTop + CONTENT_Y,
-            width,
-            YuleUiTheme.TEXT) + 6;
+    private void buildEffectsTab() {
+        effectsSummary = addToTab(
+            effectWidgets,
+            new UiText("").setShadow(true)
+                .setColor(UiTheme.TEXT));
+        effectsSummary.x = CONTENT_X;
+        effectsSummary.y = CONTENT_Y;
+        effectsSummary.width = CONTENT_WIDTH;
+        effectsSummary.setWrapWidth(CONTENT_WIDTH);
+        effectsSummary.height = effectsSummary.wrappedHeight();
+
         YuleEffect[] effects = YuleEffect.values();
-        int colWidth = (width - 8) / 2;
-        int rowHeight = 18;
-        int rowStep = 22;
+        int colWidth = (CONTENT_WIDTH - 8) / 2;
         for (int i = 0; i < effects.length; i++) {
-            YuleEffect effect = effects[i];
+            final YuleEffect effect = effects[i];
             int col = i / 6;
             int row = i % 6;
-            int rowX = x + col * (colWidth + 8);
-            int rowY = y + row * rowStep;
-            YuleUiPanel.drawRow(rowX, rowY, colWidth, rowHeight, false, false);
-            YuleUiItem.drawColorSwatch(
-                rowX + 5,
-                rowY + 6,
-                6,
-                effect.getPotion()
-                    .getLiquidColor());
-            fontRendererObj.drawString(
-                fontRendererObj.trimStringToWidth(tr(effect.getNameKey()), colWidth - 58),
-                rowX + 15,
-                rowY + 5,
-                YuleUiTheme.TEXT);
-            String unlock = trf("gui.thaumicyule.almanac.effects.level", effect.getUnlockLevel());
-            fontRendererObj.drawString(
-                unlock,
-                rowX + colWidth - 6 - fontRendererObj.getStringWidth(unlock),
-                rowY + 5,
-                YuleUiTheme.MUTED);
+            UiOptionRow option = addToTab(effectWidgets, new UiOptionRow(tr(effect.getNameKey())));
+            option.x = CONTENT_X + col * (colWidth + 8);
+            option.width = colWidth;
+            option.height = 18;
+            option.setControlWidth(36);
+            UiText level = new UiText(trf("gui.thaumicyule.almanac.effects.level", effect.getUnlockLevel()))
+                .setShadow(true)
+                .setColor(UiTheme.TEXT_MUTED);
+            level.width = 36;
+            level.height = 10;
+            option.setControl(level);
+            option.y = CONTENT_Y + 22 + row * 22;
+            effectRows[i] = option;
+            bindTooltip(
+                option,
+                () -> Arrays.asList("\u00A7e" + tr(effect.getNameKey()), "\u00A77" + tr(effect.getDescriptionKey())));
         }
     }
 
-    private int mailboxListY() {
-        String summary = trf("gui.thaumicyule.almanac.mailbox.summary", Config.mailboxIntervalMinutes);
-        int lines = fontRendererObj.listFormattedStringToWidth(summary, CONTENT_WIDTH)
-            .size();
-        return guiTop + CONTENT_Y + lines * LINE_HEIGHT + 8;
+    private void buildMailboxTab() {
+        mailboxSummary = addToTab(
+            mailboxWidgets,
+            new UiText("").setShadow(true)
+                .setColor(UiTheme.TEXT));
+        mailboxSummary.x = CONTENT_X;
+        mailboxSummary.y = CONTENT_Y;
+        mailboxSummary.width = CONTENT_WIDTH;
+        mailboxSummary.setWrapWidth(CONTENT_WIDTH);
+
+        YuleMailboxRarity[] rarities = YuleMailboxRarity.values();
+        for (int i = 0; i < rarities.length; i++) {
+            final int index = i;
+            UiListItem row = addToTab(mailboxWidgets, new UiListItem(tr(rarities[i].getNameKey())));
+            row.x = CONTENT_X;
+            row.width = MAILBOX_LIST_WIDTH;
+            row.height = MAILBOX_ROW_HEIGHT;
+            row.setOnPress(() -> {
+                if (selectedRarity != index) {
+                    selectedRarity = index;
+                }
+            });
+            rarityRows[i] = row;
+        }
+
+        mailboxHint = addToTab(mailboxWidgets, new UiText(tr("gui.thaumicyule.almanac.mailbox.hint")));
+        mailboxHint.setShadow(true)
+            .setColor(UiTheme.TEXT_MUTED);
+        mailboxHint.x = CONTENT_X;
+        mailboxHint.width = MAILBOX_LIST_WIDTH;
+        mailboxHint.setWrapWidth(MAILBOX_LIST_WIDTH);
+
+        int infoX = CONTENT_X + MAILBOX_LIST_WIDTH + 12;
+        int infoWidth = CONTENT_WIDTH - MAILBOX_LIST_WIDTH - 12;
+        mailboxTitle = addToTab(mailboxWidgets, new UiText(""));
+        mailboxTitle.setShadow(true);
+        mailboxTitle.x = infoX;
+        mailboxTitle.width = infoWidth;
+        mailboxTitle.height = 10;
+        mailboxTitle.setTrimWidth(infoWidth);
+        mailboxCosmetics = addWrappedText(mailboxWidgets, infoX, infoWidth, UiTheme.TEXT);
+        mailboxDrops = addWrappedText(mailboxWidgets, infoX, infoWidth, UiTheme.TEXT);
+        mailboxTreats = addToTab(mailboxWidgets, new UiText(tr("gui.thaumicyule.loot.treats")));
+        mailboxTreats.setShadow(true)
+            .setColor(UiTheme.TEXT_MUTED);
+        mailboxTreats.x = infoX;
+        mailboxTreats.width = infoWidth;
+        mailboxTreats.setWrapWidth(infoWidth);
+        mailboxTreats.height = mailboxTreats.wrappedHeight();
     }
 
-    private void drawMailboxTab(int mouseX, int mouseY) {
-        int x = guiLeft + CONTENT_X;
-        int width = CONTENT_WIDTH;
-        drawWrappedLines(
-            trf("gui.thaumicyule.almanac.mailbox.summary", Config.mailboxIntervalMinutes),
-            x,
-            guiTop + CONTENT_Y,
-            width,
-            YuleUiTheme.TEXT);
+    private UiText addWrappedText(List<UiComponent> group, int relX, int width, int color) {
+        UiText widget = addToTab(group, new UiText(""));
+        widget.setShadow(true)
+            .setColor(color);
+        widget.x = relX;
+        widget.width = width;
+        widget.setWrapWidth(width);
+        return widget;
+    }
+
+    private void buildTableTab() {
+        int colWidth = (CONTENT_WIDTH - 10) / 2;
+        for (int i = 0; i < YuleDishes.COUNT; i++) {
+            final int index = i;
+            int col = i / 4;
+            int row = i % 4;
+            UiOptionRow option = addToTab(tableWidgets, new UiOptionRow(tr(YuleDishes.getNameKey(i))));
+            option.x = CONTENT_X + col * (colWidth + 10);
+            option.y = CONTENT_Y + row * 33;
+            option.width = colWidth;
+            option.height = 26;
+            option.setControlWidth(30);
+            UiText count = new UiText("x" + YuleDishes.getRequirement(i)).setShadow(true)
+                .setColor(UiTheme.TEXT_SELECTED);
+            count.width = 30;
+            count.height = 10;
+            option.setControl(count);
+            bindTooltip(
+                option,
+                () -> Arrays.asList(
+                    "\u00A7e" + tr(YuleDishes.getNameKey(index)),
+                    "\u00A77" + tr(YuleDishes.getEffectKey(index))));
+        }
+
+        UiText feast = addToTab(tableWidgets, new UiText(tr("gui.thaumicyule.table.feast")));
+        feast.setShadow(true)
+            .setColor(UiTheme.TEXT_SELECTED);
+        feast.x = CONTENT_X;
+        feast.y = CONTENT_Y + 4 * 33 + 4;
+        feast.width = CONTENT_WIDTH;
+        feast.height = 10;
+
+        tableDesc = addWrappedText(tableWidgets, CONTENT_X, CONTENT_WIDTH, UiTheme.TEXT);
+        tableDesc.setText(tr("gui.thaumicyule.table.feast.desc"));
+        tableDesc.y = CONTENT_Y + 4 * 33 + 18;
+        tableDesc.height = tableDesc.wrappedHeight();
+
+        tableSummary = addWrappedText(tableWidgets, CONTENT_X, CONTENT_WIDTH, UiTheme.TEXT_MUTED);
+        tableSummary.y = CONTENT_Y + 4 * 33 + 56;
+        tableSummary.height = tableSummary.wrappedHeight();
+    }
+
+    private void selectTab(int index) {
+        if (index < 0 || index >= TAB_KEYS.length) {
+            return;
+        }
+        tabIndex = index;
+        for (int i = 0; i < tabButtons.length; i++) {
+            tabButtons[i].setSelected(i == index);
+        }
+    }
+
+    @Override
+    protected void updateUi(int mouseX, int mouseY) {
+        show(treeWidgets, tabIndex == 0);
+        show(effectWidgets, tabIndex == 1);
+        show(mailboxWidgets, tabIndex == 2);
+        show(tableWidgets, tabIndex == 3);
+
+        if (tabIndex == 0) {
+            updateTreeTab();
+        } else if (tabIndex == 1) {
+            updateEffectsTab();
+        } else if (tabIndex == 2) {
+            updateMailboxTab();
+        } else {
+            updateTableTab();
+        }
+    }
+
+    private static void show(List<UiComponent> group, boolean visible) {
+        for (UiComponent widget : group) {
+            widget.visible = visible;
+        }
+    }
+
+    private void updateTreeTab() {
+        for (int stage = 0; stage <= TileEntityYuleTree.MAX_STAGE; stage++) {
+            UiOptionRow row = (UiOptionRow) treeWidgets.get(stage);
+            row.setLabel(
+                tr("gui.thaumicyule.tree.stage." + stage) + " - "
+                    + trf("gui.thaumicyule.tree.height", (int) Math.ceil(TileEntityYuleTree.TREE_HEIGHTS[stage])));
+            UiText control = (UiText) row.getControl();
+            if (stage >= TileEntityYuleTree.MAX_STAGE) {
+                control.setText(tr("gui.thaumicyule.almanac.tree.done"));
+                control.setColor(UiTheme.TEXT_SELECTED);
+            } else {
+                control.setText(describeAspects(stage));
+                control.setColor(UiTheme.TEXT);
+            }
+        }
+    }
+
+    private String describeAspects(int stage) {
+        StringBuilder builder = new StringBuilder();
+        int count = TileEntityYuleTree.getRequiredAspectCount(stage);
+        for (int i = 0; i < count; i++) {
+            if (i > 0) {
+                builder.append(", ");
+            }
+            Aspect aspect = TileEntityYuleTree.getRequiredAspect(stage, i);
+            builder.append(YuleGuiUtil.aspectName(aspect))
+                .append(' ')
+                .append(TileEntityYuleTree.getRequiredAmount(stage, i));
+        }
+        return builder.toString();
+    }
+
+    private List<String> buildTreeStageTooltip(int stage) {
+        List<String> lines = new ArrayList<String>();
+        lines.add("\u00A7e" + tr("gui.thaumicyule.tree.stage." + stage));
+        lines.add(
+            "\u00A77" + trf("gui.thaumicyule.tree.height", (int) Math.ceil(TileEntityYuleTree.TREE_HEIGHTS[stage])));
+        if (stage < TileEntityYuleTree.MAX_STAGE) {
+            int count = TileEntityYuleTree.getRequiredAspectCount(stage);
+            for (int i = 0; i < count; i++) {
+                lines.add(
+                    "\u00A7b" + YuleGuiUtil.aspectName(TileEntityYuleTree.getRequiredAspect(stage, i))
+                        + " "
+                        + TileEntityYuleTree.getRequiredAmount(stage, i));
+            }
+        }
+        return lines;
+    }
+
+    private void updateEffectsTab() {
+        effectsSummary.setText(trf("gui.thaumicyule.almanac.effects.summary", YuleFestival.MAX_LEVEL));
+        effectsSummary.height = effectsSummary.wrappedHeight();
+        int rowStart = CONTENT_Y + effectsSummary.height + 6;
+        for (int i = 0; i < effectRows.length; i++) {
+            effectRows[i].y = rowStart + (i % 6) * 22;
+        }
+    }
+
+    private void updateMailboxTab() {
+        mailboxSummary.setText(trf("gui.thaumicyule.almanac.mailbox.summary", Config.mailboxIntervalMinutes));
+        mailboxSummary.height = mailboxSummary.wrappedHeight();
+        int listY = CONTENT_Y + mailboxSummary.height + 8;
         YuleMailboxRarity[] rarities = YuleMailboxRarity.values();
         selectedRarity = Math.max(0, Math.min(rarities.length - 1, selectedRarity));
-        int listY = mailboxListY();
         for (int i = 0; i < rarities.length; i++) {
-            YuleMailboxRarity rarity = rarities[i];
-            int rowY = listY + i * MAILBOX_ROW_STEP;
-            boolean selected = i == selectedRarity;
-            boolean hovered = YuleUiTooltip.isOver(mouseX, mouseY, x, rowY, MAILBOX_LIST_WIDTH, MAILBOX_ROW_HEIGHT);
-            YuleUiPanel.drawRow(x, rowY, MAILBOX_LIST_WIDTH, MAILBOX_ROW_HEIGHT, selected, hovered);
-            YuleUiItem.drawColorSwatch(x + 5, rowY + 6, 7, rarity.getColor());
-            int nameColor = selected ? YuleUiTheme.GOLD_LIGHT : (hovered ? YuleUiTheme.TEXT_HOVER : YuleUiTheme.TEXT);
-            fontRendererObj.drawString(tr(rarity.getNameKey()), x + 16, rowY + 6, nameColor);
+            UiListItem row = rarityRows[i];
+            row.y = listY + i * MAILBOX_ROW_STEP;
+            row.setLabel(
+                rarities[i].getRarity()
+                    .getColor() + tr(rarities[i].getNameKey()));
+            row.setSelected(i == selectedRarity);
         }
-        drawWrappedLines(
-            tr("gui.thaumicyule.almanac.mailbox.hint"),
-            x,
-            listY + rarities.length * MAILBOX_ROW_STEP + 2,
-            MAILBOX_LIST_WIDTH,
-            YuleUiTheme.MUTED);
+        mailboxHint.y = listY + rarities.length * MAILBOX_ROW_STEP + 2;
+        mailboxHint.height = mailboxHint.wrappedHeight();
 
         YuleMailboxRarity selected = rarities[selectedRarity];
-        int infoX = x + MAILBOX_LIST_WIDTH + 10;
-        int infoWidth = width - MAILBOX_LIST_WIDTH - 10;
-        int y = listY;
-        String selectedName = tr(selected.getNameKey());
-        fontRendererObj.drawString(selectedName, infoX, y, YuleUiTheme.opaque(selected.getColor()));
-        String selectedLevel = trf("gui.thaumicyule.almanac.effects.level", selected.getUnlockLevel());
-        fontRendererObj
-            .drawString(selectedLevel, infoX + fontRendererObj.getStringWidth(selectedName) + 4, y, YuleUiTheme.MUTED);
-        y += 13;
-        y = drawWrappedLines(
-            trf("gui.thaumicyule.loot.cosmetics", join(YuleLoot.describeCosmetics(selected))),
-            infoX,
-            y,
-            infoWidth,
-            YuleUiTheme.TEXT) + 4;
-        y = drawWrappedLines(
-            trf("gui.thaumicyule.loot.drops", join(YuleLoot.describeResources(selected))),
-            infoX,
-            y,
-            infoWidth,
-            YuleUiTheme.TEXT) + 4;
-        drawWrappedLines(tr("gui.thaumicyule.loot.treats"), infoX, y, infoWidth, YuleUiTheme.MUTED);
-    }
-
-    /**
-     * Draws wrapped text with a more breathing line height than the compact vanilla splitter and returns the next Y.
-     */
-    private int drawWrappedLines(String text, int x, int y, int width, int color) {
-        if (text == null || text.isEmpty()) {
-            return y;
-        }
-        List<String> lines = fontRendererObj.listFormattedStringToWidth(text, width);
-        int lineY = y;
-        for (String line : lines) {
-            fontRendererObj.drawString(line, x, lineY, color);
-            lineY += LINE_HEIGHT;
-        }
-        return lineY;
+        mailboxTitle.y = listY;
+        mailboxTitle.setText(tr(selected.getNameKey()));
+        mailboxTitle.setColor(YuleGuiUtil.color(selected.getColor()));
+        int y = listY + 13;
+        mailboxCosmetics.y = y;
+        mailboxCosmetics.setText(trf("gui.thaumicyule.loot.cosmetics", join(YuleLoot.describeCosmetics(selected))));
+        mailboxCosmetics.height = mailboxCosmetics.wrappedHeight();
+        y += mailboxCosmetics.height + 4;
+        mailboxDrops.y = y;
+        mailboxDrops.setText(trf("gui.thaumicyule.loot.drops", join(YuleLoot.describeResources(selected))));
+        mailboxDrops.height = mailboxDrops.wrappedHeight();
+        y += mailboxDrops.height + 4;
+        mailboxTreats.y = y;
+        mailboxTreats.height = mailboxTreats.wrappedHeight();
     }
 
     private static String join(List<String> parts) {
@@ -269,46 +389,14 @@ public class GuiYuleAlmanac extends GuiYuleBase {
         return joined.toString();
     }
 
-    private void drawTableTab() {
-        int x = guiLeft + CONTENT_X;
-        int width = CONTENT_WIDTH;
-        int colWidth = (width - 10) / 2;
-        int rowHeight = 28;
-        int rowStep = 33;
-        for (int i = 0; i < YuleDishes.COUNT; i++) {
-            int col = i / 4;
-            int row = i % 4;
-            int rowX = x + col * (colWidth + 10);
-            int rowY = guiTop + CONTENT_Y + row * rowStep;
-            YuleUiPanel.drawRow(rowX, rowY, colWidth, rowHeight, false, false);
-            ItemStack stack = YuleDishes.getDishStack(i);
-            drawItem(stack, rowX + 5, rowY + 6);
-            String count = "x" + YuleDishes.getRequirement(i);
-            int countWidth = fontRendererObj.getStringWidth(count);
-            String name = fontRendererObj
-                .trimStringToWidth(tr(YuleDishes.getNameKey(i)), colWidth - 28 - countWidth - 4);
-            fontRendererObj.drawString(name, rowX + 24, rowY + 4, YuleUiTheme.TEXT);
-            fontRendererObj.drawString(count, rowX + colWidth - 5 - countWidth, rowY + 4, YuleUiTheme.GOLD_LIGHT);
-            fontRendererObj.drawString(
-                fontRendererObj.trimStringToWidth(tr(YuleDishes.getEffectKey(i)), colWidth - 30),
-                rowX + 24,
-                rowY + 15,
-                YuleUiTheme.MUTED);
-        }
-        int feastY = guiTop + CONTENT_Y + 4 * rowStep + 4;
-        new YuleUiSection(tr("gui.thaumicyule.table.feast"), x, feastY, width, false).draw(fontRendererObj, 0, 0);
-        int y = drawWrappedLines(tr("gui.thaumicyule.table.feast.desc"), x, feastY + 14, width, YuleUiTheme.TEXT) + 4;
+    private void updateTableTab() {
         int duration = Math.max(10, Config.tableBuffDurationSeconds);
         String durationText = duration >= 60 ? trf("gui.thaumicyule.table.duration.min", duration / 60, duration % 60)
             : trf("gui.thaumicyule.table.duration.sec", duration);
         int cooldown = Math.max(1, Config.tableEatCooldownSeconds);
         String cooldownText = cooldown >= 60 ? trf("gui.thaumicyule.table.duration.min", cooldown / 60, cooldown % 60)
             : trf("gui.thaumicyule.table.duration.sec", cooldown);
-        drawWrappedLines(
-            trf("gui.thaumicyule.almanac.table.summary", cooldownText, durationText),
-            x,
-            y,
-            width,
-            YuleUiTheme.MUTED);
+        tableSummary.setText(trf("gui.thaumicyule.almanac.table.summary", cooldownText, durationText));
+        tableSummary.height = tableSummary.wrappedHeight();
     }
 }

@@ -1,4 +1,4 @@
-// Add any additional repositories for your dependencies here.
+// Remote dependency repositories.
 
 repositories {
     maven {
@@ -9,5 +9,9 @@ repositories {
             artifact()
             ignoreGradleMetadataRedirection()
         }
+    }
+    maven {
+        name = "OvermindDL1"
+        url = uri("https://gregtech.overminddl1.com/")
     }
 }

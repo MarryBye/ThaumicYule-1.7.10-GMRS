@@ -655,6 +655,15 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             celebrateMoodLevelUp();
         }
         if (changed) {
+            com.marrybye.thaumicyule.ThaumicYule.debug(
+                "Planner at {}, {}, {} refreshed: active={}, level={}, points={}, regionHalfExtent={}",
+                xCoord,
+                yCoord,
+                zCoord,
+                regionActive,
+                moodLevel,
+                moodPoints,
+                regionHalfExtent);
             sync();
         }
     }

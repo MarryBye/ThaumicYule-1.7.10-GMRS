@@ -3,18 +3,12 @@ package com.marrybye.thaumicyule.client.gui;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.StatCollector;
 
-import com.marrybye.thaumicyule.client.ui.YuleUiButton;
-import com.marrybye.thaumicyule.client.ui.YuleUiDraw;
-import com.marrybye.thaumicyule.client.ui.YuleUiItem;
-import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
-import com.marrybye.thaumicyule.client.ui.YuleUiSection;
-import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
-import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
+import com.marrybye.mbui.ui.UiButton;
+import com.marrybye.mbui.ui.UiListItem;
+import com.marrybye.mbui.ui.UiText;
+import com.marrybye.mbui.ui.UiTheme;
 import com.marrybye.thaumicyule.common.container.ContainerYuleGiftWrap;
 import com.marrybye.thaumicyule.common.game.YulePlayerGift;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
@@ -23,25 +17,28 @@ import com.marrybye.thaumicyule.common.network.YuleActions;
 
 /**
  * Gift Wrapping Table screen: one slot for the item/stack to wrap, a list of required materials on the right, and a
- * Wrap button. After wrapping, the slot holds the wrapped gift item which the player takes out and places in the world.
+ * Wrap button, built from MBUI components.
  */
-public class GuiYuleGiftWrap extends GuiContainer {
+public class GuiYuleGiftWrap extends GuiYuleContainerBase {
 
-    private static final int LEFT_X = 18;
-    private static final int LEFT_W = 126;
-    private static final int RIGHT_X = 152;
-    private static final int RIGHT_W = 130;
-    private static final int SECTION_Y = 32;
+    private static final int LEFT_X = UI_PADDING;
+    private static final int LEFT_W = 132;
+    private static final int RIGHT_X = LEFT_X + LEFT_W + UI_PADDING;
+    private static final int RIGHT_W = 132;
+    private static final int SECTION_Y = UI_CONTENT_Y;
+    private static final int PANEL_Y = 44;
+    private static final int PANEL_H = 44;
     private static final int ROW_Y = 44;
-    private static final int ROW_STEP = 21;
-    private static final int ROW_H = 18;
-    private static final int BUTTON_Y = 112;
-    private static final int BUTTON_H = 22;
-    private static final int WRAP_BUTTON = 1;
+    private static final int ROW_STEP = 18;
+    private static final int ROW_H = 17;
+    private static final int BUTTON_Y = 102;
+    private static final int BUTTON_H = 20;
 
     private final ContainerYuleGiftWrap container;
-    private YuleUiButton wrapButton;
-    private List<String> pendingTooltip;
+    private UiButton wrapButton;
+    private UiText statusText;
+    private final UiListItem[] resourceRows = new UiListItem[YulePlayerGift.getResourceCount()];
+    private UiText materialsHintText;
 
     public GuiYuleGiftWrap(ContainerYuleGiftWrap container) {
         super(container);
@@ -51,137 +48,107 @@ public class GuiYuleGiftWrap extends GuiContainer {
     }
 
     @Override
-    public boolean doesGuiPauseGame() {
-        return false;
+    protected String getTitleKey() {
+        return "gui.thaumicyule.giftwrap.title";
     }
 
     @Override
-    public void initGui() {
-        super.initGui();
-        wrapButton = new YuleUiButton(
-            WRAP_BUTTON,
-            RIGHT_X,
-            BUTTON_Y,
-            RIGHT_W,
-            BUTTON_H,
-            "gui.thaumicyule.giftwrap.button");
-    }
-
-    @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        pendingTooltip = null;
-        super.drawScreen(mouseX, mouseY, partialTicks);
-        if (pendingTooltip != null && !pendingTooltip.isEmpty()) {
-            drawHoveringText(pendingTooltip, mouseX, mouseY, fontRendererObj);
-        }
-    }
-
-    @Override
-    protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        YuleUiPanel.drawChrome(guiLeft, guiTop, xSize, ySize);
-        YuleUiPanel.drawSnow(guiLeft, guiTop, xSize, ySize);
-        YuleUiPanel.drawInset(guiLeft + LEFT_X, guiTop + 46, LEFT_W, 46);
-        YuleUiPanel.drawInset(
-            guiLeft + ContainerYuleGiftWrap.INV_INSET_X,
-            guiTop + ContainerYuleGiftWrap.INV_INSET_Y,
+    protected void buildUi() {
+        addBackgroundPanel(LEFT_X, PANEL_Y, LEFT_W, PANEL_H);
+        addBackgroundPanel(
+            ContainerYuleGiftWrap.INV_INSET_X,
+            ContainerYuleGiftWrap.INV_INSET_Y,
             ContainerYuleGiftWrap.INV_INSET_W,
             ContainerYuleGiftWrap.INV_INSET_H);
-        for (Object entry : container.inventorySlots) {
-            if (!(entry instanceof Slot)) {
-                continue;
-            }
-            Slot slot = (Slot) entry;
-            YuleUiItem.drawSlotWell(guiLeft + slot.xDisplayPosition, guiTop + slot.yDisplayPosition);
+
+        addSectionHeader(tr("gui.thaumicyule.giftwrap.item_header"), LEFT_X, SECTION_Y, LEFT_W, this::buildHintTooltip);
+        UiText materialsHeading = addText(
+            tr("gui.thaumicyule.giftwrap.materials_header"),
+            RIGHT_X,
+            SECTION_Y,
+            RIGHT_W,
+            UiTheme.TEXT_SELECTED);
+        materialsHeading.setTrimWidth(RIGHT_W);
+
+        statusText = add(new UiText("").setShadow(true));
+        statusText.x = LEFT_X;
+        statusText.y = 94;
+        statusText.width = LEFT_W;
+        statusText.setWrapWidth(LEFT_W);
+        bindTooltip(statusText, this::buildHintTooltip);
+
+        int resourceCount = YulePlayerGift.getResourceCount();
+        for (int i = 0; i < resourceCount; i++) {
+            final int index = i;
+            ItemStack resource = YulePlayerGift.getResource(i);
+            UiListItem row = add(new UiListItem(resource == null ? "" : resource.getDisplayName()));
+            row.x = RIGHT_X;
+            row.y = ROW_Y + i * ROW_STEP;
+            row.width = RIGHT_W;
+            row.height = ROW_H;
+            row.setIcon(YuleGuiUtil.iconFor(resource));
+            resourceRows[i] = row;
+            bindTooltip(row, () -> buildResourceTooltip(index));
         }
+
+        wrapButton = add(new UiButton(tr("gui.thaumicyule.giftwrap.button")));
+        wrapButton.x = RIGHT_X;
+        wrapButton.y = BUTTON_Y;
+        wrapButton.width = RIGHT_W;
+        wrapButton.height = BUTTON_H;
+        wrapButton.setOnPress(
+            () -> ThaumicYuleNetwork.INSTANCE.sendToServer(
+                new YuleActionMessage(
+                    container.getTileX(),
+                    container.getTileY(),
+                    container.getTileZ(),
+                    YuleActions.GIFT_WRAP,
+                    0)));
+        bindTooltip(wrapButton, this::buildButtonTooltip);
+
+        materialsHintText = add(
+            new UiText(tr("gui.thaumicyule.giftwrap.materials_hint")).setShadow(true)
+                .setColor(UiTheme.TEXT_MUTED));
+        materialsHintText.x = RIGHT_X;
+        materialsHintText.y = 127;
+        materialsHintText.width = RIGHT_W;
+        materialsHintText.setWrapWidth(RIGHT_W);
+        materialsHintText.height = materialsHintText.wrappedHeight();
     }
 
     @Override
-    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        int relMouseX = mouseX - guiLeft;
-        int relMouseY = mouseY - guiTop;
-        fontRendererObj.drawStringWithShadow(tr("gui.thaumicyule.giftwrap.title"), 10, 9, YuleUiTheme.GOLD_LIGHT);
-
-        drawSection(tr("gui.thaumicyule.giftwrap.item_header"), LEFT_X, SECTION_Y, LEFT_W, relMouseX, relMouseY);
-        drawSection(tr("gui.thaumicyule.giftwrap.materials_header"), RIGHT_X, SECTION_Y, RIGHT_W, relMouseX, relMouseY);
-
-        drawLeftColumn(relMouseX, relMouseY);
-        drawRightColumn(relMouseX, relMouseY);
-    }
-
-    private void drawLeftColumn(int relMouseX, int relMouseY) {
+    protected void updateUi(int mouseX, int mouseY) {
         ItemStack stack = container.getStationStack();
         String statusKey;
         int statusColor;
         if (stack == null) {
             statusKey = "gui.thaumicyule.giftwrap.status.empty";
-            statusColor = YuleUiTheme.MUTED;
+            statusColor = UiTheme.TEXT_MUTED;
         } else if (YulePlayerGift.isWrappedGift(stack)) {
             statusKey = "gui.thaumicyule.giftwrap.status.wrapped";
-            statusColor = YuleUiTheme.SUCCESS;
+            statusColor = UiTheme.METRIC_OK;
         } else if (YulePlayerGift.canWrap(stack) && YulePlayerGift.hasAllResources(mc.thePlayer)) {
             statusKey = "gui.thaumicyule.giftwrap.status.ready";
-            statusColor = YuleUiTheme.SUCCESS;
+            statusColor = UiTheme.METRIC_OK;
         } else {
             statusKey = "gui.thaumicyule.giftwrap.status.missing";
-            statusColor = YuleUiTheme.WARM;
+            statusColor = UiTheme.METRIC_WARN;
         }
-        YuleUiDraw.wrapped(fontRendererObj, tr(statusKey), LEFT_X, 98, LEFT_W, statusColor);
-        if (YuleUiTooltip.isOver(relMouseX, relMouseY, LEFT_X, 98, LEFT_W, 28)) {
-            List<String> lines = new ArrayList<String>();
-            lines.add("\u00A7e" + tr("gui.thaumicyule.giftwrap.item_header"));
-            YuleUiTooltip.appendWrapped(lines, fontRendererObj, tr("gui.thaumicyule.giftwrap.hint"), 200);
-            pendingTooltip = lines;
-        }
-    }
+        statusText.setText(tr(statusKey));
+        statusText.setColor(statusColor);
+        statusText.height = statusText.wrappedHeight();
 
-    private void drawRightColumn(int relMouseX, int relMouseY) {
         int resourceCount = YulePlayerGift.getResourceCount();
-        for (int i = 0; i < resourceCount; i++) {
+        for (int i = 0; i < resourceCount && i < resourceRows.length; i++) {
             ItemStack resource = YulePlayerGift.getResource(i);
             int cost = YulePlayerGift.getCost(i);
             int have = YulePlayerGift.countForDisplay(mc.thePlayer, i);
-            int rowX = RIGHT_X;
-            int rowY = ROW_Y + i * ROW_STEP;
-            boolean hovered = YuleUiTooltip.isOver(relMouseX, relMouseY, rowX, rowY, RIGHT_W, ROW_H);
-            boolean enough = have >= cost;
-            YuleUiPanel.drawRow(rowX, rowY, RIGHT_W, ROW_H, false, hovered);
-            if (resource != null) {
-                YuleUiItem.drawItemScaled(fontRendererObj, mc, resource, rowX + 2, rowY + 1, 0.75F);
-                String count = have + "/" + cost;
-                int countWidth = fontRendererObj.getStringWidth(count);
-                String name = fontRendererObj
-                    .trimStringToWidth(resource.getDisplayName(), Math.max(20, RIGHT_W - 24 - countWidth - 6));
-                fontRendererObj.drawString(name, rowX + 21, rowY + 5, YuleUiTheme.TEXT);
-                fontRendererObj.drawString(
-                    count,
-                    rowX + RIGHT_W - 4 - countWidth,
-                    rowY + 5,
-                    enough ? YuleUiTheme.SUCCESS : YuleUiTheme.WARM);
-                if (hovered) {
-                    List<String> lines = new ArrayList<String>();
-                    lines.add("\u00A7e" + resource.getDisplayName());
-                    lines.add("\u00A77" + tr("gui.thaumicyule.giftwrap.count", have, cost));
-                    pendingTooltip = lines;
-                }
-            }
+            UiListItem row = resourceRows[i];
+            row.setLabel(resource == null ? "" : resource.getDisplayName());
+            row.setDescription(have + "/" + cost);
+            row.setIcon(YuleGuiUtil.iconFor(resource));
         }
-
-        ItemStack stack = container.getStationStack();
-        boolean canWrap = canWrapClient();
-        if (wrapButton != null) {
-            wrapButton.setEnabled(canWrap);
-            wrapButton.draw(fontRendererObj, relMouseX, relMouseY);
-            if (wrapButton.contains(relMouseX, relMouseY)) {
-                pendingTooltip = buildButtonTooltip(stack);
-            }
-        }
-        YuleUiDraw.wrapped(
-            fontRendererObj,
-            tr("gui.thaumicyule.giftwrap.materials_hint"),
-            RIGHT_X,
-            139,
-            RIGHT_W,
-            YuleUiTheme.MUTED);
+        wrapButton.enabled = canWrapClient();
     }
 
     private boolean canWrapClient() {
@@ -192,9 +159,30 @@ public class GuiYuleGiftWrap extends GuiContainer {
         return YulePlayerGift.canWrap(stack) && YulePlayerGift.hasAllResources(mc.thePlayer);
     }
 
-    private List<String> buildButtonTooltip(ItemStack stack) {
+    private List<String> buildHintTooltip() {
+        List<String> lines = new ArrayList<String>();
+        lines.add("\u00A7e" + tr("gui.thaumicyule.giftwrap.item_header"));
+        YuleGuiUtil.addWrapped(lines, fontRendererObj, tr("gui.thaumicyule.giftwrap.hint"), 220);
+        return lines;
+    }
+
+    private List<String> buildResourceTooltip(int index) {
+        List<String> lines = new ArrayList<String>();
+        ItemStack resource = YulePlayerGift.getResource(index);
+        if (resource == null) {
+            return lines;
+        }
+        int cost = YulePlayerGift.getCost(index);
+        int have = mc != null && mc.thePlayer != null ? YulePlayerGift.countForDisplay(mc.thePlayer, index) : 0;
+        lines.add("\u00A7e" + resource.getDisplayName());
+        lines.add("\u00A77" + trf("gui.thaumicyule.giftwrap.count", have, cost));
+        return lines;
+    }
+
+    private List<String> buildButtonTooltip() {
         List<String> lines = new ArrayList<String>();
         lines.add("\u00A7e" + tr("gui.thaumicyule.giftwrap.button"));
+        ItemStack stack = container.getStationStack();
         String key;
         if (stack == null) {
             key = "gui.thaumicyule.giftwrap.tooltip.no_item";
@@ -207,40 +195,7 @@ public class GuiYuleGiftWrap extends GuiContainer {
         } else {
             key = "gui.thaumicyule.giftwrap.button.tooltip";
         }
-        YuleUiTooltip.appendWrapped(lines, fontRendererObj, tr(key), 200);
+        YuleGuiUtil.addWrapped(lines, fontRendererObj, tr(key), 220);
         return lines;
-    }
-
-    private void drawSection(String title, int x, int y, int width, int mouseX, int mouseY) {
-        YuleUiSection section = new YuleUiSection(title, x, y, width, false);
-        section.draw(fontRendererObj, mouseX, mouseY);
-    }
-
-    @Override
-    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        int relX = mouseX - guiLeft;
-        int relY = mouseY - guiTop;
-        if (mouseButton == 0 && wrapButton != null && wrapButton.mouseClicked(relX, relY)) {
-            if (mc != null && mc.thePlayer != null) {
-                mc.thePlayer.playSound("gui.button.press", 1.0F, 1.0F);
-            }
-            ThaumicYuleNetwork.INSTANCE.sendToServer(
-                new YuleActionMessage(
-                    container.getTileX(),
-                    container.getTileY(),
-                    container.getTileZ(),
-                    YuleActions.GIFT_WRAP,
-                    0));
-            return;
-        }
-        super.mouseClicked(mouseX, mouseY, mouseButton);
-    }
-
-    private String tr(String key) {
-        return StatCollector.translateToLocal(key);
-    }
-
-    private String tr(String key, Object... args) {
-        return StatCollector.translateToLocalFormatted(key, args);
     }
 }

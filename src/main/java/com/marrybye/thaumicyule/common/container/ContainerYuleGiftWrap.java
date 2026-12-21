@@ -23,12 +23,12 @@ public class ContainerYuleGiftWrap extends Container {
 
     public static final int GUI_WIDTH = 300;
     public static final int GUI_HEIGHT = 246;
-    public static final int STATION_SLOT_X = 73;
-    public static final int STATION_SLOT_Y = 54;
+    public static final int STATION_SLOT_X = 70;
+    public static final int STATION_SLOT_Y = 58;
     public static final int INV_X = 69;
-    public static final int INV_Y = 162;
+    public static final int INV_Y = 155;
     public static final int INV_INSET_X = 64;
-    public static final int INV_INSET_Y = 157;
+    public static final int INV_INSET_Y = 150;
     public static final int INV_INSET_W = 172;
     public static final int INV_INSET_H = 84;
 

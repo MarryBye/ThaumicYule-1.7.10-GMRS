@@ -24,6 +24,10 @@ public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
+        ThaumicYule.debug(
+            "Configuration loaded from {}",
+            event.getSuggestedConfigurationFile()
+                .getName());
         ThaumicYuleNetwork.init();
         ModBlocks.init();
         ModItems.init();

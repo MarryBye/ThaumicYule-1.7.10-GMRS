@@ -1,53 +1,56 @@
 package com.marrybye.thaumicyule.client.gui;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
-import com.marrybye.thaumicyule.client.ui.YuleUiButton;
-import com.marrybye.thaumicyule.client.ui.YuleUiDraw;
-import com.marrybye.thaumicyule.client.ui.YuleUiIconButton;
-import com.marrybye.thaumicyule.client.ui.YuleUiItem;
-import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
-import com.marrybye.thaumicyule.client.ui.YuleUiSection;
-import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
-import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
+import org.lwjgl.input.Mouse;
+
+import com.marrybye.mbui.ui.UiBackground;
+import com.marrybye.mbui.ui.UiComponent;
+import com.marrybye.mbui.ui.UiPanel;
+import com.marrybye.mbui.ui.UiText;
+import com.marrybye.mbui.ui.UiTheme;
+import com.marrybye.mbui.ui.UiTooltip;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
 import com.marrybye.thaumicyule.common.network.YuleActionMessage;
 
-import thaumcraft.api.aspects.Aspect;
-
 /**
- * Shared festive screen for Thaumic Yule: dark evergreen body, crimson header, gold trim and a small snow pass.
- * Every screen is built from the reusable components in {@code client.ui}.
+ * Shared base for Thaumic Yule screens built from MBUI components. The base owns the MBUI background, panel, title
+ * and tooltip dispatch; concrete screens only add MBUI widgets and update their data.
  */
 public abstract class GuiYuleBase extends GuiScreen {
 
-    protected static final int COLOR_GOLD = YuleUiTheme.GOLD;
-    protected static final int COLOR_GOLD_LIGHT = YuleUiTheme.GOLD_LIGHT;
-    protected static final int COLOR_TEXT = YuleUiTheme.TEXT;
-    protected static final int COLOR_MUTED = YuleUiTheme.MUTED;
-    protected static final int COLOR_RED = YuleUiTheme.RED;
-    protected static final int COLOR_RED_DARK = YuleUiTheme.RED_DARK;
-    protected static final int COLOR_GREEN = YuleUiTheme.GREEN;
-    protected static final int COLOR_PANEL = YuleUiTheme.PANEL;
-    protected static final int COLOR_PANEL_INNER = YuleUiTheme.PANEL_INNER;
-    protected static final int COLOR_BAR_BG = YuleUiTheme.BAR_BG;
+    /** Shared outer padding for every Thaumic Yule screen. */
+    protected static final int UI_PADDING = 12;
+    protected static final int UI_TITLE_Y = 10;
+    protected static final int UI_CONTENT_Y = 32;
 
     protected final int tileX;
     protected final int tileY;
     protected final int tileZ;
-    protected int xSize = YuleUiTheme.PANEL_WIDTH;
-    protected int ySize = YuleUiTheme.PANEL_HEIGHT;
+    protected int xSize = 300;
+    protected int ySize = 236;
     protected int guiLeft;
     protected int guiTop;
-    private final List<YuleUiButton> buttons = new ArrayList<YuleUiButton>();
-    protected List<String> pendingTooltip;
 
-    /** For screens that are not bound to a tile entity (item guide screens). */
+    protected final List<UiComponent> widgets = new ArrayList<UiComponent>();
+    private final Map<UiComponent, Supplier<List<String>>> tooltipBindings = new LinkedHashMap<UiComponent, Supplier<List<String>>>();
+
+    private final UiBackground background = new UiBackground();
+    private final UiPanel panel = new UiPanel().setPadding(0)
+        .setClip(false);
+    private final UiText title = new UiText("").setShadow(true)
+        .setColor(UiTheme.TEXT_SELECTED);
+    private final UiText closeHint = new UiText("").setShadow(true)
+        .setColor(UiTheme.TEXT_MUTED);
+    private List<String> pendingTooltip;
+
     protected GuiYuleBase() {
         this(0, 0, 0);
     }
@@ -60,40 +63,45 @@ public abstract class GuiYuleBase extends GuiScreen {
 
     protected abstract String getTitleKey();
 
-    protected void buildButtons() {}
+    protected void buildUi() {}
 
-    protected void drawContent(int mouseX, int mouseY, float partialTicks) {}
+    protected void updateUi(int mouseX, int mouseY) {}
 
-    protected void onButton(int id) {}
-
-    protected boolean onCustomClick(int mouseX, int mouseY) {
+    protected boolean onUnhandledClick(int mouseX, int mouseY, int button) {
         return false;
     }
 
-    protected void addButton(int id, int relX, int relY, int width, int height, String labelKey) {
-        buttons.add(new YuleUiButton(id, guiLeft + relX, guiTop + relY, width, height, labelKey));
+    protected <T extends UiComponent> T add(T widget) {
+        widgets.add(widget);
+        return widget;
     }
 
-    protected YuleUiButton getButton(int id) {
-        for (YuleUiButton button : buttons) {
-            if (button.getId() == id) {
-                return button;
-            }
+    protected void bindTooltip(UiComponent component, Supplier<List<String>> lines) {
+        tooltipBindings.put(component, lines);
+    }
+
+    protected UiText addText(String text, int relX, int relY, int width, int color) {
+        UiText widget = add(
+            new UiText(text).setColor(color)
+                .setShadow(true));
+        widget.x = relX;
+        widget.y = relY;
+        widget.width = width;
+        widget.height = 10;
+        return widget;
+    }
+
+    /** Adds a section heading with an MBUI text help marker bound to the supplied tooltip lines. */
+    protected UiText addSectionHeader(String text, int relX, int relY, int width, Supplier<List<String>> helpLines) {
+        UiText heading = addText(text, relX, relY, width, UiTheme.TEXT_SELECTED);
+        heading.setTrimWidth(width);
+        if (helpLines != null) {
+            UiText help = addText("?", relX + width - 7, relY, 8, UiTheme.TEXT_SELECTED);
+            help.width = 8;
+            help.height = 8;
+            bindTooltip(help, helpLines);
         }
-        return null;
-    }
-
-    @Override
-    public void initGui() {
-        guiLeft = (width - xSize) / 2;
-        guiTop = (height - ySize) / 2;
-        buttons.clear();
-        buildButtons();
-    }
-
-    @Override
-    public boolean doesGuiPauseGame() {
-        return false;
+        return heading;
     }
 
     protected String tr(String key) {
@@ -112,92 +120,144 @@ public abstract class GuiYuleBase extends GuiScreen {
         ThaumicYuleNetwork.INSTANCE.sendToServer(new YuleActionMessage(tileX, tileY, tileZ, action, value, text));
     }
 
-    protected void playClick() {
-        if (mc != null && mc.thePlayer != null) {
-            mc.thePlayer.playSound("gui.button.press", 1.0F, 1.0F);
-        }
+    @Override
+    public void initGui() {
+        guiLeft = (width - xSize) / 2;
+        guiTop = (height - ySize) / 2;
+        background.x = guiLeft;
+        background.y = guiTop;
+        background.width = xSize;
+        background.height = ySize;
+        panel.x = guiLeft;
+        panel.y = guiTop;
+        panel.width = xSize;
+        panel.height = ySize;
+        title.setText(tr(getTitleKey()));
+        title.x = UI_PADDING;
+        title.y = UI_TITLE_Y;
+        title.width = xSize - UI_PADDING * 2;
+        title.height = 10;
+        title.setTrimWidth(xSize - UI_PADDING * 2);
+        closeHint.setText(tr("gui.thaumicyule.common.closehint"));
+        closeHint.x = UI_PADDING;
+        closeHint.y = ySize - UI_PADDING - 8;
+        closeHint.width = xSize - UI_PADDING * 2;
+        closeHint.height = 10;
+        widgets.clear();
+        tooltipBindings.clear();
+        buildUi();
     }
 
     @Override
+    public boolean doesGuiPauseGame() {
+        return false;
+    }
+
+    /** Keep the world visible behind the window; the dirt texture is drawn only inside the MBUI panel. */
+    @Override
+    public void drawDefaultBackground() {}
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        int relMouseX = mouseX - guiLeft;
+        int relMouseY = mouseY - guiTop;
         pendingTooltip = null;
-        drawDefaultBackground();
-        YuleUiPanel.drawChrome(guiLeft, guiTop, xSize, ySize);
-        YuleUiPanel.drawSnow(guiLeft, guiTop, xSize, ySize);
-        fontRendererObj.drawStringWithShadow(tr(getTitleKey()), guiLeft + 16, guiTop + 9, COLOR_GOLD_LIGHT);
-        drawContent(mouseX, mouseY, partialTicks);
-        for (YuleUiButton button : buttons) {
-            button.draw(fontRendererObj, mouseX, mouseY);
-        }
-        for (YuleUiButton button : buttons) {
-            List<String> lines = button.getTooltipLines();
-            if (lines != null && !lines.isEmpty() && button.contains(mouseX, mouseY)) {
-                pendingTooltip = lines;
+        updateUi(relMouseX, relMouseY);
+        background.render(mouseX, mouseY);
+        panel.render(mouseX, mouseY);
+        org.lwjgl.opengl.GL11.glPushMatrix();
+        org.lwjgl.opengl.GL11.glTranslatef(guiLeft, guiTop, 0.0F);
+        title.render(relMouseX, relMouseY);
+        for (UiComponent widget : widgets) {
+            if (widget.visible) {
+                widget.render(relMouseX, relMouseY);
             }
         }
-        fontRendererObj.drawString(
-            tr("gui.thaumicyule.common.closehint"),
-            guiLeft + 16,
-            guiTop + ySize - 15,
-            YuleUiTheme.CLOSE_HINT);
+        closeHint.render(relMouseX, relMouseY);
+        for (Map.Entry<UiComponent, Supplier<List<String>>> entry : tooltipBindings.entrySet()) {
+            UiComponent component = entry.getKey();
+            if (component.visible && component.contains(relMouseX, relMouseY)) {
+                pendingTooltip = entry.getValue()
+                    .get();
+            }
+        }
+        org.lwjgl.opengl.GL11.glPopMatrix();
         super.drawScreen(mouseX, mouseY, partialTicks);
         if (pendingTooltip != null && !pendingTooltip.isEmpty()) {
-            drawHoveringText(pendingTooltip, mouseX, mouseY, fontRendererObj);
+            UiTooltip.draw(pendingTooltip, mouseX, mouseY, 220);
         }
-    }
-
-    /** Draws a small question-mark help badge and shows the tooltip lines while hovered. */
-    protected void addHelpIcon(int mouseX, int mouseY, int relX, int relY, List<String> lines) {
-        YuleUiIconButton button = YuleUiIconButton.help(guiLeft + relX, guiTop + relY);
-        button.draw(fontRendererObj, mouseX, mouseY);
-        if (button.isHovered(mouseX, mouseY)) {
-            pendingTooltip = lines;
-        }
-    }
-
-    /** Draws a unified section heading with optional help badge; returns it so the screen can test help hover. */
-    protected YuleUiSection drawSection(String title, int relX, int relY, int width, boolean withHelp, int mouseX,
-        int mouseY) {
-        YuleUiSection section = new YuleUiSection(title, guiLeft + relX, guiTop + relY, width, withHelp);
-        section.draw(fontRendererObj, mouseX, mouseY);
-        return section;
-    }
-
-    /** Sets the pending hover tooltip when the mouse is over a relative screen rectangle. */
-    protected void hoverTooltip(int mouseX, int mouseY, int relX, int relY, int width, int height, List<String> lines) {
-        if (YuleUiTooltip.isOver(mouseX, mouseY, guiLeft + relX, guiTop + relY, width, height)) {
-            pendingTooltip = lines;
-        }
-    }
-
-    protected void addTooltipWrapped(List<String> lines, String text) {
-        YuleUiTooltip.appendWrapped(lines, fontRendererObj, text, 220);
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        if (mouseButton == 0) {
-            for (YuleUiButton button : buttons) {
-                if (button.mouseClicked(mouseX, mouseY)) {
-                    playClick();
-                    onButton(button.getId());
-                    return;
-                }
-            }
-            if (onCustomClick(mouseX, mouseY)) {
+        int relMouseX = mouseX - guiLeft;
+        int relMouseY = mouseY - guiTop;
+        for (int i = widgets.size() - 1; i >= 0; i--) {
+            UiComponent widget = widgets.get(i);
+            if (widget.visible && widget.mouseClicked(relMouseX, relMouseY, mouseButton)) {
                 return;
             }
+        }
+        if (onUnhandledClick(relMouseX, relMouseY, mouseButton)) {
+            return;
         }
         super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
     @Override
+    protected void mouseMovedOrUp(int mouseX, int mouseY, int button) {
+        int relMouseX = mouseX - guiLeft;
+        int relMouseY = mouseY - guiTop;
+        for (UiComponent widget : new ArrayList<UiComponent>(widgets)) {
+            widget.mouseReleased(relMouseX, relMouseY, button);
+        }
+        super.mouseMovedOrUp(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected void mouseClickMove(int mouseX, int mouseY, int button, long timeSinceLastClick) {
+        int relMouseX = mouseX - guiLeft;
+        int relMouseY = mouseY - guiTop;
+        for (UiComponent widget : new ArrayList<UiComponent>(widgets)) {
+            widget.mouseDragged(relMouseX, relMouseY, button, timeSinceLastClick);
+        }
+        super.mouseClickMove(mouseX, mouseY, button, timeSinceLastClick);
+    }
+
+    @Override
+    public void handleMouseInput() {
+        super.handleMouseInput();
+        int wheel = Mouse.getEventDWheel();
+        if (wheel == 0) {
+            return;
+        }
+        int mouseX = Mouse.getEventX() * width / mc.displayWidth;
+        int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
+        int relMouseX = mouseX - guiLeft;
+        int relMouseY = mouseY - guiTop;
+        for (UiComponent widget : widgets) {
+            if (widget.visible && widget.contains(relMouseX, relMouseY)) {
+                widget.mouseScrolled(wheel);
+            }
+        }
+    }
+
+    @Override
+    public void updateScreen() {
+        for (UiComponent widget : widgets) {
+            widget.tick();
+        }
+        super.updateScreen();
+    }
+
+    @Override
     protected void keyTyped(char typedChar, int keyCode) {
-        // Like GuiContainer: closeScreen sends the close-window packet so the server restores the inventory container,
-        // then displayGuiScreen(null) calls onGuiClosed once to drop this screen.
         if (keyCode == 1 || keyCode == mc.gameSettings.keyBindInventory.getKeyCode()) {
             mc.thePlayer.closeScreen();
             return;
+        }
+        for (UiComponent widget : widgets) {
+            widget.keyTyped(typedChar, keyCode);
         }
         super.keyTyped(typedChar, keyCode);
     }
@@ -205,44 +265,11 @@ public abstract class GuiYuleBase extends GuiScreen {
     @Override
     public void onGuiClosed() {
         super.onGuiClosed();
-        // Plain FML GuiScreens reuse inventoryContainer as openContainer, and OpenGuiHandler overwrites its windowId
-        // with the server dummy container id. Restore windowId 0 on close so the server's inventory slot updates
-        // (sent with window 0) are accepted again.
         if (mc != null && mc.thePlayer != null) {
             mc.thePlayer.inventoryContainer.windowId = 0;
             if (mc.thePlayer.openContainer == mc.thePlayer.inventoryContainer) {
                 mc.thePlayer.openContainer.windowId = 0;
             }
         }
-    }
-
-    // ---- drawing helpers backed by the shared UI components ----
-
-    protected void drawBar(int x, int y, int width, int height, float progress, int fillColor) {
-        YuleUiDraw.bar(x, y, width, height, progress, fillColor);
-    }
-
-    protected void drawItem(ItemStack stack, int x, int y) {
-        YuleUiItem.drawItem(fontRendererObj, mc, stack, x, y);
-    }
-
-    protected void drawItemScaled(ItemStack stack, int x, int y, float scale) {
-        YuleUiItem.drawItemScaled(fontRendererObj, mc, stack, x, y, scale);
-    }
-
-    protected void drawAspect(Aspect aspect, int x, int y) {
-        YuleUiItem.drawAspect(mc, aspect, x, y);
-    }
-
-    protected void drawWrapped(String text, int x, int y, int width, int color) {
-        YuleUiDraw.wrapped(fontRendererObj, text, x, y, width, color);
-    }
-
-    protected void drawInset(int x, int y, int width, int height) {
-        YuleUiPanel.drawInset(x, y, width, height);
-    }
-
-    protected static String formatDuration(long millis) {
-        return YuleUiDraw.formatDuration(millis);
     }
 }

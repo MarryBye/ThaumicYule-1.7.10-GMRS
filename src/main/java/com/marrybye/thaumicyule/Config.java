@@ -3,6 +3,7 @@ package com.marrybye.thaumicyule;
 import java.io.File;
 
 import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.common.config.Property;
 
 /**
  * Single Forge configuration facade for Thaumic Yule. Values are read in preInit and written back by the in-game
@@ -20,7 +21,7 @@ public final class Config {
 
     // General
     public static boolean enabled = true;
-    public static boolean debugLogging = false;
+    public static boolean enableDebugLogging = false;
 
     // Tree
     /** Horizontal and vertical radius around the tree base searched for essentia jars. */
@@ -77,10 +78,10 @@ public final class Config {
         configuration.load();
 
         enabled = configuration.getBoolean("enabled", GENERAL, enabled, "Master switch for Thaumic Yule.");
-        debugLogging = configuration.getBoolean(
-            "debugLogging",
+        enableDebugLogging = configuration.getBoolean(
+            "enableDebugLogging",
             GENERAL,
-            debugLogging,
+            enableDebugLogging,
             "Write diagnostic messages to the log (off by default).");
 
         treeJarRadius = configuration.getInt(
@@ -213,7 +214,51 @@ public final class Config {
             return;
         }
         sanitizeMailboxThresholds();
+        writeBack();
         configuration.save();
+    }
+
+    /** Copies the current static values into the Forge property objects before writing the file. */
+    private static void writeBack() {
+        setProperty(GENERAL, "enabled", enabled);
+        setProperty(GENERAL, "enableDebugLogging", enableDebugLogging);
+        setProperty(TREE, "jarRadius", treeJarRadius);
+        setProperty(TREE, "feedIntervalTicks", treeFeedIntervalTicks);
+        setProperty(TREE, "blessingRefreshTicks", treeBlessingRefreshTicks);
+        setProperty(FESTIVAL, "regionBaseHalfExtent", festivalBaseRadius);
+        setProperty(FESTIVAL, "regionHalfExtentPerLevel", festivalRadiusPerLevel);
+        setProperty(FESTIVAL, "refreshTicks", festivalRefreshTicks);
+        setProperty(FESTIVAL, "giftCapacityBase", treeBaseGifts);
+        setProperty(FESTIVAL, "giftCapacityPerLevel", treeGiftsPerLevel);
+        setProperty(FESTIVAL, "giftSpawnRadius", treeGiftSpawnRadius);
+        setProperty(FESTIVAL, "giftSpawnIntervalTicksLevel1", treeGiftIntervalTicks);
+        setProperty(FESTIVAL, "giftSpawnReductionTicksPerLevel", treeGiftIntervalPerLevel);
+        setProperty(MAILBOX, "deliveryIntervalMinutes", mailboxIntervalMinutes);
+        setProperty(MAILBOX, "uncommonFestivalLevel", mailboxUncommonFestivalLevel);
+        setProperty(MAILBOX, "rareFestivalLevel", mailboxRareFestivalLevel);
+        setProperty(MAILBOX, "superRareFestivalLevel", mailboxSuperRareFestivalLevel);
+        setProperty(MAILBOX, "uniqueFestivalLevel", mailboxUniqueFestivalLevel);
+        setProperty(TABLE, "buffDurationSeconds", tableBuffDurationSeconds);
+        setProperty(TABLE, "eatCooldownSeconds", tableEatCooldownSeconds);
+        setProperty(TABLE, "feastFood", tableFeastFood);
+        setProperty(TABLE, "feastSaturation", (double) tableFeastSaturation);
+    }
+
+    private static void setProperty(String category, String key, Object value) {
+        Property property = configuration.getCategory(category)
+            .get(key);
+        if (property == null) {
+            return;
+        }
+        if (value instanceof Boolean) {
+            property.setValue((Boolean) value);
+        } else if (value instanceof Integer) {
+            property.setValue((Integer) value);
+        } else if (value instanceof Double) {
+            property.setValue((Double) value);
+        } else {
+            property.setValue(String.valueOf(value));
+        }
     }
 
     private static void sanitizeMailboxThresholds() {

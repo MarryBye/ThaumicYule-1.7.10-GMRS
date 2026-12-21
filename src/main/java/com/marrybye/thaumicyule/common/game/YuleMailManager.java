@@ -135,6 +135,8 @@ public class YuleMailManager extends WorldSavedData {
             YuleMailboxRarity rarity = YuleLoot.rollMailboxRarity(world.rand, level);
             entry.pendingRarity = rarity.ordinal();
             entry.pendingGift = YuleLoot.roll(world.rand, rarity);
+            com.marrybye.thaumicyule.ThaumicYule
+                .debug("Mailbox group {} prepared a {} gift at mood level {}", key, rarity.name(), level);
             changed = true;
             world.playSoundEffect(soundX, soundY, soundZ, "random.orb", 0.7F, 1.3F);
         }

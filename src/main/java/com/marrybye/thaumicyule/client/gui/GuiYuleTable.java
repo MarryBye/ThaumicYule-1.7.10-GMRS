@@ -5,34 +5,38 @@ import java.util.List;
 
 import net.minecraft.tileentity.TileEntity;
 
+import com.marrybye.mbui.ui.UiButton;
+import com.marrybye.mbui.ui.UiListItem;
+import com.marrybye.mbui.ui.UiText;
+import com.marrybye.mbui.ui.UiTheme;
 import com.marrybye.thaumicyule.Config;
-import com.marrybye.thaumicyule.client.ui.YuleUiButton;
-import com.marrybye.thaumicyule.client.ui.YuleUiItem;
-import com.marrybye.thaumicyule.client.ui.YuleUiLayout;
-import com.marrybye.thaumicyule.client.ui.YuleUiListButton;
-import com.marrybye.thaumicyule.client.ui.YuleUiSection;
-import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 
+/** Holiday Table screen: eight dish delivery rows, feast status and Eat button, built from MBUI components. */
 public class GuiYuleTable extends GuiYuleBase {
 
-    private static final int EAT_BUTTON = 2;
-    private static final YuleUiLayout.Columns COLUMNS = YuleUiLayout.columns(
-        0,
-        YuleUiTheme.PANEL_WIDTH,
-        YuleUiTheme.PANEL_PADDING,
-        YuleUiTheme.PANEL_PADDING,
-        YuleUiTheme.COLUMN_GAP,
-        142);
-    private static final int DISH_LIST_Y = 42;
+    private static final int LEFT_X = UI_PADDING;
+    private static final int LEFT_W = 142;
+    private static final int RIGHT_X = LEFT_X + LEFT_W + UI_PADDING;
+    private static final int RIGHT_W = 122;
+    private static final int DISH_LIST_Y = UI_CONTENT_Y;
     private static final int DISH_ROW_STEP = 18;
     private static final int DISH_ROW_HEIGHT = 17;
     private static final int EAT_Y = 164;
-    private static final int EAT_HEIGHT = 24;
+    private static final int EAT_HEIGHT = 20;
 
-    private final YuleUiListButton[] dishButtons = new YuleUiListButton[YuleDishes.COUNT];
+    private final UiListItem[] dishRows = new UiListItem[YuleDishes.COUNT];
+    private UiButton eatButton;
+    private UiText statusText;
+    private UiText effectLine1;
+    private UiText effectLine2;
+    private UiText effectLine3;
+    private UiText durationText;
+    private UiText cooldownText;
+    private UiText activeStatusText;
+    private UiText servingsText;
 
     public GuiYuleTable(int x, int y, int z) {
         super(x, y, z);
@@ -57,65 +61,76 @@ public class GuiYuleTable extends GuiYuleBase {
     }
 
     @Override
-    protected void buildButtons() {
-        addButton(EAT_BUTTON, COLUMNS.rightX, EAT_Y, COLUMNS.rightWidth, EAT_HEIGHT, "gui.thaumicyule.table.eat");
+    protected void buildUi() {
         for (int i = 0; i < YuleDishes.COUNT; i++) {
-            dishButtons[i] = new YuleUiListButton(
-                guiLeft + COLUMNS.leftX,
-                guiTop + DISH_LIST_Y + i * DISH_ROW_STEP,
-                COLUMNS.leftWidth,
-                DISH_ROW_HEIGHT,
-                YuleDishes.getDishStack(i),
-                tr(YuleDishes.getNameKey(i)));
+            final int index = i;
+            UiListItem row = add(
+                new UiListItem(tr(YuleDishes.getNameKey(i))).setIcon(YuleGuiUtil.iconFor(YuleDishes.getDishStack(i))));
+            row.x = LEFT_X;
+            row.y = DISH_LIST_Y + i * DISH_ROW_STEP;
+            row.width = LEFT_W;
+            row.height = DISH_ROW_HEIGHT;
+            row.setOnPress(() -> sendAction(YuleActions.TABLE_DELIVER, index));
+            dishRows[i] = row;
+            bindTooltip(row, () -> buildDishTooltip(index));
         }
+
+        statusText = add(new UiText("").setShadow(true));
+        statusText.x = LEFT_X;
+        statusText.y = DISH_LIST_Y + YuleDishes.COUNT * DISH_ROW_STEP + 2;
+        statusText.width = LEFT_W;
+        statusText.setWrapWidth(LEFT_W);
+
+        addSectionHeader(tr("gui.thaumicyule.table.info"), RIGHT_X, UI_CONTENT_Y, RIGHT_W, this::buildInfoHelpTooltip);
+
+        effectLine1 = addText(tr("potion.regeneration"), RIGHT_X, 48, RIGHT_W, UiTheme.TEXT);
+        effectLine2 = addText(tr("potion.resistance"), RIGHT_X, 59, RIGHT_W, UiTheme.TEXT);
+        effectLine3 = addText(tr("potion.saturation"), RIGHT_X, 70, RIGHT_W, UiTheme.TEXT);
+        effectLine1.setTrimWidth(RIGHT_W);
+        effectLine2.setTrimWidth(RIGHT_W);
+        effectLine3.setTrimWidth(RIGHT_W);
+
+        durationText = addText("", RIGHT_X, 86, RIGHT_W, UiTheme.TEXT_MUTED);
+        cooldownText = addText("", RIGHT_X, 98, RIGHT_W, UiTheme.TEXT_MUTED);
+        activeStatusText = addText("", RIGHT_X, 114, RIGHT_W, UiTheme.TEXT);
+        servingsText = addText("", RIGHT_X, 126, RIGHT_W, UiTheme.TEXT_MUTED);
+
+        eatButton = add(new UiButton(tr("gui.thaumicyule.table.eat")));
+        eatButton.x = RIGHT_X;
+        eatButton.y = EAT_Y;
+        eatButton.width = RIGHT_W;
+        eatButton.height = EAT_HEIGHT;
+        eatButton.setOnPress(() -> sendAction(YuleActions.TABLE_EAT, 0));
+        bindTooltip(eatButton, this::buildEatTooltip);
     }
 
     @Override
-    protected void drawContent(int mouseX, int mouseY, float partialTicks) {
+    protected void updateUi(int mouseX, int mouseY) {
         TileEntityYuleTable table = getTable();
         if (table == null) {
             return;
         }
         boolean complete = table.isStructureComplete();
         boolean active = complete && table.isActiveState();
-        YuleUiButton eat = getButton(EAT_BUTTON);
-        if (eat != null) {
-            eat.setEnabled(active);
-            List<String> lines = new ArrayList<String>();
-            lines.add("\u00A7e" + tr("gui.thaumicyule.table.eat"));
-            if (active) {
-                addTooltipWrapped(lines, tr("gui.thaumicyule.table.eat.ready"));
-            } else if (!complete) {
-                addTooltipWrapped(lines, tr("gui.thaumicyule.table.eat.incomplete"));
-            } else {
-                addTooltipWrapped(lines, tr("gui.thaumicyule.table.eat.building"));
-            }
-            eat.setTooltipLines(lines);
-        }
-        drawDishList(table, complete, mouseX, mouseY);
-        drawInfoColumn(table, active, complete, mouseX, mouseY);
-    }
+        eatButton.enabled = active;
 
-    private void drawDishList(TileEntityYuleTable table, boolean complete, int mouseX, int mouseY) {
         for (int i = 0; i < YuleDishes.COUNT; i++) {
-            YuleUiListButton row = dishButtons[i];
-            if (row == null) {
-                continue;
-            }
             int delivered = table.getDelivered(i);
             int required = YuleDishes.getRequirement(i);
-            row.setComplete(delivered >= required);
-            row.setEnabled(complete);
-            row.setValue(delivered + "/" + required);
-            row.draw(fontRendererObj, mc, mouseX, mouseY);
+            boolean deliveredAll = delivered >= required;
+            UiListItem row = dishRows[i];
+            row.setLabel(tr(YuleDishes.getNameKey(i)));
+            row.setDescription(delivered + "/" + required);
+            row.setSelected(deliveredAll);
+            row.enabled = complete && !deliveredAll;
         }
-        int x = guiLeft + COLUMNS.leftX;
-        int width = COLUMNS.leftWidth;
-        int statusY = guiTop + DISH_LIST_Y + YuleDishes.COUNT * DISH_ROW_STEP + 2;
+
         if (!complete) {
-            drawWrapped(tr("gui.thaumicyule.table.needstructure"), x, statusY, width, COLOR_RED);
+            statusText.setText(tr("gui.thaumicyule.table.needstructure"));
+            statusText.setColor(UiTheme.METRIC_CRIT);
         } else if (table.isActiveState()) {
-            drawWrapped(tr("gui.thaumicyule.table.active"), x, statusY, width, COLOR_GOLD_LIGHT);
+            statusText.setText(tr("gui.thaumicyule.table.active"));
+            statusText.setColor(UiTheme.TEXT_SELECTED);
         } else {
             int portions = 0;
             int needed = 0;
@@ -123,52 +138,61 @@ public class GuiYuleTable extends GuiYuleBase {
                 portions += Math.min(table.getDelivered(i), YuleDishes.getRequirement(i));
                 needed += YuleDishes.getRequirement(i);
             }
-            drawWrapped(trf("gui.thaumicyule.table.placed", portions, needed), x, statusY, width, COLOR_TEXT);
+            statusText.setText(trf("gui.thaumicyule.table.placed", portions, needed));
+            statusText.setColor(UiTheme.TEXT);
         }
-    }
+        statusText.height = statusText.wrappedHeight();
 
-    private void drawInfoColumn(TileEntityYuleTable table, boolean active, boolean complete, int mouseX, int mouseY) {
-        int x = guiLeft + COLUMNS.rightX;
-        int width = COLUMNS.rightWidth;
-        YuleUiSection header = drawSection(
-            tr("gui.thaumicyule.table.info"),
-            COLUMNS.rightX,
-            35,
-            width,
-            true,
-            mouseX,
-            mouseY);
-        if (header.isHelpHovered(mouseX, mouseY)) {
-            List<String> helpLines = new ArrayList<String>();
-            addTooltipWrapped(helpLines, tr("gui.thaumicyule.table.feast.desc"));
-            addTooltipWrapped(helpLines, tr("gui.thaumicyule.table.structure.help"));
-            pendingTooltip = helpLines;
-        }
-
-        int effectY = guiTop + 52;
-        drawEffectLine(x, effectY, "potion.regeneration");
-        drawEffectLine(x, effectY + 11, "potion.resistance");
-        drawEffectLine(x, effectY + 22, "potion.saturation");
         int duration = Math.max(10, Config.tableBuffDurationSeconds);
-        String durationText = formatSeconds(duration);
-        drawFitted(trf("gui.thaumicyule.table.duration", durationText), x, effectY + 38, width, COLOR_MUTED);
-        String cooldownText = formatSeconds(Math.max(1, Config.tableEatCooldownSeconds));
-        drawFitted(trf("gui.thaumicyule.table.cooldown", cooldownText), x, effectY + 50, width, COLOR_MUTED);
+        durationText.setText(trf("gui.thaumicyule.table.duration", formatSeconds(duration)));
+        durationText.setTrimWidth(RIGHT_W);
+        String cooldown = formatSeconds(Math.max(1, Config.tableEatCooldownSeconds));
+        cooldownText.setText(trf("gui.thaumicyule.table.cooldown", cooldown));
+        cooldownText.setTrimWidth(RIGHT_W);
         String statusKey = !complete ? "gui.thaumicyule.table.status.incomplete"
             : active ? "gui.thaumicyule.table.status.active" : "gui.thaumicyule.table.status.building";
-        drawFitted(tr(statusKey), x, effectY + 66, width, active ? COLOR_GOLD_LIGHT : COLOR_TEXT);
+        activeStatusText.setText(tr(statusKey));
+        activeStatusText.setColor(active ? UiTheme.TEXT_SELECTED : UiTheme.TEXT);
+        activeStatusText.setTrimWidth(RIGHT_W);
+        servingsText.visible = active;
         if (active) {
-            drawFitted(
-                trf("gui.thaumicyule.table.servings", table.getServingsLeft(), TileEntityYuleTable.MAX_SERVINGS),
-                x,
-                effectY + 78,
-                width,
-                COLOR_MUTED);
+            servingsText.setText(
+                trf("gui.thaumicyule.table.servings", table.getServingsLeft(), TileEntityYuleTable.MAX_SERVINGS));
+            servingsText.setTrimWidth(RIGHT_W);
         }
     }
 
-    private void drawFitted(String text, int x, int y, int width, int color) {
-        fontRendererObj.drawString(fontRendererObj.trimStringToWidth(text, width), x, y, color);
+    private List<String> buildDishTooltip(int index) {
+        List<String> lines = new ArrayList<String>();
+        lines.add("\u00A7e" + tr(YuleDishes.getNameKey(index)));
+        lines.add("\u00A77" + tr(YuleDishes.getEffectKey(index)));
+        return lines;
+    }
+
+    private List<String> buildEatTooltip() {
+        List<String> lines = new ArrayList<String>();
+        lines.add("\u00A7e" + tr("gui.thaumicyule.table.eat"));
+        TileEntityYuleTable table = getTable();
+        boolean complete = table != null && table.isStructureComplete();
+        boolean active = complete && table.isActiveState();
+        String key;
+        if (active) {
+            key = "gui.thaumicyule.table.eat.ready";
+        } else if (!complete) {
+            key = "gui.thaumicyule.table.eat.incomplete";
+        } else {
+            key = "gui.thaumicyule.table.eat.building";
+        }
+        YuleGuiUtil.addWrapped(lines, fontRendererObj, tr(key), 220);
+        return lines;
+    }
+
+    private List<String> buildInfoHelpTooltip() {
+        List<String> lines = new ArrayList<String>();
+        lines.add("\u00A7e" + tr("gui.thaumicyule.table.info"));
+        YuleGuiUtil.addWrapped(lines, fontRendererObj, tr("gui.thaumicyule.table.feast.desc"), 220);
+        YuleGuiUtil.addWrapped(lines, fontRendererObj, tr("gui.thaumicyule.table.structure.help"), 220);
+        return lines;
     }
 
     private String formatSeconds(int seconds) {
@@ -179,30 +203,5 @@ public class GuiYuleTable extends GuiYuleBase {
                 : trf("gui.thaumicyule.table.duration.min", minutes, rest);
         }
         return trf("gui.thaumicyule.table.duration.sec", seconds);
-    }
-
-    private void drawEffectLine(int x, int y, String effectKey) {
-        YuleUiItem.drawColorSwatch(x, y + 2, 6, YuleUiTheme.GOLD);
-        fontRendererObj.drawString(tr(effectKey), x + 11, y + 1, COLOR_TEXT);
-    }
-
-    @Override
-    protected boolean onCustomClick(int mouseX, int mouseY) {
-        for (int i = 0; i < dishButtons.length; i++) {
-            YuleUiListButton row = dishButtons[i];
-            if (row != null && row.mouseClicked(mouseX, mouseY)) {
-                playClick();
-                sendAction(YuleActions.TABLE_DELIVER, i);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @Override
-    protected void onButton(int id) {
-        if (id == EAT_BUTTON) {
-            sendAction(YuleActions.TABLE_EAT, 0);
-        }
     }
 }

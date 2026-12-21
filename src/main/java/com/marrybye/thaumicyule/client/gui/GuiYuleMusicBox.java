@@ -5,28 +5,30 @@ import java.util.List;
 
 import net.minecraft.tileentity.TileEntity;
 
-import com.marrybye.thaumicyule.client.ui.YuleUiButton;
-import com.marrybye.thaumicyule.client.ui.YuleUiItem;
-import com.marrybye.thaumicyule.client.ui.YuleUiPanel;
-import com.marrybye.thaumicyule.client.ui.YuleUiTheme;
-import com.marrybye.thaumicyule.client.ui.YuleUiTooltip;
+import com.marrybye.mbui.ui.UiButton;
+import com.marrybye.mbui.ui.UiListItem;
+import com.marrybye.mbui.ui.UiText;
+import com.marrybye.mbui.ui.UiTheme;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 
-/** Music box screen: choose one of the holiday melodies and press Play or Stop. */
+/** Music box screen: choose one of the holiday melodies and press Play or Stop, built from MBUI components. */
 public class GuiYuleMusicBox extends GuiYuleBase {
 
-    private static final int PLAY_BUTTON = 1;
-    private static final int LIST_X = 20;
-    private static final int LIST_Y = 33;
-    private static final int ROW_WIDTH = 260;
+    private static final int LIST_X = UI_PADDING;
+    private static final int LIST_Y = UI_CONTENT_Y;
+    private static final int ROW_WIDTH = 276;
     private static final int ROW_HEIGHT = 15;
     private static final int ROW_STEP = 16;
-    private static final int HINT_Y = 228;
-    private static final int BUTTON_Y = 261;
+    private static final int HINT_Y = 230;
+    private static final int BUTTON_Y = 254;
     private static final int BUTTON_HEIGHT = 20;
+
     private int selectedSong;
+    private UiListItem[] songRows;
+    private UiText hintText;
+    private UiButton playButton;
 
     public GuiYuleMusicBox(int x, int y, int z) {
         super(x, y, z);
@@ -47,21 +49,59 @@ public class GuiYuleMusicBox extends GuiYuleBase {
     }
 
     @Override
-    public void initGui() {
-        super.initGui();
+    protected void buildUi() {
         TileEntityYuleDecor box = getMusicBox();
         if (box != null) {
             selectedSong = box.getMusicSong();
         }
+        int count = YuleSounds.musicBoxSongCount();
+        songRows = new UiListItem[count];
+        for (int i = 0; i < count; i++) {
+            final int index = i;
+            UiListItem row = add(new UiListItem(tr(YuleSounds.MUSIC_BOX_SONG_KEYS[i])));
+            row.x = LIST_X;
+            row.y = LIST_Y + i * ROW_STEP;
+            row.width = ROW_WIDTH;
+            row.height = ROW_HEIGHT;
+            row.setOnPress(() -> {
+                TileEntityYuleDecor current = getMusicBox();
+                if (current != null && !current.isMusicPlaying()) {
+                    selectedSong = index;
+                    sendAction(YuleActions.MUSIC_BOX_SELECT, index);
+                }
+            });
+            songRows[i] = row;
+        }
+
+        hintText = add(
+            new UiText("").setShadow(true)
+                .setColor(UiTheme.TEXT_MUTED));
+        hintText.x = LIST_X;
+        hintText.y = HINT_Y;
+        hintText.width = ROW_WIDTH;
+        hintText.setWrapWidth(ROW_WIDTH);
+
+        playButton = add(new UiButton(tr("gui.thaumicyule.musicbox.play")));
+        playButton.x = LIST_X;
+        playButton.y = BUTTON_Y;
+        playButton.width = ROW_WIDTH;
+        playButton.height = BUTTON_HEIGHT;
+        playButton.setOnPress(() -> {
+            TileEntityYuleDecor boxNow = getMusicBox();
+            if (boxNow == null) {
+                return;
+            }
+            if (boxNow.isMusicPlaying()) {
+                sendAction(YuleActions.MUSIC_BOX_STOP, 0);
+            } else {
+                sendAction(YuleActions.MUSIC_BOX_PLAY, selectedSong);
+            }
+        });
+        bindTooltip(playButton, this::buildPlayTooltip);
     }
 
     @Override
-    protected void buildButtons() {
-        addButton(PLAY_BUTTON, LIST_X, BUTTON_Y, ROW_WIDTH, BUTTON_HEIGHT, "gui.thaumicyule.musicbox.play");
-    }
-
-    @Override
-    protected void drawContent(int mouseX, int mouseY, float partialTicks) {
+    protected void updateUi(int mouseX, int mouseY) {
         TileEntityYuleDecor box = getMusicBox();
         if (box == null) {
             return;
@@ -70,81 +110,38 @@ public class GuiYuleMusicBox extends GuiYuleBase {
         if (playing) {
             selectedSong = box.getMusicSong();
         }
-        selectedSong = Math.max(0, Math.min(YuleSounds.musicBoxSongCount() - 1, selectedSong));
-
         int count = YuleSounds.musicBoxSongCount();
+        selectedSong = Math.max(0, Math.min(count - 1, selectedSong));
         for (int i = 0; i < count; i++) {
-            int rowX = guiLeft + LIST_X;
-            int rowY = guiTop + LIST_Y + i * ROW_STEP;
-            boolean selected = i == selectedSong;
-            boolean hovered = !playing && YuleUiTooltip.isOver(mouseX, mouseY, rowX, rowY, ROW_WIDTH, ROW_HEIGHT);
-            YuleUiPanel.drawRow(rowX, rowY, ROW_WIDTH, ROW_HEIGHT, selected, hovered);
-            YuleUiItem.drawColorSwatch(rowX + 7, rowY + 5, 6, selected ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.GOLD);
-            int nameColor = selected ? YuleUiTheme.GOLD_LIGHT : (hovered ? YuleUiTheme.TEXT_HOVER : YuleUiTheme.TEXT);
-            fontRendererObj.drawString(tr(YuleSounds.MUSIC_BOX_SONG_KEYS[i]), rowX + 19, rowY + 4, nameColor);
-            String duration = formatDuration(YuleSounds.musicBoxDurationTicks(i));
-            fontRendererObj.drawString(
-                duration,
-                rowX + ROW_WIDTH - 8 - fontRendererObj.getStringWidth(duration),
-                rowY + 4,
-                selected ? YuleUiTheme.GOLD_LIGHT : YuleUiTheme.MUTED);
+            UiListItem row = songRows[i];
+            row.setLabel(tr(YuleSounds.MUSIC_BOX_SONG_KEYS[i]));
+            row.setDescription(formatDuration(YuleSounds.musicBoxDurationTicks(i)));
+            row.setSelected(i == selectedSong);
+            row.enabled = !playing;
         }
-
-        String hintKey = playing ? "gui.thaumicyule.musicbox.stop_hint" : "gui.thaumicyule.musicbox.hint";
-        drawWrapped(tr(hintKey), guiLeft + LIST_X, guiTop + HINT_Y, ROW_WIDTH, YuleUiTheme.MUTED);
-
-        YuleUiButton button = getButton(PLAY_BUTTON);
-        if (button != null) {
-            button.setEnabled(true);
-            button.setLiteralText(tr(playing ? "gui.thaumicyule.musicbox.stop" : "gui.thaumicyule.musicbox.play"));
-            List<String> lines = new ArrayList<String>();
-            lines.add("\u00A7e" + tr(playing ? "gui.thaumicyule.musicbox.stop" : "gui.thaumicyule.musicbox.play"));
-            addTooltipWrapped(
-                lines,
-                tr(playing ? "gui.thaumicyule.musicbox.stop.tooltip" : "gui.thaumicyule.musicbox.play.tooltip"));
-            button.setTooltipLines(lines);
-        }
+        hintText.setText(tr(playing ? "gui.thaumicyule.musicbox.stop_hint" : "gui.thaumicyule.musicbox.hint"));
+        hintText.height = hintText.wrappedHeight();
+        playButton.setLabel(tr(playing ? "gui.thaumicyule.musicbox.stop" : "gui.thaumicyule.musicbox.play"));
     }
 
-    private String formatDuration(int ticks) {
+    private List<String> buildPlayTooltip() {
+        List<String> lines = new ArrayList<String>();
+        TileEntityYuleDecor box = getMusicBox();
+        boolean playing = box != null && box.isMusicPlaying();
+        String key = playing ? "gui.thaumicyule.musicbox.stop" : "gui.thaumicyule.musicbox.play";
+        lines.add("\u00A7e" + tr(key));
+        YuleGuiUtil.addWrapped(
+            lines,
+            fontRendererObj,
+            tr(playing ? "gui.thaumicyule.musicbox.stop.tooltip" : "gui.thaumicyule.musicbox.play.tooltip"),
+            220);
+        return lines;
+    }
+
+    private static String formatDuration(int ticks) {
         int totalSeconds = Math.max(0, ticks / 20);
         int minutes = totalSeconds / 60;
         int seconds = totalSeconds % 60;
         return String.format("%d:%02d", minutes, seconds);
-    }
-
-    @Override
-    protected boolean onCustomClick(int mouseX, int mouseY) {
-        TileEntityYuleDecor box = getMusicBox();
-        if (box == null || box.isMusicPlaying()) {
-            return false;
-        }
-        int count = YuleSounds.musicBoxSongCount();
-        for (int i = 0; i < count; i++) {
-            int rowY = guiTop + LIST_Y + i * ROW_STEP;
-            if (YuleUiTooltip.isOver(mouseX, mouseY, guiLeft + LIST_X, rowY, ROW_WIDTH, ROW_HEIGHT)) {
-                selectedSong = i;
-                playClick();
-                sendAction(YuleActions.MUSIC_BOX_SELECT, i);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @Override
-    protected void onButton(int id) {
-        if (id != PLAY_BUTTON) {
-            return;
-        }
-        TileEntityYuleDecor box = getMusicBox();
-        if (box == null) {
-            return;
-        }
-        if (box.isMusicPlaying()) {
-            sendAction(YuleActions.MUSIC_BOX_STOP, 0);
-        } else {
-            sendAction(YuleActions.MUSIC_BOX_PLAY, selectedSong);
-        }
     }
 }

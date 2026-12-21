@@ -31,10 +31,10 @@ public class YuleConfigProvider implements MbConfigScreenProvider {
             true);
         builder.bool(
             general,
-            "config.thaumicyule.debugLogging",
-            "config.thaumicyule.debugLogging.tooltip",
-            () -> Config.debugLogging,
-            value -> Config.debugLogging = value,
+            "config.thaumicyule.enableDebugLogging",
+            "config.thaumicyule.enableDebugLogging.tooltip",
+            () -> Config.enableDebugLogging,
+            value -> Config.enableDebugLogging = value,
             false);
 
         MbConfigCategory tree = builder.category("tree", "config.thaumicyule.category.tree", UiIcons.SAPLING);

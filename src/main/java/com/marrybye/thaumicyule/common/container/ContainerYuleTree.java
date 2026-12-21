@@ -17,8 +17,8 @@ public class ContainerYuleTree extends Container {
 
     public static final int GUI_WIDTH = 340;
     public static final int GUI_HEIGHT = 320;
-    public static final int[] ORNAMENT_SLOT_X = { 220, 252, 284, 220, 252, 284, 220, 252, 284, 252, 14, 42, 70, 98,
-        126 };
+    public static final int[] ORNAMENT_SLOT_X = { 220, 252, 284, 220, 252, 284, 220, 252, 284, 252, 18, 46, 74, 102,
+        130 };
     public static final int[] ORNAMENT_SLOT_Y = { 128, 128, 128, 147, 147, 147, 166, 166, 166, 185, 187, 187, 187, 187,
         187 };
     public static final int INV_X = 89;

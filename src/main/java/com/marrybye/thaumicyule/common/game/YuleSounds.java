@@ -36,8 +36,6 @@ public final class YuleSounds {
     public static final String BELL_RING = "thaumicyule:fx.bell_ring";
     public static final String NUTCRACKER_CLACK = "thaumicyule:fx.nutcracker_clack";
     public static final String SNOW_GLOBE_SHAKE = "thaumicyule:fx.snow_globe_shake";
-    public static final String KETTLE_WHISTLE = "thaumicyule:fx.kettle_whistle";
-    public static final String MUSIC_BOX_CLICK = "thaumicyule:fx.music_box_click";
     public static final String ORNAMENT_CHIME = "thaumicyule:fx.ornament_chime";
     public static final String TREE_LEVELUP = "thaumicyule:fx.tree_levelup";
     public static final String FESTIVAL_LEVELUP = "thaumicyule:fx.festival_levelup";
@@ -46,20 +44,11 @@ public final class YuleSounds {
     public static final String TABLE_READY = "thaumicyule:fx.table_ready";
     public static final String FEAST_BLESSING = "thaumicyule:fx.feast_blessing";
     public static final String WRAP_RUSTLE = "thaumicyule:fx.wrap_rustle";
-    public static final String FIRE_STOKE = "thaumicyule:fx.fire_stoke";
     public static final String PLANNER_OPEN = "thaumicyule:fx.planner_open";
     /** Shared opening sound played by every holiday screen (tree, mailbox, table, almanac, planner). */
     public static final String GUI_OPEN = PLANNER_OPEN;
-    public static final String LEAF_RUSTLE = "thaumicyule:fx.leaf_rustle";
     public static final String CLOTH_RUSTLE = "thaumicyule:fx.cloth_rustle";
-    public static final String CANDY_TAP = "thaumicyule:fx.candy_tap";
-    public static final String COOKIE_CRUNCH = "thaumicyule:fx.cookie_crunch";
     public static final String SLEIGH_BELL = "thaumicyule:fx.sleigh_bell";
-    public static final String FROST_PUFF = "thaumicyule:fx.frost_puff";
-    public static final String GLASS_CHIME = "thaumicyule:fx.glass_chime";
-    public static final String METAL_CLINK = "thaumicyule:fx.metal_clink";
-    public static final String CANDLE_WHOOSH = "thaumicyule:fx.candle_whoosh";
-    public static final String WOOD_CREAK = "thaumicyule:fx.wood_creak";
     public static final String CABINET_OPEN = "thaumicyule:fx.drawer_slide";
     public static final String DOOR_CREAK = "thaumicyule:fx.door_creak";
     public static final String WATER_POUR = "thaumicyule:fx.water_pour";

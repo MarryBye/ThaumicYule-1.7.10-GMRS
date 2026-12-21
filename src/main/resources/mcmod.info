@@ -13,8 +13,8 @@
 		"logoFile": "",
 		"screenshots": [],
 		"parent": "",
-		"requiredMods": ["gtnhlib", "hodgepodge", "angelica", "lwjgl3ify", "unimixins", "mbui", "Thaumcraft"],
-		"dependencies": ["NotEnoughItems"],
+		"requiredMods": ["mbui", "unimixins", "Thaumcraft"],
+		"dependencies": [],
 		"dependants": [],
 		"useDependencyInformation": false
 	}]
