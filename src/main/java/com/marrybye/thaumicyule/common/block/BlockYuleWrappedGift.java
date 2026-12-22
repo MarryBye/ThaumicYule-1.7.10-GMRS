@@ -13,6 +13,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
+import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.game.YulePlayerGift;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleWrappedGift;
 
@@ -71,6 +72,10 @@ public class BlockYuleWrappedGift extends BlockContainer {
             return false;
         }
         if (!world.isRemote) {
+            if (!YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+                YuleAccess.sendDenied(player);
+                return true;
+            }
             TileEntity tile = world.getTileEntity(x, y, z);
             if (tile instanceof TileEntityYuleWrappedGift) {
                 ((TileEntityYuleWrappedGift) tile).beginUnwrap(world, x, y, z);

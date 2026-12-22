@@ -1,56 +1,49 @@
 package com.marrybye.thaumicyule.common.handler;
 
-import net.minecraft.block.Block;
+import java.util.Iterator;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.ExplosionEvent;
 
-import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
-/** Blocks breaking holiday blocks inside a private region for players outside its access list. */
+/** Keeps holiday blocks of a private region safe from players outside its access list and from explosions. */
 public class YuleProtectionHandler {
 
     @SubscribeEvent
     public void onBlockBreak(BlockEvent.BreakEvent event) {
         EntityPlayer player = event.getPlayer();
-        if (player == null || player.worldObj == null || player.worldObj.isRemote) {
+        World world = event.world;
+        if (player == null || world.isRemote || YuleAccess.canAccessBlock(world, event.x, event.y, event.z, player)) {
             return;
         }
-        World world = event.world;
-        int x = event.x;
-        int y = event.y;
-        int z = event.z;
-        Block block = world.getBlock(x, y, z);
-        boolean allowed = true;
-        if (block == ModBlocks.yulePlanner) {
-            com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner planner = com.marrybye.thaumicyule.common.block.BlockYulePlanner
-                .getMasterPlanner(world, x, y, z);
-            if (planner != null) {
-                allowed = YuleAccess.canAccessPlanner(planner, player);
-            }
-        } else if (block == ModBlocks.yuleTree) {
-            TileEntity tile = world.getTileEntity(x, y, z);
-            if (tile instanceof TileEntityYuleTree) {
-                allowed = YuleAccess.canAccessTree(world, (TileEntityYuleTree) tile, player);
-            }
-        } else if (block == ModBlocks.yuleGift) {
-            allowed = YuleAccess.canAccessGift(world, x, y, z, player);
-        } else
-            if (block == ModBlocks.yuleMailbox || block == ModBlocks.yuleTable || ModBlocks.isYuleDecoration(block)) {
-                allowed = YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player);
-            }
-        if (!allowed) {
-            event.setCanceled(true);
-            YuleAccess.sendDenied(player);
-            // Resynchronise the protected tree in case the client predicted the break locally.
-            TileEntity blockedTile = world.getTileEntity(x, y, z);
-            if (blockedTile instanceof TileEntityYuleTree && !world.isRemote) {
-                ((TileEntityYuleTree) blockedTile).sync();
+        event.setCanceled(true);
+        YuleAccess.sendDenied(player);
+        // Resynchronise the protected tree in case the client predicted the break locally.
+        TileEntity tile = world.getTileEntity(event.x, event.y, event.z);
+        if (tile instanceof TileEntityYuleTree) {
+            ((TileEntityYuleTree) tile).sync();
+        }
+    }
+
+    @SubscribeEvent
+    public void onExplosion(ExplosionEvent.Detonate event) {
+        if (event.world.isRemote) {
+            return;
+        }
+        Iterator<ChunkPosition> blocks = event.getAffectedBlocks()
+            .iterator();
+        while (blocks.hasNext()) {
+            ChunkPosition pos = blocks.next();
+            if (YuleAccess.isPrivateBlock(event.world, pos.chunkPosX, pos.chunkPosY, pos.chunkPosZ)) {
+                blocks.remove();
             }
         }
     }

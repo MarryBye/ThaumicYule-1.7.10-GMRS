@@ -76,10 +76,6 @@ public class TileEntityYuleDecor extends TileEntity {
         return giftPlannerZ;
     }
 
-    public int getGiftRarityIndex() {
-        return giftRarity;
-    }
-
     public YuleMailboxRarity getGiftRarity() {
         return giftRarity < 0 ? null : YuleMailboxRarity.byIndex(giftRarity);
     }
@@ -128,16 +124,8 @@ public class TileEntityYuleDecor extends TileEntity {
         return multiMasterZ;
     }
 
-    public int getMultiCellX() {
-        return multiCellX;
-    }
-
     public int getMultiCellY() {
         return multiCellY;
-    }
-
-    public int getMultiCellZ() {
-        return multiCellZ;
     }
 
     public void triggerAnimation(int type, int param) {
@@ -156,14 +144,6 @@ public class TileEntityYuleDecor extends TileEntity {
         return animType;
     }
 
-    public int getAnimParam() {
-        return animParam;
-    }
-
-    public int getAnimTicks() {
-        return animTicks;
-    }
-
     /** Normalised 0..1 reaction progress, or -1 when no reaction animation is active. */
     public float getAnimProgress(float partialTicks) {
         if (animTicks <= 0) {
@@ -180,10 +160,6 @@ public class TileEntityYuleDecor extends TileEntity {
 
     public boolean isMusicPlaying() {
         return musicPlaying;
-    }
-
-    public int getMusicTicksLeft() {
-        return musicTicksLeft;
     }
 
     private int clampMusicSong(int song) {
@@ -452,10 +428,15 @@ public class TileEntityYuleDecor extends TileEntity {
             .getBoundingBox(xCoord - 2, yCoord - 1, zCoord - 2, xCoord + 3, yCoord + 3, zCoord + 3);
     }
 
+    /** Data sent to every nearby client; subclasses strip what players must not see. */
+    protected void writeSyncData(NBTTagCompound tag) {
+        writeToNBT(tag);
+    }
+
     @Override
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
-        writeToNBT(tag);
+        writeSyncData(tag);
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 

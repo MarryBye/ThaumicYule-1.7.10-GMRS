@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
@@ -46,7 +46,7 @@ import thaumcraft.common.tiles.TileJarFillableVoid;
  * plus five cosmetic customization slots (foliage paint, stand, trunk paint, trunk garland and aura); hanging unlock
  * levels follow the tree stage and ornament tiers cannot exceed that stage.
  */
-public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IInventory {
+public class TileEntityYuleTree extends TileEntity implements ISidedInventory {
 
     public static final int MAX_STAGE = 8;
     public static final int EVOLUTION_DURATION_TICKS = 80;
@@ -68,7 +68,9 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     private final int[] availableAspects = new int[3];
     private int evolvingTicks;
     private int scanCooldown;
+    private final YuleExtractionGuard extractionGuard = new YuleExtractionGuard();
 
+    private static final int[] ALL_SLOTS = YuleExtractionGuard.allSlots(YuleTreeSlots.TOTAL_SLOTS);
     private final ItemStack[] ornaments = new ItemStack[YuleTreeSlots.TOTAL_SLOTS];
 
     public int getStage() {
@@ -174,10 +176,6 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         return evolvingTicks > 0;
     }
 
-    public int getEvolvingTicks() {
-        return evolvingTicks;
-    }
-
     public int getTreeMoodPoints() {
         return YuleFestival.getTreePoints(stage);
     }
@@ -212,10 +210,6 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
             return null;
         }
         return variant;
-    }
-
-    public boolean hasGlowingOrnament() {
-        return getGlowingOrnamentCount() > 0;
     }
 
     public int getOrnamentCount() {
@@ -413,6 +407,10 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     /** Right-clicking the tree with a treat feeds the matching treat bar or the rare all-bars Winter Star. */
     public boolean addTreat(ItemStack stack, EntityPlayer player) {
         if (worldObj == null || worldObj.isRemote || stack == null || stack.getItem() == null) {
+            return false;
+        }
+        if (!Config.enabled) {
+            YuleAccess.sendDisabled(player);
             return false;
         }
         if (!YuleAccess.canAccessTree(worldObj, this, player)) {
@@ -658,6 +656,19 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         }
     }
 
+    /** True once the tree has a level or treats worth storing; fresh trees drop as plain stackable items. */
+    public boolean hasProgress() {
+        if (stage > 0) {
+            return true;
+        }
+        for (int progress : treatProgress) {
+            if (progress > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Serialises tree level/progress into a dropped tree item tag (ornaments still drop separately). */
     public void writeItemTag(NBTTagCompound tag) {
         tag.setInteger("TreeStage", stage);
@@ -716,7 +727,6 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
         }
     }
 
-    @Override
     public void sync() {
         if (worldObj != null && !worldObj.isRemote) {
             YuleSyncHelper.sync(this);
@@ -868,11 +878,6 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
     }
 
     @Override
-    public void markDirty() {
-        super.markDirty();
-    }
-
-    @Override
     public boolean isUseableByPlayer(EntityPlayer player) {
         if (worldObj == null || worldObj.getTileEntity(xCoord, yCoord, zCoord) != this) {
             return false;
@@ -881,6 +886,22 @@ public class TileEntityYuleTree extends TileEntity implements IYuleSyncable, IIn
             return false;
         }
         return player.getDistanceSq(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D) <= 144.0D;
+    }
+
+    @Override
+    public int[] getAccessibleSlotsFromSide(int side) {
+        return ALL_SLOTS;
+    }
+
+    @Override
+    public boolean canInsertItem(int slot, ItemStack stack, int side) {
+        return isItemValidForSlot(slot, stack);
+    }
+
+    /** Hoppers and pipes cannot strip a tree in a private region. */
+    @Override
+    public boolean canExtractItem(int slot, ItemStack stack, int side) {
+        return extractionGuard.canExtract(this);
     }
 
     @Override

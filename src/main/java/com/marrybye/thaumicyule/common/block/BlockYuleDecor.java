@@ -94,10 +94,6 @@ public class BlockYuleDecor extends BlockContainer {
         return names.length;
     }
 
-    public String getVariantName(int meta) {
-        return names[clampMeta(meta)];
-    }
-
     public String getModelName(int meta) {
         return models[clampMeta(meta)];
     }

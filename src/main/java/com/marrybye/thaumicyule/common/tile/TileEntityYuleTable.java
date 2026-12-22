@@ -1,13 +1,14 @@
 package com.marrybye.thaumicyule.common.tile;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 
-import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
@@ -30,7 +31,7 @@ import com.marrybye.thaumicyule.common.game.YuleSounds;
  * eight dish requirements are delivered through the table screen's dish buttons and then offers a timed meal to every
  * player.
  */
-public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
+public class TileEntityYuleTable extends TileEntity {
 
     /** Total servings a freshly activated table offers before it has to be set again. */
     public static final int MAX_SERVINGS = 10;
@@ -40,78 +41,131 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
     private int servingsLeft;
     private final Map<String, Long> lastEatTimes = new HashMap<String, Long>();
     private int structureCheckCounter;
+    /** The 2x2 square this block belongs to; assigned once so neighbouring tables never re-tile each other. */
+    private boolean formed;
+    private int originX;
+    private int originZ;
     private int animType;
     private int animParam;
     private int animTicks;
 
     // ---- multiblock structure ----
 
-    public boolean isStructureCompleteAt(int ox, int oy, int oz) {
-        World world = worldObj;
-        if (world == null) {
-            return false;
+    /** Server only: whether every cell of the square is in a loaded chunk. */
+    private boolean isSquareLoaded(int ox, int oz) {
+        return worldObj.blockExists(ox, yCoord, oz) && worldObj.blockExists(ox + 1, yCoord, oz)
+            && worldObj.blockExists(ox, yCoord, oz + 1)
+            && worldObj.blockExists(ox + 1, yCoord, oz + 1);
+    }
+
+    /** The table tile at the given loaded position on this height, or null. */
+    private TileEntityYuleTable tableAt(int x, int z) {
+        if (!worldObj.blockExists(x, yCoord, z) || worldObj.getBlock(x, yCoord, z) != ModBlocks.yuleTable) {
+            return null;
         }
-        for (int dx = 0; dx < 2; dx++) {
-            for (int dz = 0; dz < 2; dz++) {
-                Block block = world.getBlock(ox + dx, oy, oz + dz);
-                if (block != ModBlocks.yuleTable) {
-                    return false;
-                }
+        TileEntity tile = worldObj.getTileEntity(x, yCoord, z);
+        return tile instanceof TileEntityYuleTable ? (TileEntityYuleTable) tile : null;
+    }
+
+    private boolean belongsTo(int ox, int oz) {
+        return formed && originX == ox && originZ == oz;
+    }
+
+    /** Whether four table blocks that are not part of another table form the given square. */
+    private boolean isFreeSquare(int ox, int oz) {
+        for (int i = 0; i < 4; i++) {
+            TileEntityYuleTable cell = tableAt(ox + (i & 1), oz + (i >> 1));
+            if (cell == null || cell.formed) {
+                return false;
             }
         }
         return true;
     }
 
-    /** Origin coordinates of the 2x2 square containing this block, or null when the structure is incomplete. */
-    public int[] findOrigin() {
-        World world = worldObj;
-        if (world == null) {
-            return null;
-        }
-        for (int ox = xCoord - 1; ox <= xCoord; ox++) {
-            for (int oz = zCoord - 1; oz <= zCoord; oz++) {
-                if (isStructureCompleteAt(ox, yCoord, oz)) {
-                    return new int[] { ox, oz };
-                }
-            }
-        }
-        return null;
-    }
-
-    public boolean isOriginTile() {
-        int[] origin = findOrigin();
-        return origin != null && origin[0] == xCoord && origin[1] == zCoord;
-    }
-
-    /** Returns the authoritative origin tile, or null when the 2x2 structure is incomplete. */
-    public TileEntityYuleTable resolveOriginTile() {
-        int[] origin = findOrigin();
-        if (origin == null || worldObj == null) {
-            return null;
-        }
-        if (origin[0] == xCoord && origin[1] == zCoord) {
-            return this;
-        }
-        TileEntity tile = worldObj.getTileEntity(origin[0], yCoord, origin[1]);
-        return tile instanceof TileEntityYuleTable ? (TileEntityYuleTable) tile : null;
-    }
-
-    public boolean isStructureComplete() {
-        return findOrigin() != null;
-    }
-
-    /** Drops delivered dishes, activation and servings as soon as the 2x2 structure stops being complete. */
-    public void clearIfStructureBroken() {
-        if (worldObj == null || worldObj.isRemote || isStructureComplete() || !hasState()) {
+    /** Forms a new table with this block as its lower-x/lower-z corner. */
+    private void tryForm() {
+        if (!isFreeSquare(xCoord, zCoord)) {
             return;
         }
+        if (!hasState()) {
+            // A block that already holds dishes keeps its own square; otherwise the lowest corner goes first.
+            for (int i = 1; i < 4; i++) {
+                if (tableAt(xCoord + (i & 1), zCoord + (i >> 1)).hasState()) {
+                    return;
+                }
+            }
+            if (isFreeSquare(xCoord - 1, zCoord) || isFreeSquare(xCoord - 1, zCoord - 1)
+                || isFreeSquare(xCoord, zCoord - 1)
+                || isFreeSquare(xCoord + 1, zCoord - 1)) {
+                return;
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            TileEntityYuleTable cell = tableAt(xCoord + (i & 1), zCoord + (i >> 1));
+            cell.formed = true;
+            cell.originX = xCoord;
+            cell.originZ = zCoord;
+            cell.sync();
+        }
+    }
+
+    private boolean isAssignmentIntact() {
+        if (!isSquareLoaded(originX, originZ)) {
+            return true;
+        }
+        for (int i = 0; i < 4; i++) {
+            TileEntityYuleTable cell = tableAt(originX + (i & 1), originZ + (i >> 1));
+            if (cell == null || !cell.belongsTo(originX, originZ)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void clearState() {
         for (int i = 0; i < delivered.length; i++) {
             delivered[i] = 0;
         }
         active = false;
         servingsLeft = 0;
         lastEatTimes.clear();
-        markDirty();
+    }
+
+    public boolean isOriginTile() {
+        return belongsTo(xCoord, zCoord);
+    }
+
+    /** Returns the authoritative origin tile, or null when the 2x2 structure is incomplete. */
+    public TileEntityYuleTable resolveOriginTile() {
+        if (!formed || worldObj == null) {
+            return null;
+        }
+        if (isOriginTile()) {
+            return this;
+        }
+        TileEntityYuleTable origin = tableAt(originX, originZ);
+        return origin != null && origin.isOriginTile() ? origin : null;
+    }
+
+    public boolean isStructureComplete() {
+        return resolveOriginTile() != null;
+    }
+
+    /** Splits the table and drops its dishes, activation and servings once one of its four blocks is gone. */
+    public void clearIfStructureBroken() {
+        if (worldObj == null || worldObj.isRemote || !formed || isAssignmentIntact()) {
+            return;
+        }
+        int ox = originX;
+        int oz = originZ;
+        for (int i = 0; i < 4; i++) {
+            TileEntityYuleTable cell = tableAt(ox + (i & 1), oz + (i >> 1));
+            if (cell != null && cell.belongsTo(ox, oz)) {
+                cell.formed = false;
+                cell.clearState();
+                cell.sync();
+            }
+        }
     }
 
     // ---- table state (read on the origin tile) ----
@@ -154,10 +208,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         return true;
     }
 
-    public boolean isRequirementMet(int index) {
-        return index >= 0 && index < YuleDishes.COUNT && delivered[index] >= YuleDishes.getRequirement(index);
-    }
-
     public void triggerAnimation(int type, int param) {
         animType = type;
         animParam = param;
@@ -166,14 +216,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
 
     public int getAnimType() {
         return animType;
-    }
-
-    public int getAnimParam() {
-        return animParam;
-    }
-
-    public int getAnimTicks() {
-        return animTicks;
     }
 
     public float getAnimProgress(float partialTicks) {
@@ -222,7 +264,7 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
                 0.45F,
                 1.1F + worldObj.rand.nextFloat() * 0.25F);
         }
-        origin.syncTable();
+        origin.sync();
         return true;
     }
 
@@ -290,6 +332,13 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
             }
             return false;
         }
+        Iterator<Long> times = origin.lastEatTimes.values()
+            .iterator();
+        while (times.hasNext()) {
+            if (now - times.next() >= cooldownTicks) {
+                times.remove();
+            }
+        }
         origin.lastEatTimes.put(name, now);
         player.getFoodStats()
             .addStats(Config.tableFeastFood, Math.max(0.0F, Config.tableFeastSaturation));
@@ -324,7 +373,7 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
             1.0F);
         worldObj
             .addBlockEvent(origin.xCoord, origin.yCoord, origin.zCoord, ModBlocks.yuleTable, YuleAnim.TABLE_FEAST, 1);
-        origin.syncTable();
+        origin.sync();
         return true;
     }
 
@@ -355,7 +404,7 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         }
         origin.active = true;
         origin.servingsLeft = MAX_SERVINGS;
-        origin.syncTable();
+        origin.sync();
         return true;
     }
 
@@ -365,33 +414,9 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         if (origin == null) {
             return false;
         }
-        for (int i = 0; i < YuleDishes.COUNT; i++) {
-            origin.delivered[i] = 0;
-        }
-        origin.active = false;
-        origin.servingsLeft = 0;
-        origin.lastEatTimes.clear();
-        origin.syncTable();
+        origin.clearState();
+        origin.sync();
         return true;
-    }
-
-    private void syncTable() {
-        markDirty();
-        World world = worldObj;
-        if (world == null || world.isRemote) {
-            return;
-        }
-        int[] origin = findOrigin();
-        if (origin != null) {
-            world.markBlockRangeForRenderUpdate(
-                origin[0] - 1,
-                yCoord - 1,
-                origin[1] - 1,
-                origin[0] + 2,
-                yCoord + 2,
-                origin[1] + 2);
-        }
-        sync();
     }
 
     @Override
@@ -414,17 +439,14 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
             return;
         }
         structureCheckCounter = 0;
-        if (!hasState() || isOriginTile()) {
-            return;
+        clearIfStructureBroken();
+        if (!formed) {
+            tryForm();
+            if (!formed && hasState() && isSquareLoaded(xCoord, zCoord)) {
+                clearState();
+                markDirty();
+            }
         }
-        // A non-origin block still holding stale state means the 2x2 structure was broken; drop the state.
-        for (int i = 0; i < delivered.length; i++) {
-            delivered[i] = 0;
-        }
-        active = false;
-        servingsLeft = 0;
-        lastEatTimes.clear();
-        markDirty();
     }
 
     @Override
@@ -432,7 +454,6 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 2.0D, yCoord + 1.5D, zCoord + 2.0D);
     }
 
-    @Override
     public void sync() {
         YuleSyncHelper.sync(this);
     }
@@ -449,6 +470,19 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
             for (int i = 0; i < count; i++) {
                 delivered[i] = Math.max(0, saved[i]);
             }
+        }
+        formed = tag.getBoolean("Formed");
+        originX = tag.getInteger("OriginX");
+        originZ = tag.getInteger("OriginZ");
+        if (formed && (xCoord - originX < 0 || xCoord - originX > 1 || zCoord - originZ < 0 || zCoord - originZ > 1)) {
+            // The block was moved together with its data; it has to form a table again at the new place.
+            formed = false;
+        }
+        lastEatTimes.clear();
+        NBTTagList eaters = tag.getTagList("EatTimes", 10);
+        for (int i = 0; i < eaters.tagCount(); i++) {
+            NBTTagCompound eater = eaters.getCompoundTagAt(i);
+            lastEatTimes.put(eater.getString("Name"), eater.getLong("Time"));
         }
         active = tag.getBoolean("Active");
         if (tag.hasKey("ServingsLeft")) {
@@ -469,12 +503,27 @@ public class TileEntityYuleTable extends TileEntity implements IYuleSyncable {
         tag.setIntArray("Delivered", copy);
         tag.setBoolean("Active", active);
         tag.setInteger("ServingsLeft", servingsLeft);
+        if (formed) {
+            tag.setBoolean("Formed", true);
+            tag.setInteger("OriginX", originX);
+            tag.setInteger("OriginZ", originZ);
+        }
+        NBTTagList eaters = new NBTTagList();
+        for (Map.Entry<String, Long> entry : lastEatTimes.entrySet()) {
+            NBTTagCompound eater = new NBTTagCompound();
+            eater.setString("Name", entry.getKey());
+            eater.setLong("Time", entry.getValue());
+            eaters.appendTag(eater);
+        }
+        tag.setTag("EatTimes", eaters);
     }
 
     @Override
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        // Clients only need the visible table state.
+        tag.removeTag("EatTimes");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 

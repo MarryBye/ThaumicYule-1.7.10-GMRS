@@ -95,30 +95,18 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         TileEntityYuleDecor decorTile = tile instanceof TileEntityYuleDecor ? (TileEntityYuleDecor) tile : null;
         float animProgress = decorTile == null ? -1.0F : decorTile.getAnimProgress(partialTicks);
         int animType = decorTile == null ? 0 : decorTile.getAnimType();
-        float phase = tile.xCoord * 0.73F + tile.zCoord * 1.17F + tile.yCoord * 0.41F;
         boolean snowGlobe = block == ModBlocks.yuleDecorCozy && meta == 11;
         YuleModelRenderer.beginModelPass();
         YuleModelRenderer.applyBlockSpace(x, y, z);
         if (block == ModBlocks.yuleFurniture && BlockYuleFurniture.isTableMeta(meta)) {
             // Tables are world-axis squares; their outer-corner legs must follow world neighbours.
-            applyDecorAnimation(tile, decorTile, block, meta, 0, time, partialTicks, animType, animProgress, phase);
             drawConnectableTable(tile, meta);
             YuleModelRenderer.endModelPass();
             return;
         }
         applyOrientation(decor, meta, mountFace, rotation);
         if (!snowGlobe) {
-            applyDecorAnimation(
-                tile,
-                decorTile,
-                block,
-                meta,
-                mountFace,
-                time,
-                partialTicks,
-                animType,
-                animProgress,
-                phase);
+            applyDecorAnimation(mountFace, animType, animProgress);
         }
         YuleModelRenderer.drawModel(modelName, 1.0F, 1.0F, 1.0F);
         if (partModelName != null) {
@@ -263,29 +251,17 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         GL11.glTranslatef(-px, -py, -pz);
     }
 
-    private static void scaleAround(float px, float py, float pz, float sx, float sy, float sz) {
-        GL11.glTranslatef(px, py, pz);
-        GL11.glScalef(sx, sy, sz);
-        GL11.glTranslatef(-px, -py, -pz);
-    }
-
     /** Right-click reaction motion only; decorations stay completely still between interactions. */
-    private static void applyDecorAnimation(TileEntity tile, TileEntityYuleDecor decorTile, Block block, int meta,
-        int mountFace, float time, float partialTicks, int animType, float animProgress, float phase) {
+    private static void applyDecorAnimation(int mountFace, int animType, float animProgress) {
         if (animProgress < 0.0F) {
             return;
         }
-        float pivotY = mountFace == 1 ? 15.0F : mountFace >= 2 ? 8.0F : 0.0F;
         float rotZ = 0.0F;
         float rotX = 0.0F;
         float rotY = 0.0F;
         float offY = 0.0F;
-        float offX = 0.0F;
-        float offZ = 0.0F;
-        float scaleXZ = 1.0F;
         float scaleY = 1.0F;
         float p = animProgress;
-        float pulse = (float) Math.sin(Math.PI * p);
         switch (animType) {
             case YuleAnim.SWAY:
                 rotZ += (float) Math.sin(p * Math.PI * 5.0F) * 12.0F * (1.0F - p * 0.65F);
@@ -311,11 +287,14 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         if (rotZ != 0.0F || rotX != 0.0F || rotY != 0.0F) {
             rotateAround(8.0F, mountFace == 0 ? 0.0F : 8.0F, 8.0F, rotX, rotY, rotZ);
         }
-        if (offX != 0.0F || offY != 0.0F || offZ != 0.0F) {
-            GL11.glTranslatef(offX, offY, offZ);
+        if (offY != 0.0F) {
+            GL11.glTranslatef(0.0F, offY, 0.0F);
         }
-        if (scaleXZ != 1.0F || scaleY != 1.0F) {
-            scaleAround(8.0F, mountFace == 0 ? 0.0F : pivotY, 8.0F, scaleXZ, scaleY, scaleXZ);
+        if (scaleY != 1.0F) {
+            float pivotY = mountFace == 0 ? 0.0F : mountFace == 1 ? 15.0F : 8.0F;
+            GL11.glTranslatef(0.0F, pivotY, 0.0F);
+            GL11.glScalef(1.0F, scaleY, 1.0F);
+            GL11.glTranslatef(0.0F, -pivotY, 0.0F);
         }
     }
 
@@ -385,7 +364,7 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         for (int cornerX : signs) {
             for (int cornerZ : signs) {
                 if (!BlockYuleFurniture
-                    .hasTableLegAt(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, meta, cornerX, cornerZ)) {
+                    .hasTableLegAt(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, cornerX, cornerZ)) {
                     continue;
                 }
                 GL11.glPushMatrix();
@@ -407,7 +386,7 @@ public class RenderYuleDecor extends TileEntitySpecialRenderer {
         int[][] dirs = { { 1, 0, 0 }, { -1, 0, 180 }, { 0, 1, -90 }, { 0, -1, 90 } };
         for (int[] dir : dirs) {
             if (!BlockYuleFurniture
-                .isChairConnected(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, meta, dir[0], dir[1])) {
+                .isChairConnected(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, dir[0], dir[1])) {
                 continue;
             }
             GL11.glPushMatrix();

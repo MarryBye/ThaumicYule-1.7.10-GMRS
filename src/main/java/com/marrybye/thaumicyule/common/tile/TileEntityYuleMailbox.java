@@ -9,7 +9,6 @@ import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
-import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleMailManager;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
@@ -20,43 +19,13 @@ import com.marrybye.thaumicyule.common.game.YuleSounds;
  * Santa's magical mailbox. All mailboxes in one holiday region share a single real-time timer and pending gift through
  * {@link YuleMailManager}; this tile mirrors the shared snapshot for its screen and commands.
  */
-public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity implements IYuleSyncable {
+public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity {
 
     private long nextGiftAt;
     private int pendingRarity = -1;
     private ItemStack pendingGift;
     private int festivalLevel;
-    private int festivalCooldown;
-    private int animType;
-    private int animParam;
-    private int animTicks;
-
-    public void triggerAnimation(int type, int param) {
-        animType = type;
-        animParam = param;
-        animTicks = YuleAnim.durationTicks(type, param);
-    }
-
-    public int getAnimType() {
-        return animType;
-    }
-
-    public int getAnimParam() {
-        return animParam;
-    }
-
-    public int getAnimTicks() {
-        return animTicks;
-    }
-
-    public float getAnimProgress(float partialTicks) {
-        if (animTicks <= 0) {
-            return -1.0F;
-        }
-        int total = Math.max(1, YuleAnim.durationTicks(animType, animParam));
-        float elapsed = total - animTicks + partialTicks;
-        return Math.max(0.0F, Math.min(1.0F, elapsed / (float) total));
-    }
+    private int tickCooldown;
 
     public ItemStack getPendingGift() {
         return pendingGift;
@@ -68,10 +37,6 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
 
     public YuleMailboxRarity getPendingRarity() {
         return YuleMailboxRarity.byIndex(pendingRarity);
-    }
-
-    public int getPendingRarityIndex() {
-        return pendingRarity;
     }
 
     public int getFestivalLevel() {
@@ -109,23 +74,24 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
             return;
         }
         if (worldObj.isRemote) {
-            if (animTicks > 0) {
-                animTicks--;
-            }
             return;
         }
+        if (!Config.enabled) {
+            return;
+        }
+        if (tickCooldown > 0) {
+            tickCooldown--;
+            return;
+        }
+        // The timer runs in real time, so checking it twice a second is enough.
+        tickCooldown = 9;
         String key = getSharedGroupKey();
         boolean hadPending = pendingGift != null;
         boolean changed = YuleMailManager.tickShared(worldObj, key, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
-        if (festivalCooldown > 0) {
-            festivalCooldown--;
-        } else {
-            festivalCooldown = 40;
-            int found = findFestivalLevel();
-            if (found != festivalLevel) {
-                festivalLevel = found;
-                changed = true;
-            }
+        int found = findFestivalLevel();
+        if (found != festivalLevel) {
+            festivalLevel = found;
+            changed = true;
         }
         if (syncSharedFields(key)) {
             changed = true;
@@ -198,6 +164,11 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
             return false;
         }
         String key = getSharedGroupKey();
+        // Overlapping regions: the letter belongs to the strongest region, so its owner has to agree as well.
+        if (!YuleAccess.canAccessPlanner(YuleMailManager.plannerForKey(worldObj, key), player)) {
+            YuleAccess.sendDenied(player);
+            return false;
+        }
         boolean claimed = YuleMailManager.claim(worldObj, key, player, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
         if (claimed) {
             syncSharedFields(key);
@@ -224,11 +195,9 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
         }
         String key = getSharedGroupKey();
         YuleMailManager.resetTimer(worldObj, key);
-        festivalCooldown = 0;
         syncFromShared();
     }
 
-    @Override
     public void sync() {
         YuleSyncHelper.sync(this);
     }
@@ -244,7 +213,6 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
             pendingRarity = -1;
         }
         festivalLevel = tag.getInteger("FestivalLevel");
-        festivalCooldown = 0;
     }
 
     @Override
@@ -264,11 +232,15 @@ public class TileEntityYuleMailbox extends net.minecraft.tileentity.TileEntity i
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        // Clocks differ between computers, so clients get the time left instead of the server's timestamp.
+        tag.setLong("NextGiftIn", nextGiftAt - System.currentTimeMillis());
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 
     @Override
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity packet) {
-        readFromNBT(packet.func_148857_g());
+        NBTTagCompound tag = packet.func_148857_g();
+        readFromNBT(tag);
+        nextGiftAt = System.currentTimeMillis() + tag.getLong("NextGiftIn");
     }
 }

@@ -12,6 +12,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.creative.ModCreativeTabs;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
@@ -75,6 +76,10 @@ public class BlockYuleGift extends BlockContainer {
             return false;
         }
         if (!world.isRemote) {
+            if (!Config.enabled) {
+                YuleAccess.sendDisabled(player);
+                return true;
+            }
             if (!YuleAccess.canAccessGift(world, x, y, z, player)) {
                 YuleAccess.sendDenied(player);
                 return true;

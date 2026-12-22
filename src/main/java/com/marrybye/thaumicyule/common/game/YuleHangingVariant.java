@@ -68,20 +68,12 @@ public final class YuleHangingVariant {
         return level;
     }
 
-    public int getMinTreeStage() {
-        return level;
-    }
-
     public YuleRarity getRarity() {
         return rarity;
     }
 
     public YuleOrnamentAnimation getAnimation() {
         return animation;
-    }
-
-    public String getColorId() {
-        return colorId;
     }
 
     public int getColorRgb() {
@@ -158,9 +150,5 @@ public final class YuleHangingVariant {
             default:
                 return "tooltip.thaumicyule.ornament.property.unique";
         }
-    }
-
-    public String getRequirementKey() {
-        return "tooltip.thaumicyule.hanging.requirement";
     }
 }

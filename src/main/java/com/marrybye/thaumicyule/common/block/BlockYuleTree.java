@@ -416,6 +416,18 @@ public class BlockYuleTree extends BlockContainer {
     }
 
     @Override
+    public boolean removedByPlayer(World world, EntityPlayer player, int x, int y, int z, boolean willHarvest) {
+        // Keep the block and its tile until harvestBlock so the dropped item can store the tree's level.
+        return willHarvest || super.removedByPlayer(world, player, x, y, z, false);
+    }
+
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
+        super.harvestBlock(world, player, x, y, z, meta);
+        world.setBlockToAir(x, y, z);
+    }
+
+    @Override
     public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
         if (world.isRemote || !world.getGameRules()
             .getGameRuleBooleanValue("doTileDrops")) {
@@ -424,7 +436,7 @@ public class BlockYuleTree extends BlockContainer {
         // Keep the tree's level/progress on the dropped item so breaking and replacing a tree does not reset it.
         ItemStack stack = new ItemStack(ModBlocks.yuleTree, 1, 0);
         TileEntity tile = world.getTileEntity(x, y, z);
-        if (tile instanceof TileEntityYuleTree) {
+        if (tile instanceof TileEntityYuleTree && ((TileEntityYuleTree) tile).hasProgress()) {
             TileEntityYuleTree tree = (TileEntityYuleTree) tile;
             NBTTagCompound tag = new NBTTagCompound();
             tree.writeItemTag(tag);

@@ -206,11 +206,6 @@ public final class YuleHangingRegistry {
         return byCategoryMeta(category, stack.getItemDamage());
     }
 
-    public static boolean isCategory(ItemStack stack, YuleHangingCategory category) {
-        YuleHangingVariant variant = byItemStack(stack);
-        return variant != null && variant.getCategory() == category;
-    }
-
     public static int getVariantCount(YuleHangingCategory category) {
         List<YuleHangingVariant> list = VARIANTS.get(category);
         return list == null ? 0 : list.size();
@@ -222,14 +217,6 @@ public final class YuleHangingRegistry {
 
     public static String colorId(int index) {
         return COLOR_IDS[((index % COLOR_IDS.length) + COLOR_IDS.length) % COLOR_IDS.length];
-    }
-
-    /** Random metadata for loot pools: any level in 1..maxLevel and style of the given rarity. */
-    public static int randomMeta(Random rand, YuleRarity rarity, int maxLevel) {
-        int cap = Math.max(1, Math.min(LEVELS, maxLevel));
-        int levelIndex = rand.nextInt(cap);
-        int style = rand.nextInt(STYLES_PER_RARITY);
-        return (levelIndex * RARITIES + rarity.ordinal()) * STYLES_PER_RARITY + style;
     }
 
     /** Random stack for loot pools: any variant of the category with the given rarity and level in 1..maxLevel. */

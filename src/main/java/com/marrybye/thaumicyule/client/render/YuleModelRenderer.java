@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GLAllocation;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
 import org.lwjgl.opengl.GL11;
@@ -44,17 +46,46 @@ public final class YuleModelRenderer {
         }
     }
 
+    /** Consecutive quads sharing one texture, with their lazily compiled display lists (shaded, emissive). */
+    private static final class Run {
+
+        final int texture;
+        final int from;
+        final int to;
+        final int[] lists = new int[2];
+
+        Run(int texture, int from, int to) {
+            this.texture = texture;
+            this.from = from;
+            this.to = to;
+        }
+    }
+
+    private static List<Run> buildRuns(List<Quad> quads) {
+        List<Run> runs = new ArrayList<Run>();
+        int from = 0;
+        for (int i = 1; i <= quads.size(); i++) {
+            if (i == quads.size() || quads.get(i).texture != quads.get(from).texture) {
+                runs.add(new Run(quads.get(from).texture, from, i));
+                from = i;
+            }
+        }
+        return runs;
+    }
+
     public static final class BakedModel {
 
         final String name;
         final ResourceLocation[] textures;
         final List<Quad> quads;
+        final List<Run> runs;
         public final float minX, minY, minZ, maxX, maxY, maxZ;
 
         BakedModel(String name, ResourceLocation[] textures, List<Quad> quads, float[] bounds) {
             this.name = name;
             this.textures = textures;
             this.quads = quads;
+            this.runs = buildRuns(quads);
             this.minX = bounds[0];
             this.minY = bounds[1];
             this.minZ = bounds[2];
@@ -208,6 +239,10 @@ public final class YuleModelRenderer {
     /**
      * Draws a model with optional overrides for texture slots 0 and 1 (tree foliage and trunk paints). Stand and
      * customisation features are separate models, never baked into the tree model.
+     *
+     * Geometry comes from display lists compiled on first use. Emissive lists carry no colour, so any tint works;
+     * shaded lists have the baked shade in them and are only used untinted. Shaded models with a changing tint are
+     * drawn directly.
      */
     public static void drawModel(String name, float tintR, float tintG, float tintB, boolean emissive,
         ResourceLocation textureZeroOverride, ResourceLocation textureOneOverride) {
@@ -215,45 +250,67 @@ public final class YuleModelRenderer {
         if (model.quads.isEmpty()) {
             return;
         }
-        int boundTexture = -1;
-        float height = Math.max(0.001F, model.maxY - model.minY);
-        for (Quad quad : model.quads) {
-            if (quad.texture != boundTexture) {
-                boundTexture = quad.texture;
-                if (boundTexture >= 0 && boundTexture < model.textures.length) {
-                    ResourceLocation texture = model.textures[boundTexture];
-                    if (boundTexture == 0 && textureZeroOverride != null) {
-                        texture = textureZeroOverride;
-                    } else if (boundTexture == 1 && textureOneOverride != null) {
-                        texture = textureOneOverride;
-                    }
-                    Minecraft.getMinecraft()
-                        .getTextureManager()
-                        .bindTexture(texture);
-                }
+        boolean useLists = emissive || tintR == 1.0F && tintG == 1.0F && tintB == 1.0F;
+        for (Run run : model.runs) {
+            bindRunTexture(model, run.texture, textureZeroOverride, textureOneOverride);
+            if (!useLists) {
+                drawRun(model, run, tintR, tintG, tintB, false);
+                continue;
             }
-            GL11.glBegin(GL11.GL_QUADS);
-            for (int i = 0; i < 4; i++) {
-                float vy = quad.vertices[i * 3 + 1];
-                float gradient = 0.88F + 0.12F * Math.max(0.0F, Math.min(1.0F, (vy - model.minY) / height));
-                float shade = (emissive ? 1.0F : quad.shade) * (emissive ? 1.0F : gradient);
-                GL11.glColor4f(
-                    Math.min(1.0F, shade * tintR),
-                    Math.min(1.0F, shade * tintG),
-                    Math.min(1.0F, shade * tintB),
-                    1.0F);
-                GL11.glTexCoord2f(quad.uvs[i * 2], quad.uvs[i * 2 + 1]);
-                GL11.glVertex3f(quad.vertices[i * 3], quad.vertices[i * 3 + 1], quad.vertices[i * 3 + 2]);
+            int slot = emissive ? 1 : 0;
+            if (run.lists[slot] == 0) {
+                run.lists[slot] = GLAllocation.generateDisplayLists(1);
+                GL11.glNewList(run.lists[slot], GL11.GL_COMPILE);
+                drawRun(model, run, 1.0F, 1.0F, 1.0F, emissive);
+                GL11.glEndList();
             }
-            GL11.glEnd();
+            GL11.glColor4f(Math.min(1.0F, tintR), Math.min(1.0F, tintG), Math.min(1.0F, tintB), 1.0F);
+            GL11.glCallList(run.lists[slot]);
         }
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    public static void renderBlockModel(String name, double x, double y, double z) {
-        beginModelPass();
-        applyBlockSpace(x, y, z);
-        drawModel(name, 1.0F, 1.0F, 1.0F);
-        endModelPass();
+    private static void bindRunTexture(BakedModel model, int index, ResourceLocation textureZeroOverride,
+        ResourceLocation textureOneOverride) {
+        if (index < 0 || index >= model.textures.length) {
+            return;
+        }
+        ResourceLocation texture = model.textures[index];
+        if (index == 0 && textureZeroOverride != null) {
+            texture = textureZeroOverride;
+        } else if (index == 1 && textureOneOverride != null) {
+            texture = textureOneOverride;
+        }
+        Minecraft.getMinecraft()
+            .getTextureManager()
+            .bindTexture(texture);
+    }
+
+    /** Emits the quads of one texture run; emissive quads leave the colour to the caller. */
+    private static void drawRun(BakedModel model, Run run, float tintR, float tintG, float tintB, boolean emissive) {
+        float height = Math.max(0.001F, model.maxY - model.minY);
+        Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
+        for (int q = run.from; q < run.to; q++) {
+            Quad quad = model.quads.get(q);
+            for (int i = 0; i < 4; i++) {
+                float vy = quad.vertices[i * 3 + 1];
+                if (!emissive) {
+                    float gradient = 0.88F + 0.12F * Math.max(0.0F, Math.min(1.0F, (vy - model.minY) / height));
+                    float shade = quad.shade * gradient;
+                    tessellator.setColorOpaque_F(
+                        Math.min(1.0F, shade * tintR),
+                        Math.min(1.0F, shade * tintG),
+                        Math.min(1.0F, shade * tintB));
+                }
+                tessellator.addVertexWithUV(
+                    quad.vertices[i * 3],
+                    vy,
+                    quad.vertices[i * 3 + 2],
+                    quad.uvs[i * 2],
+                    quad.uvs[i * 2 + 1]);
+            }
+        }
+        tessellator.draw();
     }
 }

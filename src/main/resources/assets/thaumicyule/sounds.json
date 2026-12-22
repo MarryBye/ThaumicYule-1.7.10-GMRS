@@ -101,18 +101,6 @@
       { "name": "thaumicyule:fx/snow_globe_shake" }
     ]
   },
-  "fx.kettle_whistle": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/kettle_whistle" }
-    ]
-  },
-  "fx.music_box_click": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/music_box_click" }
-    ]
-  },
   "fx.ornament_chime": {
     "category": "block",
     "sounds": [
@@ -161,22 +149,10 @@
       { "name": "thaumicyule:fx/wrap_rustle" }
     ]
   },
-  "fx.fire_stoke": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/fire_stoke" }
-    ]
-  },
   "fx.planner_open": {
     "category": "block",
     "sounds": [
       { "name": "thaumicyule:fx/planner_open" }
-    ]
-  },
-  "fx.leaf_rustle": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/leaf_rustle" }
     ]
   },
   "fx.cloth_rustle": {
@@ -185,52 +161,10 @@
       { "name": "thaumicyule:fx/cloth_rustle" }
     ]
   },
-  "fx.candy_tap": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/candy_tap" }
-    ]
-  },
-  "fx.cookie_crunch": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/cookie_crunch" }
-    ]
-  },
   "fx.sleigh_bell": {
     "category": "block",
     "sounds": [
       { "name": "thaumicyule:fx/sleigh_bell" }
-    ]
-  },
-  "fx.frost_puff": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/frost_puff" }
-    ]
-  },
-  "fx.glass_chime": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/glass_chime" }
-    ]
-  },
-  "fx.metal_clink": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/metal_clink" }
-    ]
-  },
-  "fx.candle_whoosh": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/candle_whoosh" }
-    ]
-  },
-  "fx.wood_creak": {
-    "category": "block",
-    "sounds": [
-      { "name": "thaumicyule:fx/wood_creak" }
     ]
   },
   "fx.drawer_slide": {

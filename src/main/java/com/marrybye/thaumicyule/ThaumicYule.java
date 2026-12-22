@@ -9,6 +9,7 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 
 @Mod(
     modid = ThaumicYule.MODID,
@@ -16,7 +17,7 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     name = ThaumicYule.NAME,
     guiFactory = "com.marrybye.thaumicyule.client.YuleConfigScreenFactory",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:mbui@[2.1.0,);required-after:unimixins@[0.3.2,);required-after:Thaumcraft@[4.2.3.5,)")
+    dependencies = "required-after:mbui@[2.1.0,);required-after:unimixins;required-after:Thaumcraft@[4.2.3.5,)")
 public class ThaumicYule {
 
     public static final String MODID = "thaumicyule";
@@ -56,5 +57,10 @@ public class ThaumicYule {
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         proxy.serverStarting(event);
+    }
+
+    @Mod.EventHandler
+    public void serverStopping(FMLServerStoppingEvent event) {
+        proxy.serverStopping(event);
     }
 }

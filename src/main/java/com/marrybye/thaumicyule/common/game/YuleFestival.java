@@ -7,10 +7,10 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
-import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTable;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
@@ -85,10 +85,6 @@ public final class YuleFestival {
     public static int getHalfExtent(int level) {
         int effective = Math.max(1, level);
         return Math.max(1, Config.festivalBaseRadius + (effective - 1) * Config.festivalRadiusPerLevel);
-    }
-
-    public static int getRegionSize(int level) {
-        return getHalfExtent(level) * 2 + 1;
     }
 
     public static int getSnowCap(int level) {
@@ -194,44 +190,17 @@ public final class YuleFestival {
         int[] decorByDist = new int[maxHalf + 1];
         int[] activeTableByDist = new int[maxHalf + 1];
 
-        if (world != null) {
-            for (int dx = -maxHalf; dx <= maxHalf; dx++) {
-                for (int dz = -maxHalf; dz <= maxHalf; dz++) {
-                    int x = cx + dx;
-                    int z = cz + dz;
-                    if (!world.blockExists(x, cy, z)) {
-                        continue;
-                    }
-                    int dist = Math.max(Math.abs(dx), Math.abs(dz));
-                    for (int y = scanMinY; y <= scanMaxY; y++) {
-                        if (!world.blockExists(x, y, z)) {
-                            continue;
-                        }
-                        Block block = world.getBlock(x, y, z);
-                        if (block == Blocks.snow || block == Blocks.snow_layer) {
-                            snowByDist[dist]++;
-                        } else if (ModBlocks.isYuleDecoration(block)) {
-                            decorByDist[dist]++;
-                        } else if (block == ModBlocks.yuleTable) {
-                            TileEntity tile = world.getTileEntity(x, y, z);
-                            if (tile instanceof TileEntityYuleTable) {
-                                TileEntityYuleTable table = (TileEntityYuleTable) tile;
-                                if (table.isOriginTile() && table.isActive()) {
-                                    activeTableByDist[dist]++;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // World gifts spawn around the planning table within a fixed radius regardless of the region size/level.
-        int spawnGifts = countSpawnedGifts(world, cx, cy, cz, Math.max(1, Config.treeGiftSpawnRadius));
+        int spawnGifts = planner.countSpawnedGifts();
+        int scannedHalf = -1;
         int level = 1;
         Snapshot result = null;
         for (int iteration = 0; iteration < 12; iteration++) {
             int half = getHalfExtent(level);
+            // Only as much of the largest possible region is scanned as the reached mood level needs.
+            for (int dist = scannedHalf + 1; dist <= half && dist <= maxHalf; dist++) {
+                scanRing(world, cx, cz, dist, scanMinY, scanMaxY, snowByDist, decorByDist, activeTableByDist);
+                scannedHalf = dist;
+            }
             TileEntityYuleTree tree = strongestTree(trees, cx, cz, half);
             int actualSnow = sumWithin(snowByDist, half);
             int actualDecor = sumWithin(decorByDist, half);
@@ -297,6 +266,53 @@ public final class YuleFestival {
         return result != null ? result : new Snapshot();
     }
 
+    /** Counts snow, decorations and active tables in the square ring of columns at one Chebyshev distance. */
+    private static void scanRing(World world, int cx, int cz, int dist, int minY, int maxY, int[] snow, int[] decor,
+        int[] tables) {
+        if (world == null) {
+            return;
+        }
+        for (int dx = -dist; dx <= dist; dx++) {
+            boolean edge = Math.abs(dx) == dist;
+            for (int dz = -dist; dz <= dist; dz += edge ? 1 : 2 * dist) {
+                scanColumn(world, cx + dx, cz + dz, dist, minY, maxY, snow, decor, tables);
+            }
+        }
+    }
+
+    private static void scanColumn(World world, int x, int z, int dist, int minY, int maxY, int[] snow, int[] decor,
+        int[] tables) {
+        if (!world.blockExists(x, 64, z)) {
+            return;
+        }
+        ExtendedBlockStorage[] sections = world.getChunkFromBlockCoords(x, z)
+            .getBlockStorageArray();
+        int bottom = Math.max(0, minY);
+        int top = Math.min(sections.length * 16 - 1, maxY);
+        for (int y = bottom; y <= top; y++) {
+            ExtendedBlockStorage section = sections[y >> 4];
+            if (section == null || section.isEmpty()) {
+                y |= 15;
+                continue;
+            }
+            Block block = section.getBlockByExtId(x & 15, y & 15, z & 15);
+            if (block == Blocks.air) {
+                continue;
+            }
+            if (block == Blocks.snow || block == Blocks.snow_layer) {
+                snow[dist]++;
+            } else if (ModBlocks.isYuleDecoration(block)) {
+                decor[dist]++;
+            } else if (block == ModBlocks.yuleTable) {
+                TileEntity tile = world.getTileEntity(x, y, z);
+                if (tile instanceof TileEntityYuleTable && ((TileEntityYuleTable) tile).isOriginTile()
+                    && ((TileEntityYuleTable) tile).isActive()) {
+                    tables[dist]++;
+                }
+            }
+        }
+    }
+
     private static int sumWithin(int[] byDist, int halfExtent) {
         int sum = 0;
         int max = Math.min(halfExtent, byDist.length - 1);
@@ -304,43 +320,6 @@ public final class YuleFestival {
             sum += byDist[i];
         }
         return sum;
-    }
-
-    /** Counts surface gifts spawned by this planner inside the fixed gift radius around its center. */
-    private static int countSpawnedGifts(World world, int cx, int cy, int cz, int radius) {
-        if (world == null) {
-            return 0;
-        }
-        List<Object> tiles;
-        try {
-            tiles = new ArrayList<Object>(world.loadedTileEntityList);
-        } catch (RuntimeException e) {
-            return 0;
-        }
-        double radiusSq = (double) radius * (double) radius;
-        int count = 0;
-        for (int i = 0; i < tiles.size(); i++) {
-            Object entry = tiles.get(i);
-            if (!(entry instanceof TileEntityYuleDecor)) {
-                continue;
-            }
-            TileEntityYuleDecor decor = (TileEntityYuleDecor) entry;
-            if (decor.getWorldObj() != world || !decor.hasGiftPlanner()) {
-                continue;
-            }
-            if (decor.getGiftPlannerX() != cx || decor.getGiftPlannerY() != cy || decor.getGiftPlannerZ() != cz) {
-                continue;
-            }
-            if (world.getBlock(decor.xCoord, decor.yCoord, decor.zCoord) != ModBlocks.yuleGift) {
-                continue;
-            }
-            double dx = decor.xCoord + 0.5D - (cx + 0.5D);
-            double dz = decor.zCoord + 0.5D - (cz + 0.5D);
-            if (dx * dx + dz * dz <= radiusSq) {
-                count++;
-            }
-        }
-        return count;
     }
 
     private static int treeHeight(TileEntityYuleTree tree) {
@@ -403,18 +382,8 @@ public final class YuleFestival {
         int bestLevel = -1;
         int bestPoints = -1;
         double bestDist = Double.MAX_VALUE;
-        List<Object> tiles;
-        try {
-            tiles = new ArrayList<Object>(world.loadedTileEntityList);
-        } catch (RuntimeException e) {
-            return null;
-        }
-        for (Object entry : tiles) {
-            if (!(entry instanceof TileEntityYulePlanner)) {
-                continue;
-            }
-            TileEntityYulePlanner planner = (TileEntityYulePlanner) entry;
-            if (planner.getWorldObj() != world || !isInsideRegion(planner, x, y, z)) {
+        for (TileEntityYulePlanner planner : YulePlannerRegistry.getPlanners(world)) {
+            if (!isInsideRegion(planner, x, y, z)) {
                 continue;
             }
             int level = planner.getMoodLevel();

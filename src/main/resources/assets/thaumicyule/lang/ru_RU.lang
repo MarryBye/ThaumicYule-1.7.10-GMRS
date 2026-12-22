@@ -552,6 +552,7 @@ commands.thaumicyule.table.info=Стол: принесено порций %s/%s,
 commands.thaumicyule.active=активен
 commands.thaumicyule.inactive=неактивен
 
+chat.thaumicyule.disabled=Thaumic Yule отключён в настройках мода.
 chat.thaumicyule.access.denied=Этот новогодний регион приватный: у вас нет доступа.
 gui.thaumicyule.planner.tab.access=Доступ
 gui.thaumicyule.planner.access.mode=Доступ: %s

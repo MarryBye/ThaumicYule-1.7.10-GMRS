@@ -58,14 +58,6 @@ public class YuleCrateStorage implements IInventory {
         return storage;
     }
 
-    public int getContainerCount() {
-        return tiles.size();
-    }
-
-    public TileEntityYuleCrate getFirstTile() {
-        return tiles.isEmpty() ? null : tiles.get(0);
-    }
-
     @Override
     public int getSizeInventory() {
         return tiles.size() * 27;

@@ -5,14 +5,23 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.ShapedRecipes;
+import net.minecraft.item.crafting.ShapelessRecipes;
+import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.RecipeSorter;
+import net.minecraftforge.oredict.ShapedOreRecipe;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
 
+import com.marrybye.thaumicyule.ThaumicYule;
 import com.marrybye.thaumicyule.common.block.BlockYuleCrate;
 import com.marrybye.thaumicyule.common.block.BlockYuleDecor;
 import com.marrybye.thaumicyule.common.block.BlockYuleKitchen;
@@ -63,12 +72,14 @@ public final class ModRecipes {
         GameRegistry.addShapedRecipe(
             new ItemStack(ModBlocks.yuleTable),
             "PPP",
-            "S S",
+            "SWS",
             "S S",
             'P',
             darkOakPlanks,
             'S',
-            Items.stick);
+            Items.stick,
+            'W',
+            new ItemStack(Blocks.wool, 1, 14));
 
         // Decorative blocks.
         GameRegistry.addShapelessRecipe(
@@ -76,7 +87,11 @@ public final class ModRecipes {
             new ItemStack(Blocks.leaves, 1, 0),
             new ItemStack(Items.dye, 1, 1),
             new ItemStack(Items.gold_nugget));
-        GameRegistry.addShapelessRecipe(decor(1, 1), new ItemStack(Blocks.wool, 1, 0), new ItemStack(Items.dye, 1, 1));
+        GameRegistry.addShapelessRecipe(
+            decor(1, 1),
+            new ItemStack(Blocks.wool, 1, 0),
+            new ItemStack(Items.dye, 1, 1),
+            Items.string);
         GameRegistry.addShapelessRecipe(decor(2, 2), Items.string, Items.gold_nugget, Items.gold_nugget);
         GameRegistry.addShapelessRecipe(decor(3, 2), Items.sugar, Items.stick, new ItemStack(Items.dye, 1, 1));
         GameRegistry.addShapelessRecipe(decor(4, 1), Items.cookie, Items.cookie, Items.sugar, Items.wheat);
@@ -93,6 +108,7 @@ public final class ModRecipes {
         GameRegistry.addShapelessRecipe(
             decor(8, 1),
             Items.paper,
+            Items.string,
             new ItemStack(Items.dye, 1, 1),
             new ItemStack(Items.gold_nugget));
         // Extra world decorations: mistletoe, gumdrops, tea kettle, lantern and mini spruce.
@@ -244,12 +260,60 @@ public final class ModRecipes {
         GameRegistry.addShapelessRecipe(extra(1, 2), new ItemStack(Blocks.wool, 1, 14), new ItemStack(Items.string));
         GameRegistry.addShapelessRecipe(extra(2, 2), new ItemStack(Blocks.wool, 1, 4), new ItemStack(Items.string));
         GameRegistry.addShapedRecipe(extra(3, 1), "PPP", "WWW", 'P', oakPlanks, 'W', new ItemStack(Blocks.wool, 1, 14));
-        GameRegistry.addShapedRecipe(extra(4, 1), "PPP", " S ", " S ", 'P', oakPlanks, 'S', Items.stick);
-        GameRegistry.addShapedRecipe(extra(5, 1), "WWW", "PPP", 'W', new ItemStack(Blocks.wool, 1, 14), 'P', oakPlanks);
-        GameRegistry.addShapelessRecipe(extra(6, 2), new ItemStack(Blocks.wool, 1, 14), new ItemStack(Items.string));
-        GameRegistry.addShapelessRecipe(extra(7, 2), new ItemStack(Blocks.wool, 1, 4), new ItemStack(Items.string));
-        GameRegistry.addShapedRecipe(extra(8, 1), "WWW", "PPP", 'W', new ItemStack(Blocks.wool, 1, 13), 'P', oakPlanks);
-        GameRegistry.addShapedRecipe(extra(9, 1), "WWW", "PPP", 'W', new ItemStack(Blocks.wool, 1, 11), 'P', oakPlanks);
+        GameRegistry.addShapedRecipe(
+            extra(4, 1),
+            " W ",
+            "PPP",
+            "S S",
+            'W',
+            new ItemStack(Blocks.wool, 1, 14),
+            'P',
+            oakPlanks,
+            'S',
+            Items.stick);
+        GameRegistry.addShapedRecipe(
+            extra(5, 1),
+            "WWW",
+            "PPP",
+            "S S",
+            'W',
+            new ItemStack(Blocks.wool, 1, 14),
+            'P',
+            oakPlanks,
+            'S',
+            Items.stick);
+        GameRegistry.addShapelessRecipe(
+            extra(6, 2),
+            new ItemStack(Blocks.wool, 1, 14),
+            new ItemStack(Blocks.wool, 1, 14),
+            new ItemStack(Items.string));
+        GameRegistry.addShapelessRecipe(
+            extra(7, 2),
+            new ItemStack(Blocks.wool, 1, 4),
+            new ItemStack(Blocks.wool, 1, 4),
+            new ItemStack(Items.string));
+        GameRegistry.addShapedRecipe(
+            extra(8, 1),
+            "WWW",
+            "PPP",
+            "S S",
+            'W',
+            new ItemStack(Blocks.wool, 1, 13),
+            'P',
+            oakPlanks,
+            'S',
+            Items.stick);
+        GameRegistry.addShapedRecipe(
+            extra(9, 1),
+            "WWW",
+            "PPP",
+            "S S",
+            'W',
+            new ItemStack(Blocks.wool, 1, 11),
+            'P',
+            oakPlanks,
+            'S',
+            Items.stick);
 
         // Wooden furniture: chairs, stools, connectable tables and storage crates in oak, spruce and dark oak.
         ItemStack[] furniturePlanks = { oakPlanks, sprucePlanks, darkOakPlanks };
@@ -422,7 +486,7 @@ public final class ModRecipes {
         // Tree stands: cosmetic stand-slot items up to Rare are crafted around the basic wooden stand. Super Rare
         // and Unique stands are found in gifts and mailbox letters instead.
         ItemStack woodenStand = new ItemStack(ModItems.yuleStand, 1, 0);
-        GameRegistry.addShapedRecipe(woodenStand, "PPP", "S S", 'P', oakPlanks, 'S', Items.stick);
+        GameRegistry.addShapedRecipe(woodenStand, "S S", "PPP", 'P', oakPlanks, 'S', Items.stick);
         GameRegistry.addShapelessRecipe(
             new ItemStack(ModItems.yuleStand, 1, 1),
             woodenStand,
@@ -638,8 +702,8 @@ public final class ModRecipes {
     }
 
     /**
-     * Runtime audit: verifies expected recipes exist, upgrade recipes work at every level and forbidden items lack
-     * crafts.
+     * Runtime audit: verifies expected recipes exist, upgrade recipes work at every level, forbidden items lack
+     * crafts and no mod recipe shares its ingredients with a different recipe.
      */
     public static List<String> audit() {
         List<String> errors = new ArrayList<String>();
@@ -810,7 +874,80 @@ public final class ModRecipes {
                 }
             }
         }
+        expectNoSharedIngredients(errors, recipes);
         return errors;
+    }
+
+    /** Lays out every mod recipe in a grid and reports other recipes that accept exactly the same ingredients. */
+    private static void expectNoSharedIngredients(List<String> errors, List<IRecipe> recipes) {
+        for (IRecipe recipe : recipes) {
+            InventoryCrafting grid = isModOutput(recipe.getRecipeOutput()) ? layOut(recipe) : null;
+            if (grid == null) {
+                continue;
+            }
+            for (IRecipe other : recipes) {
+                if (other == recipe || !isPlainRecipe(other)) {
+                    continue;
+                }
+                ItemStack output = other.getRecipeOutput();
+                if (output != null && !sameStack(output, recipe.getRecipeOutput()) && other.matches(grid, null)) {
+                    errors.add(
+                        "recipe for " + ingredientKey(recipe.getRecipeOutput())
+                            + " shares its ingredients with "
+                            + ingredientKey(output));
+                }
+            }
+        }
+    }
+
+    private static boolean isModOutput(ItemStack output) {
+        if (output == null) {
+            return false;
+        }
+        String name = Item.itemRegistry.getNameForObject(output.getItem());
+        return name != null && name.startsWith(ThaumicYule.MODID + ":");
+    }
+
+    /** Standard recipe classes only: special recipes may need a real world to match. */
+    private static boolean isPlainRecipe(IRecipe recipe) {
+        Class<?> type = recipe.getClass();
+        return type == ShapedRecipes.class || type == ShapelessRecipes.class
+            || type == ShapedOreRecipe.class
+            || type == ShapelessOreRecipe.class;
+    }
+
+    private static InventoryCrafting layOut(IRecipe recipe) {
+        InventoryCrafting grid = new InventoryCrafting(new Container() {
+
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return true;
+            }
+        }, 3, 3);
+        if (recipe instanceof ShapedRecipes) {
+            ShapedRecipes shaped = (ShapedRecipes) recipe;
+            for (int i = 0; i < shaped.recipeItems.length; i++) {
+                int slot = i / shaped.recipeWidth * 3 + i % shaped.recipeWidth;
+                grid.setInventorySlotContents(slot, sampleIngredient(shaped.recipeItems[i]));
+            }
+            return grid;
+        }
+        if (recipe instanceof ShapelessRecipes) {
+            List<?> items = ((ShapelessRecipes) recipe).recipeItems;
+            for (int i = 0; i < items.size(); i++) {
+                grid.setInventorySlotContents(i, sampleIngredient((ItemStack) items.get(i)));
+            }
+            return grid;
+        }
+        return null;
+    }
+
+    private static ItemStack sampleIngredient(ItemStack ingredient) {
+        if (ingredient == null) {
+            return null;
+        }
+        int damage = ingredient.getItemDamage();
+        return new ItemStack(ingredient.getItem(), 1, damage == OreDictionary.WILDCARD_VALUE ? 0 : damage);
     }
 
     private static void expectCraftable(List<String> errors, List<IRecipe> recipes, String label, ItemStack expected) {

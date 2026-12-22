@@ -1,6 +1,8 @@
 package com.marrybye.thaumicyule.common.game;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.play.server.S1DPacketEntityEffect;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 
@@ -54,10 +56,6 @@ public enum YuleEffect {
         return id;
     }
 
-    public Potion getPotion() {
-        return potion;
-    }
-
     public boolean isUnlocked(int moodLevel) {
         return moodLevel >= unlockLevel;
     }
@@ -100,12 +98,34 @@ public enum YuleEffect {
         return values[index];
     }
 
+    /** Night vision fades in and out below ten seconds, so it needs a longer reserve than the other effects. */
+    private static final int NIGHT_VISION_MIN_TICKS = 260;
+    /** Absorption hearts come back once per this period instead of on every refresh. */
+    private static final int ABSORPTION_TICKS = 1200;
+
+    /** Keeps the effect running on a player inside the region; called every refresh interval. */
     public void apply(EntityPlayer player, int amplifier, int durationTicks) {
         int safeAmplifier = Math.max(0, Math.min(MAX_LEVEL - 1, amplifier));
+        int duration = durationTicks;
+        if (this == NIGHT_VISION) {
+            duration = Math.max(duration, NIGHT_VISION_MIN_TICKS);
+        } else if (this == ABSORPTION) {
+            duration = ABSORPTION_TICKS;
+        }
         PotionEffect existing = player.getActivePotionEffect(potion);
-        if (existing != null && existing.getDuration() >= durationTicks && existing.getAmplifier() >= safeAmplifier) {
+        if (existing == null || existing.getAmplifier() < safeAmplifier) {
+            player.addPotionEffect(new PotionEffect(potion.id, duration, safeAmplifier, true));
             return;
         }
-        player.addPotionEffect(new PotionEffect(potion.id, durationTicks, safeAmplifier, true));
+        if (this == ABSORPTION || existing.getAmplifier() > safeAmplifier || existing.getDuration() >= duration) {
+            return;
+        }
+        // Extending in place keeps attribute-based effects: addPotionEffect would remove and re-apply them, which
+        // drops the extra Health Boost hearts.
+        existing.combine(new PotionEffect(potion.id, duration, safeAmplifier, existing.getIsAmbient()));
+        if (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).playerNetServerHandler != null) {
+            ((EntityPlayerMP) player).playerNetServerHandler
+                .sendPacket(new S1DPacketEntityEffect(player.getEntityId(), existing));
+        }
     }
 }

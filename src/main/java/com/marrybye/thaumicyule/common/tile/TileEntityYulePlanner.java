@@ -3,9 +3,11 @@ package com.marrybye.thaumicyule.common.tile;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockSnow;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
@@ -18,12 +20,12 @@ import net.minecraft.world.World;
 
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
-import com.marrybye.thaumicyule.common.game.YuleAnim;
 import com.marrybye.thaumicyule.common.game.YuleEffect;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
 import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.game.YulePassive;
+import com.marrybye.thaumicyule.common.game.YulePlannerRegistry;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 
 /**
@@ -31,7 +33,7 @@ import com.marrybye.thaumicyule.common.game.YuleSounds;
  * mood even without a tree, but the top level needs a tree. The table scans the region, stores the mood snapshot synced
  * to clients, spawns gifts and applies the selected holiday effects and passive upgrades.
  */
-public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity implements IYuleSyncable {
+public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity {
 
     private int effectMask;
     private final int[] effectLevels = new int[YuleEffect.values().length];
@@ -69,6 +71,11 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     private int scanCooldown;
     private int effectCooldown;
     private int giftCooldown;
+    /** Positions of gifts spawned by this table, so gifts in unloaded chunks still count towards the limit. */
+    private final List<int[]> spawnedGifts = new ArrayList<int[]>();
+    private boolean giftsAdopted;
+    /** World time of placement; the oldest table decides region access where several regions overlap. */
+    private long placedAt;
 
     /** Player who placed this planning table; manages privacy and the allowed-player list. */
     private String owner = "";
@@ -77,36 +84,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     /** Server players plus the owner and allowed names, synced to clients for the access tab. */
     private final List<String> candidatePlayers = new ArrayList<String>();
     private int playerListCooldown;
-    private int animType;
-    private int animParam;
-    private int animTicks;
-
-    public void triggerAnimation(int type, int param) {
-        animType = type;
-        animParam = param;
-        animTicks = YuleAnim.durationTicks(type, param);
-    }
-
-    public int getAnimType() {
-        return animType;
-    }
-
-    public int getAnimParam() {
-        return animParam;
-    }
-
-    public int getAnimTicks() {
-        return animTicks;
-    }
-
-    public float getAnimProgress(float partialTicks) {
-        if (animTicks <= 0) {
-            return -1.0F;
-        }
-        int total = Math.max(1, YuleAnim.durationTicks(animType, animParam));
-        float elapsed = total - animTicks + partialTicks;
-        return Math.max(0.0F, Math.min(1.0F, elapsed / (float) total));
-    }
 
     public String getOwner() {
         return owner == null ? "" : owner;
@@ -128,6 +105,23 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             setOwner(player.getCommandSenderName());
             sync();
         }
+    }
+
+    public long getPlacedAt() {
+        return placedAt;
+    }
+
+    /** Called once when the board is placed: remembers its age and starts a full gift interval. */
+    public void markPlaced() {
+        if (worldObj != null) {
+            placedAt = worldObj.getTotalWorldTime();
+            giftCooldown = YuleFestival.getGiftIntervalTicks(1, false);
+        }
+    }
+
+    /** Private with a known owner; a private flag without an owner restricts nobody. */
+    public boolean isEffectivelyPrivate() {
+        return privateAccess && !owner.isEmpty();
     }
 
     public boolean isPrivateAccess() {
@@ -436,10 +430,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         return moodPoints;
     }
 
-    public int getPointsForCurrent() {
-        return pointsForCurrent;
-    }
-
     public int getPointsForNext() {
         return pointsForNext;
     }
@@ -528,10 +518,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         return giftsMax;
     }
 
-    public int getGiftsRemaining() {
-        return giftsRemaining;
-    }
-
     public int getGiftIntervalTicks() {
         return giftIntervalTicks;
     }
@@ -547,9 +533,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
             return;
         }
         if (worldObj.isRemote) {
-            if (animTicks > 0) {
-                animTicks--;
-            }
             return;
         }
         if (!Config.enabled) {
@@ -568,6 +551,8 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         } else {
             scanCooldown = Math.max(20, Config.festivalRefreshTicks);
             refreshRegionNow();
+            // Saves the running gift timer without notifying neighbours or clients.
+            worldObj.markTileEntityChunkModified(xCoord, yCoord, zCoord, this);
         }
         if (effectCooldown > 0) {
             effectCooldown--;
@@ -674,7 +659,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         }
         YuleSounds
             .playAt(worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D, YuleSounds.FESTIVAL_LEVELUP, 1.0F, 1.0F);
-        worldObj.addBlockEvent(xCoord, yCoord, zCoord, ModBlocks.yulePlanner, YuleAnim.PLANNER_LEVEL, moodLevel);
     }
 
     /** Drops selections and invested levels that are no longer allowed after a mood level change. */
@@ -808,6 +792,7 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
                 giftTile.setGiftRarity(rarity);
                 giftTile.setGiftPlanner(xCoord, yCoord, zCoord);
                 placedTile.markDirty();
+                spawnedGifts.add(new int[] { gx, gy, gz });
             }
             return true;
         }
@@ -837,12 +822,63 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
                 continue;
             }
             int placeY = y + 1;
-            if (!worldObj.isAirBlock(gx, placeY, gz) || !worldObj.isAirBlock(gx, placeY + 1, gz)) {
+            if (!canGiftReplace(gx, placeY, gz) || !worldObj.isAirBlock(gx, placeY + 1, gz)) {
                 continue;
             }
             return placeY;
         }
         return -1;
+    }
+
+    /** Gifts settle on bare ground or into a layer of snow. */
+    private boolean canGiftReplace(int x, int y, int z) {
+        Block block = worldObj.getBlock(x, y, z);
+        return block.isAir(worldObj, x, y, z) || block instanceof BlockSnow;
+    }
+
+    /** Spawned gifts still waiting to be found; positions whose loaded block is no longer our gift are dropped. */
+    public int countSpawnedGifts() {
+        if (worldObj == null || worldObj.isRemote) {
+            return giftsCount;
+        }
+        if (!giftsAdopted) {
+            adoptLoadedGifts();
+        }
+        Iterator<int[]> iterator = spawnedGifts.iterator();
+        while (iterator.hasNext()) {
+            int[] pos = iterator.next();
+            if (worldObj.blockExists(pos[0], pos[1], pos[2]) && !isOwnGift(pos[0], pos[1], pos[2])) {
+                iterator.remove();
+            }
+        }
+        return spawnedGifts.size();
+    }
+
+    private boolean isOwnGift(int x, int y, int z) {
+        if (worldObj.getBlock(x, y, z) != ModBlocks.yuleGift) {
+            return false;
+        }
+        TileEntity tile = worldObj.getTileEntity(x, y, z);
+        if (!(tile instanceof TileEntityYuleDecor)) {
+            return false;
+        }
+        TileEntityYuleDecor gift = (TileEntityYuleDecor) tile;
+        return gift.hasGiftPlanner() && gift.getGiftPlannerX() == xCoord
+            && gift.getGiftPlannerY() == yCoord
+            && gift.getGiftPlannerZ() == zCoord;
+    }
+
+    /** A new table on an old spot takes over the gifts its predecessor left in loaded chunks. */
+    private void adoptLoadedGifts() {
+        giftsAdopted = true;
+        for (Object entry : worldObj.loadedTileEntityList) {
+            if (entry instanceof TileEntityYuleDecor) {
+                TileEntityYuleDecor tile = (TileEntityYuleDecor) entry;
+                if (tile.hasGiftPlanner() && isOwnGift(tile.xCoord, tile.yCoord, tile.zCoord)) {
+                    spawnedGifts.add(new int[] { tile.xCoord, tile.yCoord, tile.zCoord });
+                }
+            }
+        }
     }
 
     private boolean isBadGiftGround(Block block, int x, int y, int z) {
@@ -922,7 +958,6 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         }
     }
 
-    @Override
     public void sync() {
         YuleSyncHelper.sync(this);
     }
@@ -981,8 +1016,15 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         }
         scanCooldown = 0;
         effectCooldown = 0;
-        giftCooldown = 0;
         playerListCooldown = 0;
+        placedAt = tag.getLong("PlacedAt");
+        giftCooldown = tag.hasKey("GiftCooldown") ? tag.getInteger("GiftCooldown") : giftIntervalTicks;
+        spawnedGifts.clear();
+        giftsAdopted = tag.hasKey("SpawnedGifts");
+        int[] packed = tag.getIntArray("SpawnedGifts");
+        for (int i = 0; i + 2 < packed.length; i += 3) {
+            spawnedGifts.add(new int[] { packed[i], packed[i + 1], packed[i + 2] });
+        }
     }
 
     @Override
@@ -1019,6 +1061,15 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
         tag.setInteger("GiftsMax", giftsMax);
         tag.setInteger("GiftsRemaining", giftsRemaining);
         tag.setInteger("GiftIntervalTicks", giftIntervalTicks);
+        tag.setLong("PlacedAt", placedAt);
+        tag.setInteger("GiftCooldown", giftCooldown);
+        if (giftsAdopted) {
+            int[] packed = new int[spawnedGifts.size() * 3];
+            for (int i = 0; i < spawnedGifts.size(); i++) {
+                System.arraycopy(spawnedGifts.get(i), 0, packed, i * 3, 3);
+            }
+            tag.setIntArray("SpawnedGifts", packed);
+        }
         if (!owner.isEmpty()) {
             tag.setString("Owner", owner);
         }
@@ -1037,12 +1088,32 @@ public class TileEntityYulePlanner extends net.minecraft.tileentity.TileEntity i
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        // Never tell clients where the hidden gifts are.
+        tag.removeTag("SpawnedGifts");
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
     }
 
     @Override
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity packet) {
         readFromNBT(packet.func_148857_g());
+    }
+
+    @Override
+    public void validate() {
+        super.validate();
+        YulePlannerRegistry.register(this);
+    }
+
+    @Override
+    public void invalidate() {
+        YulePlannerRegistry.unregister(this);
+        super.invalidate();
+    }
+
+    @Override
+    public void onChunkUnload() {
+        YulePlannerRegistry.unregister(this);
+        super.onChunkUnload();
     }
 
     @Override

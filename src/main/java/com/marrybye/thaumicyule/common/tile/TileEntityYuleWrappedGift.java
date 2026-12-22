@@ -40,10 +40,6 @@ public class TileEntityYuleWrappedGift extends TileEntity {
         markDirty();
     }
 
-    public boolean hasWrappedStack() {
-        return wrapped != null && wrapped.stackSize > 0;
-    }
-
     public boolean isOpened() {
         return opened;
     }
@@ -131,9 +127,8 @@ public class TileEntityYuleWrappedGift extends TileEntity {
         super.readFromNBT(tag);
         wrapped = tag.hasKey("Wrapped") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("Wrapped")) : null;
         opened = tag.getBoolean("Opened");
-        if (worldObj != null && !worldObj.isRemote) {
-            removeTicks = opened ? Math.max(1, tag.getInteger("RemoveTicks")) : -1;
-        }
+        // The world is not set yet while a chunk loads; clients simply ignore the countdown.
+        removeTicks = opened ? Math.max(1, tag.getInteger("RemoveTicks")) : -1;
     }
 
     @Override

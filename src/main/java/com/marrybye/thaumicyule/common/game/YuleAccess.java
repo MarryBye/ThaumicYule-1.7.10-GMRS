@@ -1,13 +1,18 @@
 package com.marrybye.thaumicyule.common.game;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.common.block.BlockYulePlanner;
+import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlanner;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleTree;
@@ -34,14 +39,8 @@ public final class YuleAccess {
         int bestLevel = -1;
         int bestPoints = -1;
         double bestDist = Double.MAX_VALUE;
-        List<Object> tiles = loadedTiles(world);
-        for (int i = 0; i < tiles.size(); i++) {
-            Object entry = tiles.get(i);
-            if (!(entry instanceof TileEntityYulePlanner)) {
-                continue;
-            }
-            TileEntityYulePlanner planner = (TileEntityYulePlanner) entry;
-            if (planner.getWorldObj() != world || !YuleFestival.isInsideRegion(planner, tx, ty, tz)) {
+        for (TileEntityYulePlanner planner : YulePlannerRegistry.getPlanners(world)) {
+            if (!YuleFestival.isInsideRegion(planner, tx, ty, tz)) {
                 continue;
             }
             boolean matchesTree = planner.hasTree() && planner.getTreeX() == tree.xCoord
@@ -73,13 +72,94 @@ public final class YuleAccess {
         return planner == null || planner.canPlayerAccess(player);
     }
 
+    /**
+     * Region access at a position. Planners are asked in placement order and the first one with an opinion decides:
+     * its owner and allowed players pass, a private one refuses everybody else. A planning table placed later next to
+     * somebody's private region therefore cannot take that region over.
+     */
     public static boolean canAccessAt(World world, double x, double y, double z, EntityPlayer player) {
-        TileEntityYulePlanner planner = YuleFestival.findPlannerAt(world, x, y, z);
-        return canAccessPlanner(planner, player);
+        List<TileEntityYulePlanner> covering = coveringPlanners(world, x, y, z);
+        for (int i = 0; i < covering.size(); i++) {
+            TileEntityYulePlanner planner = covering.get(i);
+            if (player != null && planner.isAllowedPlayerName(player.getCommandSenderName())) {
+                return true;
+            }
+            if (!planner.canPlayerAccess(player)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether any private region covers the position; explosions and hoppers have no player to check. */
+    public static boolean isPrivateAt(World world, double x, double y, double z) {
+        for (TileEntityYulePlanner planner : coveringPlanners(world, x, y, z)) {
+            if (planner.isEffectivelyPrivate()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Planners covering the position, oldest first. */
+    private static List<TileEntityYulePlanner> coveringPlanners(World world, double x, double y, double z) {
+        List<TileEntityYulePlanner> covering = new ArrayList<TileEntityYulePlanner>();
+        for (TileEntityYulePlanner planner : YulePlannerRegistry.getPlanners(world)) {
+            if (YuleFestival.isInsideRegion(planner, x, y, z)) {
+                covering.add(planner);
+            }
+        }
+        if (covering.size() > 1) {
+            Collections.sort(covering, new Comparator<TileEntityYulePlanner>() {
+
+                @Override
+                public int compare(TileEntityYulePlanner a, TileEntityYulePlanner b) {
+                    return Long.compare(a.getPlacedAt(), b.getPlacedAt());
+                }
+            });
+        }
+        return covering;
+    }
+
+    /** Whether the player may break or open the holiday block at the position; true for every other block. */
+    public static boolean canAccessBlock(World world, int x, int y, int z, EntityPlayer player) {
+        Block block = world.getBlock(x, y, z);
+        if (block == ModBlocks.yulePlanner) {
+            return canAccessPlanner(BlockYulePlanner.getMasterPlanner(world, x, y, z), player);
+        }
+        if (block == ModBlocks.yuleGift) {
+            return canAccessGift(world, x, y, z, player);
+        }
+        if (isRegionBlock(block)) {
+            return canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player);
+        }
+        // Breaking the wall would drop the planning table hanging on it.
+        return canAccessPlanner(BlockYulePlanner.getPlannerOnWall(world, x, y, z), player);
+    }
+
+    /** Whether explosions must leave the block alone because it belongs to a private region. */
+    public static boolean isPrivateBlock(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        if (block == ModBlocks.yulePlanner) {
+            TileEntityYulePlanner planner = BlockYulePlanner.getMasterPlanner(world, x, y, z);
+            return planner != null && planner.isEffectivelyPrivate();
+        }
+        if (block == ModBlocks.yuleGift || isRegionBlock(block)) {
+            return isPrivateAt(world, x + 0.5D, y + 0.5D, z + 0.5D);
+        }
+        TileEntityYulePlanner planner = BlockYulePlanner.getPlannerOnWall(world, x, y, z);
+        return planner != null && planner.isEffectivelyPrivate();
+    }
+
+    private static boolean isRegionBlock(Block block) {
+        return block == ModBlocks.yuleTree || block == ModBlocks.yuleMailbox
+            || block == ModBlocks.yuleTable
+            || block == ModBlocks.yuleWrappedGift
+            || ModBlocks.isYuleDecoration(block);
     }
 
     public static boolean canAccessTree(World world, TileEntityYuleTree tree, EntityPlayer player) {
-        return canAccessPlanner(findPlannerForTree(world, tree), player);
+        return tree == null || canAccessAt(world, tree.xCoord + 0.5D, tree.yCoord + 0.5D, tree.zCoord + 0.5D, player);
     }
 
     /** Gifts remember the planner that spawned them so overlapping regions do not mix up privacy. */
@@ -101,17 +181,13 @@ public final class YuleAccess {
         return canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player);
     }
 
+    public static void sendDisabled(EntityPlayer player) {
+        player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.disabled"));
+    }
+
     public static void sendDenied(EntityPlayer player) {
         if (player != null) {
             player.addChatMessage(new ChatComponentTranslation("chat.thaumicyule.access.denied"));
-        }
-    }
-
-    private static List<Object> loadedTiles(World world) {
-        try {
-            return new ArrayList<Object>(world.loadedTileEntityList);
-        } catch (RuntimeException e) {
-            return new ArrayList<Object>();
         }
     }
 }

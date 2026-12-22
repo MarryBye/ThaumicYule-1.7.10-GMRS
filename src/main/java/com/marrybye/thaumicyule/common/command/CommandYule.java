@@ -9,10 +9,12 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.BlockYuleDecor;
 import com.marrybye.thaumicyule.common.block.BlockYuleDecorFestive;
 import com.marrybye.thaumicyule.common.block.BlockYulePlanner;
@@ -54,8 +56,20 @@ public class CommandYule extends CommandBase {
 
     @Override
     public int getRequiredPermissionLevel() {
-        // Deliberately open: the command exists to test the mod in creative/singleplayer worlds without cheats.
-        return 0;
+        return 2;
+    }
+
+    /** Operators only; the owner of a singleplayer world may also use it without enabling cheats. */
+    @Override
+    public boolean canCommandSenderUseCommand(ICommandSender sender) {
+        MinecraftServer server = MinecraftServer.getServer();
+        if (server != null && server.isSinglePlayer()
+            && sender instanceof EntityPlayer
+            && sender.getCommandSenderName()
+                .equalsIgnoreCase(server.getServerOwner())) {
+            return true;
+        }
+        return super.canCommandSenderUseCommand(sender);
     }
 
     @Override
@@ -65,6 +79,10 @@ public class CommandYule extends CommandBase {
             return;
         }
         EntityPlayer player = (EntityPlayer) sender;
+        if (!Config.enabled) {
+            YuleAccess.sendDisabled(player);
+            return;
+        }
         if (args.length == 0 || "help".equalsIgnoreCase(args[0])) {
             sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.usage"));
             return;
@@ -337,6 +355,11 @@ public class CommandYule extends CommandBase {
                 sender.addChatMessage(new ChatComponentTranslation("commands.thaumicyule.notfound"));
                 return;
             }
+            if (!YuleAccess
+                .canAccessAt(player.worldObj, table.xCoord + 0.5D, table.yCoord + 0.5D, table.zCoord + 0.5D, player)) {
+                YuleAccess.sendDenied(player);
+                return;
+            }
             String sub = args[1].toLowerCase();
             if ("fill".equalsIgnoreCase(sub)) {
                 if (table.fillForCommand()) {
@@ -395,6 +418,10 @@ public class CommandYule extends CommandBase {
 
     private static <T extends TileEntity> T resolveTarget(EntityPlayer player, Class<T> type, int[] coords) {
         if (coords != null) {
+            // Never load or generate chunks for coordinates typed into the command.
+            if (!player.worldObj.blockExists(coords[0], coords[1], coords[2])) {
+                return null;
+            }
             TileEntity tile = player.worldObj.getTileEntity(coords[0], coords[1], coords[2]);
             if (type.isInstance(tile)) {
                 return type.cast(tile);

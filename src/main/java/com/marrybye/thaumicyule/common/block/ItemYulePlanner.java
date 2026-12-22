@@ -7,6 +7,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.common.game.YuleAccess;
 import com.marrybye.thaumicyule.common.tile.TileEntityYulePlannerPart;
 
 /** ItemBlock for the 3x2 Holiday Planning Table multi-block board. */
@@ -25,6 +26,12 @@ public class ItemYulePlanner extends ItemBlock {
         BlockYulePlanner planner = plannerBlock;
         int wallDir = BlockYulePlanner.wallDirForPlacement(world, x, y, z, side);
         if (wallDir < 0 || !BlockYulePlanner.canPlaceBoard(world, x, y, z, wallDir)) {
+            return false;
+        }
+        if (!YuleAccess.canAccessAt(world, x + 0.5D, y + 0.5D, z + 0.5D, player)) {
+            if (!world.isRemote) {
+                YuleAccess.sendDenied(player);
+            }
             return false;
         }
         BlockYulePlanner.setPlacingBoard(true);

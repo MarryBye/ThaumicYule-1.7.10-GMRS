@@ -65,14 +65,6 @@ public class BlockYulePlanner extends BlockContainer {
         return (meta & PART_BIT) != 0;
     }
 
-    public static int getWallOffsetX(int meta) {
-        return DX[getWallDir(meta)];
-    }
-
-    public static int getWallOffsetZ(int meta) {
-        return DZ[getWallDir(meta)];
-    }
-
     static void setPlacingBoard(boolean placing) {
         placingBoard = placing;
     }
@@ -194,6 +186,19 @@ public class BlockYulePlanner extends BlockContainer {
         }
         TileEntity tile = world.getTileEntity(master[0], master[1], master[2]);
         return tile instanceof TileEntityYulePlanner ? (TileEntityYulePlanner) tile : null;
+    }
+
+    /** The planner whose board hangs on the given wall block, or null. */
+    public static TileEntityYulePlanner getPlannerOnWall(World world, int x, int y, int z) {
+        for (int dir = 0; dir < 4; dir++) {
+            int bx = x - DX[dir];
+            int bz = z - DZ[dir];
+            if (world.blockExists(bx, y, bz) && world.getBlock(bx, y, bz) == ModBlocks.yulePlanner
+                && getWallDir(world.getBlockMetadata(bx, y, bz)) == dir) {
+                return getMasterPlanner(world, bx, y, bz);
+            }
+        }
+        return null;
     }
 
     public static AxisAlignedBB getBoardBounds(int masterX, int masterY, int masterZ, int wallDir) {
@@ -347,6 +352,7 @@ public class BlockYulePlanner extends BlockContainer {
             if (placer instanceof EntityPlayer) {
                 planner.setOwner(placer.getCommandSenderName());
             }
+            planner.markPlaced();
             planner.refreshRegionNow();
             planner.sync();
         }
@@ -485,17 +491,6 @@ public class BlockYulePlanner extends BlockContainer {
                 0.75F,
                 1.0F);
             player.openGui(ThaumicYule.instance, YuleGuiHandler.GUI_PLANNER, world, mx, my, mz);
-        }
-        return true;
-    }
-
-    @Override
-    public boolean onBlockEventReceived(World world, int x, int y, int z, int eventId, int eventParam) {
-        if (world.isRemote) {
-            TileEntity tile = world.getTileEntity(x, y, z);
-            if (tile instanceof TileEntityYulePlanner) {
-                ((TileEntityYulePlanner) tile).triggerAnimation(eventId, eventParam);
-            }
         }
         return true;
     }

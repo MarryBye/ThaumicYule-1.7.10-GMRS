@@ -552,6 +552,7 @@ commands.thaumicyule.table.info=Table: %s/%s portions delivered, state: %s
 commands.thaumicyule.active=active
 commands.thaumicyule.inactive=inactive
 
+chat.thaumicyule.disabled=Thaumic Yule is turned off in the mod settings.
 chat.thaumicyule.access.denied=This holiday region is private: you do not have access.
 gui.thaumicyule.planner.tab.access=Access
 gui.thaumicyule.planner.access.mode=Access: %s

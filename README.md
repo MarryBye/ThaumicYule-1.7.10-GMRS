@@ -62,8 +62,8 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
     bark paints plus candy, royal, birch, sakura, checker patterns and animated rainbow, midnight, starlight, plasma
     and nebula paints. Soviet Whitewash keeps natural bark above and paints only the lower trunk white.
   - **Stands (12):** wooden, white cloth, red velvet, green velvet, snowdrift, royal gold, silver frost, crimson court,
-    emerald court, prismatic, starlight and aurora; stands up to Rare are crafted around the basic wooden stand (`3 oak
-    planks + 2 sticks`) plus rarity-appropriate materials, while prismatic, starlight and aurora stand variants are
+    emerald court, prismatic, starlight and aurora; stands up to Rare are crafted around the basic wooden stand (`2 sticks over
+    3 oak planks`) plus rarity-appropriate materials, while prismatic, starlight and aurora stand variants are
     found only in gifts and mailbox letters. The aurora stand has an animated glow.
   - **Trunk garland:** place a garland or tinsel item here to wrap it around the trunk instead of the branches; its
     native level cannot exceed the tree level and it keeps the item's own light animation and colour.
@@ -94,7 +94,7 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   half-extent is the buff range from the table. Gift capacity is `3 x mood level` (3 at level 1, 30 at level 10;
   Bountiful Gifts adds 2) and the spawn attempt interval is `max(40, 6000 - 300 x (level - 1))` ticks (300 s at level 1
   down to 165 s at level 10; Bountiful Gifts is 20% faster). Gifts always spawn on the top surface within a fixed
-  256-block horizontal radius of the planning table (never underground), keeping 15 blocks of clearance from the tree
+  256-block horizontal radius of the planning table (never underground, on bare ground or in a layer of snow), keeping 15 blocks of clearance from the tree
   when they are close enough, so they are spread out and must be searched for.
 - **Holiday Effects.** The planning-table screen has an Effects tab with a level-gated list of vanilla beneficial potion
   effects. No effects are available at mood levels 0-2. Unlocks: level 3 - Speed, Haste, Night Vision; level 4 -
@@ -103,7 +103,7 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   (1 at level 3, 3 at level 5, 8 at level 10). The active effect limit is 1 at levels 3-4, 3 at levels 5-6, 4 at levels
   7-8 and 5 at levels 9-10 (Festive Focus adds 1). Click a row to toggle an effect; use the `<` and `>` buttons to spend
   or refund one point per effect level (display levels 1-4). Locked effects are grey, show their unlock level and have
-  tooltips; available points and selected/max slots are shown above the list.
+  tooltips; available points and selected/max slots are shown above the list. Absorption hearts come back once a minute.
 - **Passive upgrades.** Unlocked by mood level and toggled in the Passive tab of the planning-table screen:
   - Bountiful Gifts (level 3): +2 gift capacity and 20% faster gift spawns.
   - Quick Mail (level 4): mailbox delivers gifts 15% faster.
@@ -186,7 +186,8 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   its GUI; the timer keeps running while you are offline. Hovering a rarity row shows its unlock state and mailbox and
   gift chances; the Holiday Almanac Mailbox tab lists the full cosmetic and resource drops for each rarity.
 - **Magic Holiday Table.** Four `yule_table` blocks placed in a 2x2 square form one merged multiblock table; an
-  incomplete block does not respond to right-clicks. The merged table has its own clean 2x2 model (four outer legs,
+  incomplete block does not respond to right-clicks. A formed table keeps its four blocks: tables placed side by side
+  stay separate and do not affect each other. The merged table has its own clean 2x2 model (four outer legs,
   full plank top, no overlapping glass/quartz faces or Z-fighting). Right-click the completed structure to open the
   table screen: green dish buttons deliver one portion per click from the player's inventory (creative mode needs no
   items), turn red on hover and glow gold once a dish is complete; portions are consumed one at a time. A completed
@@ -239,7 +240,7 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   question-mark badges and row tooltips carry short explanations and point to the Almanac where details live. The
   360x304 Almanac has tabbed pages for tree stages/aspects, effects, mailbox rarity loot pools and dishes. All options
   are also available on the shared MBUI configuration screen.
-  `/yuletide` helpers make testing quick and work without enabling cheats.
+  `/yuletide` helpers make testing quick and work in your own singleplayer world without enabling cheats.
 
 ## Requirements
 
@@ -304,7 +305,12 @@ while the selected holiday buffs always apply to every player standing inside th
 placed the table) can switch to private access and choose server players who are allowed to use the region (opening
 the planner, tree and mailbox, feeding/evolving/changing ornaments, collecting gifts and receiving mail). Buffs still
 affect all players in the region; breaking holiday blocks in a private region is also limited to the owner and allowed
-players.
+players. Private regions also protect the wall behind the planning table, keep holiday blocks safe from explosions, stop
+hoppers and pipes from pulling items out of crates, cabinets and the tree, and do not let other players place their own
+planning table inside. Where regions overlap, the oldest planning table decides who has access.
+
+Setting `enabled` to `false` in the configuration pauses the mod: regions, gifts, mail, effects, screen actions and
+`/yuletide` stop working, while placed blocks and their contents stay in the world.
 
 Tree and ornament craft recipes:
 
@@ -322,7 +328,7 @@ Tree and ornament craft recipes:
   gifts, mailbox loot, the debug kit and the creative tab; each category has 120 variants.
 - Foliage and trunk paints up to Rare are crafted from a glass bottle, a bowl, a dye and two ingredients; Super Rare
   and Unique paints and every aura drop only from gifts and mailbox letters, the debug kit and the creative tab.
-- Stand recipes start from the shaped `"PPP"` / `"S S"` wooden stand (oak planks + sticks) and combine it with cloth,
+- Stand recipes start from the shaped `"S S"` / `"PPP"` wooden stand (oak planks + sticks) and combine it with cloth,
   wool, gold, iron, snow, dye and emerald materials up to Rare; prismatic, starlight and aurora stands are found in
   gifts and mailbox letters, the debug kit and the creative tab.
 - When NotEnoughItems is installed, the custom ornament rarity upgrade recipes are browsable there with their usage and
@@ -347,12 +353,13 @@ level 9+).
   chest + 2 sticks (shaped). Music box: 4 spruce planks + note block (shaped). Wrapping any item or stack at the table
   costs 1 paper, 1 string and 1 gold nugget (creative players wrap for free) and produces a placeable Wrapped Gift.
 - Cozy decorations: brick fireplace: bricks + spruce log (shaped); stone fireplace: stone bricks + spruce log (shaped).
-  Gift stockings: matching colored wool + white wool + string. Gift boxes: paper + matching dye + gold nugget. Firewood
+  Gift stockings: matching colored wool + white wool + string. Gift boxes: paper + matching dye + gold nugget
+  (the plain gift box from `yule_decor` also needs a string; the plain stocking is white wool + red dye + string). Firewood
   stack (2): 2 spruce logs. Snow globe: 3 glass + snowball + oak planks (shaped). Candle cluster: 2 candles + red dye.
 - Connectable cozy decorations: fir branches (2): 4 spruce leaves + stick (shaped). Red/gold ribbons (2 each): matching
-  colored wool + string. Holiday bench: 3 planks + 3 red wool (shaped). Festive table: 3 planks + 2 sticks (shaped).
-  Holiday beds: 3 wool + 3 planks (red, green or blue wool; shaped). Red/gold floor cushions (2 each): matching wool +
-  string.
+  colored wool + string. Holiday bench: 3 planks + 3 red wool (shaped). Festive table: red wool + 3 planks + 2 sticks
+  (shaped). Holiday beds: 3 wool + 3 planks + 2 sticks (red, green or blue wool; shaped). Red/gold floor cushions (2
+  each): 2 matching wool + string.
 - Wooden furniture in oak, spruce and dark oak: cushioned chairs are 4 planks + 2 sticks (shaped), cushioned stools 3
   planks + 2 sticks, plain wooden chairs 4 planks + 1 stick, plain wooden stools 3 planks + 1 stick, tables 3 planks
   + 4 sticks, and crates 8 planks around a chest. Chairs, stools, benches, all three beds and floor cushions are
@@ -443,6 +450,7 @@ private region only the owner and allowed players can open a mailbox or claim it
 
 ### Holiday Table
 
+Each Holiday Table block is crafted from 3 dark oak planks, red wool and 4 sticks (shaped: `"PPP"`, `"SWS"`, `"S S"`).
 Place four Holiday Table blocks in a 2x2 square. Right-click the completed structure to open its screen, then click
 the green dish buttons to bring one portion of that dish from your inventory per click (creative mode consumes
 nothing). Full dishes turn gold and the Eat button unlocks once all eight are complete. Cheap dishes need larger
@@ -472,7 +480,8 @@ Goose), Strength (Glazed Holiday Ham), Haste (Star Cookies) or Speed (Snowberry 
 
 ### Commands
 
-`/yuletide` is available to every player and acts on the nearest matching object within 64 blocks. Every target
+`/yuletide` requires operator permission level 2 on a server; the owner of a singleplayer world can use it without
+cheats. It acts on the nearest matching object within 64 blocks. Every target
 command accepts optional trailing `x y z` coordinates to pick one specific tree, planning table, mailbox or table on a
 server with many regions, and private-region access rules are enforced just like normal interaction:
 
@@ -497,7 +506,7 @@ server with many regions, and private-region access rules are enforced just like
 
 ## Development status
 
-Version 1.2.4 is the current patch release. All in-game screens and the configuration screen use MBUI components,
+Version 1.2.5 is the current patch release. All in-game screens and the configuration screen use MBUI components,
 required dependencies are MBUI 2.1.0, UniMixins 0.3.2 and Thaumcraft 4.2.3.5 on Minecraft 1.7.10 with Forge
 10.13.4.1614, and diagnostic logging is controlled by the `enableDebugLogging` config option. Further planned work is tracked in
 [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes, Holiday Imp wave events and

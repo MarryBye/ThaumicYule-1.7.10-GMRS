@@ -2,7 +2,7 @@ package com.marrybye.thaumicyule.common.tile;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -19,11 +19,13 @@ import com.marrybye.thaumicyule.common.game.YuleAnim;
  * decoration tile so placement rotation/mount data and client sync work the same way; the open amount drives the
  * drawer/door opening animation while the screen is open.
  */
-public class TileEntityYuleCrate extends TileEntityYuleDecor implements IInventory {
+public class TileEntityYuleCrate extends TileEntityYuleDecor implements ISidedInventory {
 
     private static final int SLOT_COUNT = 27;
+    private static final int[] ALL_SLOTS = YuleExtractionGuard.allSlots(SLOT_COUNT);
 
     private ItemStack[] contents = new ItemStack[SLOT_COUNT];
+    private final YuleExtractionGuard extractionGuard = new YuleExtractionGuard();
     private boolean targetOpen;
     private float openAmount;
     private float prevOpenAmount;
@@ -155,10 +157,6 @@ public class TileEntityYuleCrate extends TileEntityYuleDecor implements IInvento
         super.triggerAnimation(type, param);
     }
 
-    public boolean isOpen() {
-        return targetOpen;
-    }
-
     public float getOpenAmount(float partialTicks) {
         return prevOpenAmount + (openAmount - prevOpenAmount) * partialTicks;
     }
@@ -184,6 +182,10 @@ public class TileEntityYuleCrate extends TileEntityYuleDecor implements IInvento
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        if (!tag.hasKey("Items")) {
+            // Client sync packet: the contents only travel through the open storage screen.
+            return;
+        }
         NBTTagList list = tag.getTagList("Items", 10);
         contents = new ItemStack[SLOT_COUNT];
         for (int i = 0; i < list.tagCount(); i++) {
@@ -209,6 +211,28 @@ public class TileEntityYuleCrate extends TileEntityYuleDecor implements IInvento
             list.appendTag(itemTag);
         }
         tag.setTag("Items", list);
+    }
+
+    @Override
+    protected void writeSyncData(NBTTagCompound tag) {
+        super.writeSyncData(tag);
+        tag.removeTag("Items");
+    }
+
+    @Override
+    public int[] getAccessibleSlotsFromSide(int side) {
+        return ALL_SLOTS;
+    }
+
+    @Override
+    public boolean canInsertItem(int slot, ItemStack stack, int side) {
+        return true;
+    }
+
+    /** Hoppers and pipes cannot empty storage in a private region: anyone could place one next to it. */
+    @Override
+    public boolean canExtractItem(int slot, ItemStack stack, int side) {
+        return extractionGuard.canExtract(this);
     }
 
     @Override

@@ -9,15 +9,19 @@ import com.marrybye.thaumicyule.common.ModRecipes;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.command.CommandYule;
 import com.marrybye.thaumicyule.common.game.YuleLoot;
+import com.marrybye.thaumicyule.common.game.YulePlannerRegistry;
 import com.marrybye.thaumicyule.common.handler.YuleGuiHandler;
+import com.marrybye.thaumicyule.common.handler.YuleLogoutHandler;
 import com.marrybye.thaumicyule.common.handler.YuleProtectionHandler;
 import com.marrybye.thaumicyule.common.item.ModItems;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
 
 public class CommonProxy {
@@ -44,9 +48,11 @@ public class CommonProxy {
             1,
             false);
         ModRecipes.init();
-        // Event bus hooks for handlers that are not tile-entity driven.
-        MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new YuleProtectionHandler());
+        MinecraftForge.EVENT_BUS.register(new YulePlannerRegistry());
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new YuleLogoutHandler());
     }
 
     public void postInit(FMLPostInitializationEvent event) {
@@ -67,5 +73,9 @@ public class CommonProxy {
 
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandYule());
+    }
+
+    public void serverStopping(FMLServerStoppingEvent event) {
+        YuleLogoutHandler.returnAllStationItems();
     }
 }

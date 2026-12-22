@@ -60,15 +60,6 @@ public final class YuleSoundClient {
         }
     }
 
-    public static void stopAll() {
-        for (ActiveTrack active : ACTIVE.values()) {
-            Minecraft.getMinecraft()
-                .getSoundHandler()
-                .stopSound(active.sound);
-        }
-        ACTIVE.clear();
-    }
-
     /** Called every client tick to expire tracks and stop music if its music box was broken. */
     public static void tick() {
         if (ACTIVE.isEmpty()) {

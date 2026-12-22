@@ -72,15 +72,4 @@ public class BlockYuleMailbox extends BlockContainer {
         }
         return true;
     }
-
-    @Override
-    public boolean onBlockEventReceived(World world, int x, int y, int z, int eventId, int eventParam) {
-        if (world.isRemote) {
-            TileEntity tile = world.getTileEntity(x, y, z);
-            if (tile instanceof TileEntityYuleMailbox) {
-                ((TileEntityYuleMailbox) tile).triggerAnimation(eventId, eventParam);
-            }
-        }
-        return true;
-    }
 }

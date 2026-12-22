@@ -1,6 +1,7 @@
 package com.marrybye.thaumicyule.common.block;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -69,10 +70,6 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
         return meta >= 6 && meta < 9;
     }
 
-    public static boolean isPlainSeatMeta(int meta) {
-        return (meta >= 9 && meta < 12) || (meta >= 12 && meta < 15);
-    }
-
     public static double getSeatTop(int meta) {
         if (meta >= 0 && meta < 3) {
             return 0.6125D; // cushioned chair
@@ -123,15 +120,18 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
     // ---- table connectivity (up to 3x3) ----
 
     /** Returns connected table coordinates in the same 3x3 component, or a set containing only this block. */
-    public static Set<Long> getTableComponent(World world, int x, int y, int z, int meta) {
-        Set<Long> result = new HashSet<Long>();
-        if (!isTableMeta(meta)) {
-            result.add(pack(x, y, z));
-            return result;
-        }
+    private static Set<Long> getTableComponent(World world, int x, int y, int z) {
+        return getComponent(world, x, y, z, true, 3);
+    }
+
+    /**
+     * Same-kind furniture connected to the cell, or just the cell when the group does not fit the maximum square. The
+     * walk stops as soon as the group is too large, so rendering huge table rows stays cheap.
+     */
+    private static Set<Long> getComponent(World world, int x, int y, int z, boolean tables, int maxSide) {
         Set<Long> visited = new HashSet<Long>();
         List<int[]> queue = new ArrayList<int[]>();
-        queue.add(new int[] { x, y, z });
+        queue.add(new int[] { x, z });
         visited.add(pack(x, y, z));
         int minX = x, maxX = x, minZ = z, maxZ = z;
         int[] dxs = { 1, -1, 0, 0 };
@@ -140,34 +140,27 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
             int[] cur = queue.get(index);
             for (int dir = 0; dir < 4; dir++) {
                 int nx = cur[0] + dxs[dir];
-                int nz = cur[2] + dzs[dir];
-                if (nx == cur[0] && nz == cur[2]) {
+                int nz = cur[1] + dzs[dir];
+                long key = pack(nx, y, nz);
+                if (visited.contains(key) || world.getBlock(nx, y, nz) != ModBlocks.yuleFurniture) {
                     continue;
                 }
-                long key = pack(nx, cur[1], nz);
-                if (visited.contains(key)) {
+                int meta = world.getBlockMetadata(nx, y, nz);
+                if (tables ? !isTableMeta(meta) : !isChairMeta(meta)) {
                     continue;
                 }
-                if (world.getBlock(nx, cur[1], nz) != ModBlocks.yuleFurniture) {
-                    continue;
-                }
-                if (!isTableMeta(world.getBlockMetadata(nx, cur[1], nz))) {
-                    continue;
-                }
-                visited.add(key);
-                queue.add(new int[] { nx, cur[1], nz });
                 minX = Math.min(minX, nx);
                 maxX = Math.max(maxX, nx);
                 minZ = Math.min(minZ, nz);
                 maxZ = Math.max(maxZ, nz);
+                if (maxX - minX >= maxSide || maxZ - minZ >= maxSide) {
+                    return Collections.singleton(pack(x, y, z));
+                }
+                visited.add(key);
+                queue.add(new int[] { nx, nz });
             }
         }
-        if (visited.size() <= 9 && maxX - minX + 1 <= 3 && maxZ - minZ + 1 <= 3) {
-            result.addAll(visited);
-        } else {
-            result.add(pack(x, y, z));
-        }
-        return result;
+        return visited;
     }
 
     /** Whether a hex table/counter block sits next to this table cell and hides the shared leg. */
@@ -177,67 +170,19 @@ public final class BlockYuleFurniture extends BlockYuleDecor {
     }
 
     /** Whether the table at x,y,z needs a leg at the given local corner (cornerX/cornerZ are -1 or +1). */
-    public static boolean hasTableLegAt(World world, int x, int y, int z, int meta, int cornerX, int cornerZ) {
-        Set<Long> component = getTableComponent(world, x, y, z, meta);
+    public static boolean hasTableLegAt(World world, int x, int y, int z, int cornerX, int cornerZ) {
+        Set<Long> component = getTableComponent(world, x, y, z);
         int nx = x + (cornerX < 0 ? -1 : 1);
         int nz = z + (cornerZ < 0 ? -1 : 1);
-        boolean hasXNeighbour = component.contains(pack(nx, y, z)) || isCounterNeighbour(world, nx, y, z);
-        boolean hasZNeighbour = component.contains(pack(x, y, nz)) || isCounterNeighbour(world, x, y, nz);
-        if (component.size() <= 1) {
-            return !hasXNeighbour && !hasZNeighbour;
-        }
-        return !hasXNeighbour && !hasZNeighbour;
+        return !component.contains(pack(nx, y, z)) && !component.contains(pack(x, y, nz))
+            && !isCounterNeighbour(world, nx, y, z)
+            && !isCounterNeighbour(world, x, y, nz);
     }
 
     // ---- chair connectivity (up to 4 chairs in a 2x2 square) ----
 
-    public static Set<Long> getChairComponent(World world, int x, int y, int z, int meta) {
-        Set<Long> result = new HashSet<Long>();
-        if (!isChairMeta(meta)) {
-            result.add(pack(x, y, z));
-            return result;
-        }
-        Set<Long> visited = new HashSet<Long>();
-        List<int[]> queue = new ArrayList<int[]>();
-        queue.add(new int[] { x, y, z });
-        visited.add(pack(x, y, z));
-        int minX = x, maxX = x, minZ = z, maxZ = z;
-        int[] dxs = { 1, -1, 0, 0 };
-        int[] dzs = { 0, 0, 1, -1 };
-        for (int index = 0; index < queue.size(); index++) {
-            int[] cur = queue.get(index);
-            for (int dir = 0; dir < 4; dir++) {
-                int nx = cur[0] + dxs[dir];
-                int nz = cur[2] + dzs[dir];
-                long key = pack(nx, cur[1], nz);
-                if (visited.contains(key)) {
-                    continue;
-                }
-                if (world.getBlock(nx, cur[1], nz) != ModBlocks.yuleFurniture) {
-                    continue;
-                }
-                if (!isChairMeta(world.getBlockMetadata(nx, cur[1], nz))) {
-                    continue;
-                }
-                visited.add(key);
-                queue.add(new int[] { nx, cur[1], nz });
-                minX = Math.min(minX, nx);
-                maxX = Math.max(maxX, nx);
-                minZ = Math.min(minZ, nz);
-                maxZ = Math.max(maxZ, nz);
-            }
-        }
-        if (visited.size() <= 4 && maxX - minX + 1 <= 2 && maxZ - minZ + 1 <= 2) {
-            result.addAll(visited);
-        } else {
-            result.add(pack(x, y, z));
-        }
-        return result;
-    }
-
-    public static boolean isChairConnected(World world, int x, int y, int z, int meta, int dx, int dz) {
-        Set<Long> component = getChairComponent(world, x, y, z, meta);
-        return component.size() > 1 && component.contains(pack(x + dx, y, z + dz));
+    public static boolean isChairConnected(World world, int x, int y, int z, int dx, int dz) {
+        return getComponent(world, x, y, z, false, 2).contains(pack(x + dx, y, z + dz));
     }
 
     private static long pack(int x, int y, int z) {

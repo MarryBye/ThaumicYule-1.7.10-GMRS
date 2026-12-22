@@ -4,6 +4,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.container.ContainerYuleGiftWrap;
 import com.marrybye.thaumicyule.common.game.YuleAccess;
@@ -23,6 +24,10 @@ public class YuleActionServerHandler implements IMessageHandler<YuleActionMessag
     public IMessage onMessage(YuleActionMessage message, MessageContext ctx) {
         EntityPlayer player = ctx.getServerHandler().playerEntity;
         if (player == null) {
+            return null;
+        }
+        if (!Config.enabled) {
+            YuleAccess.sendDisabled(player);
             return null;
         }
         World world = player.worldObj;

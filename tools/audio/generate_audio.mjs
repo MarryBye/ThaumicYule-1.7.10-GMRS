@@ -678,34 +678,6 @@ function addMusicBoxTrack(fileName, events, bass, bpm, beats, tail = 2.5) {
   encodeOgg('fx/snow_globe_shake', t);
 }
 
-// Tea kettle whistle.
-{
-  const t = new Track(1.5);
-  const startIdx = 0;
-  const total = Math.round(1.35 * SR);
-  for (let i = 0; i < total; i++) {
-    const x = i / SR;
-    const env = Math.min(1, x / 0.08) * Math.min(1, (1.35 - x) / 0.15);
-    const rise = Math.min(1, x / 1.1);
-    const f = 1450 + 420 * rise + 18 * Math.sin(TAU * 6.5 * x);
-    const s = Math.sin(TAU * f * x) * 0.5 + Math.sin(TAU * f * 2 * x) * 0.14;
-    t.add(startIdx + i, s * env * 0.4);
-  }
-  addNoise(t, 0, 1.25, 0.09, 'band', 22);
-  t.normalize(0.72);
-  encodeOgg('fx/kettle_whistle', t);
-}
-
-// Music box lid/click.
-{
-  const t = new Track(0.4);
-  addBell(t, 0, 1900, 0.18, 0.25, 1.2);
-  addNoise(t, 0.0, 0.05, 0.25, 'high', 3);
-  addNoise(t, 0.12, 0.06, 0.18, 'low', 4);
-  t.normalize(0.72);
-  encodeOgg('fx/music_box_click', t);
-}
-
 // Ornament chime.
 {
   const t = new Track(1.3);
@@ -810,16 +782,6 @@ function addMusicBoxTrack(fileName, events, bass, bpm, beats, tail = 2.5) {
   encodeOgg('fx/wrap_rustle', t);
 }
 
-// Fireplace stoke.
-{
-  const t = new Track(1.2);
-  addNoise(t, 0, 0.55, 0.35, 'low', 91);
-  addNoise(t, 0.05, 0.35, 0.15, 'high', 92);
-  addBell(t, 0.05, 1800, 0.3, 0.08, 1.2);
-  t.normalize(0.75);
-  encodeOgg('fx/fire_stoke', t);
-}
-
 // Planner open / page turn.
 {
   const t = new Track(0.8);
@@ -832,17 +794,6 @@ function addMusicBoxTrack(fileName, events, bass, bpm, beats, tail = 2.5) {
 
 // ---- decoration interaction sounds ----
 
-// Wreath / mistletoe / fir branch / mini spruce leaf rustle.
-{
-  const t = new Track(1.1);
-  addNoise(t, 0.0, 0.28, 0.20, 'high', 301);
-  addNoise(t, 0.16, 0.32, 0.14, 'band', 302);
-  addNoise(t, 0.38, 0.24, 0.08, 'high', 303);
-  addBell(t, 0.24, 2200, 0.3, 0.04, 1.3);
-  t.normalize(0.68);
-  encodeOgg('fx/leaf_rustle', t);
-}
-
 // Stockings and fabric decor rustle.
 {
   const t = new Track(0.85);
@@ -851,35 +802,6 @@ function addMusicBoxTrack(fileName, events, bass, bpm, beats, tail = 2.5) {
   addNoise(t, 0.34, 0.2, 0.09, 'band', 313);
   t.normalize(0.66);
   encodeOgg('fx/cloth_rustle', t);
-}
-
-// Candy cane / gumdrop bright tap.
-{
-  const t = new Track(0.65);
-  for (const [offset, freq] of [[0, 1180], [0.09, 1480]]) {
-    const startIdx = Math.round(offset * SR);
-    const total = Math.round(0.16 * SR);
-    for (let i = 0; i < total && startIdx + i < t.length; i++) {
-      const x = i / SR;
-      const env = Math.exp(-x * 42);
-      const s = Math.sin(TAU * freq * x) * 0.5 + Math.sin(TAU * freq * 2.02 * x) * 0.22;
-      t.add(startIdx + i, s * env * 0.5);
-    }
-    addNoise(t, offset, 0.018, 0.16, 'high', 320);
-  }
-  t.addDelay(0.06, 0.1);
-  t.normalize(0.76);
-  encodeOgg('fx/candy_tap', t);
-}
-
-// Gingerbread house cookie crunch.
-{
-  const t = new Track(0.8);
-  addNoise(t, 0.0, 0.16, 0.30, 'low', 331);
-  addNoise(t, 0.14, 0.12, 0.20, 'band', 332);
-  addNoise(t, 0.26, 0.18, 0.14, 'low', 333);
-  t.normalize(0.68);
-  encodeOgg('fx/cookie_crunch', t);
 }
 
 // Sled sleigh bells.
@@ -893,66 +815,6 @@ function addMusicBoxTrack(fileName, events, bass, bpm, beats, tail = 2.5) {
   t.addDelay(0.09, 0.12);
   t.normalize(0.78);
   encodeOgg('fx/sleigh_bell', t);
-}
-
-// Snowman frosty puff with a small magical shimmer.
-{
-  const t = new Track(1.2);
-  addNoise(t, 0.0, 0.5, 0.16, 'band', 351);
-  addNoise(t, 0.15, 0.4, 0.08, 'high', 352);
-  addMusicBox(t, 0.1, 91, 0.25, 0.14, -0.3);
-  addMusicBox(t, 0.24, 96, 0.25, 0.12, 0.3);
-  t.addDelay(0.08, 0.12);
-  t.normalize(0.7);
-  encodeOgg('fx/frost_puff', t);
-}
-
-// Giant bauble glass chime.
-{
-  const t = new Track(1.1);
-  addBell(t, 0.0, 1320, 0.9, 0.2, 1.5);
-  addBell(t, 0.02, 1980, 0.6, 0.12, 1.5);
-  addMusicBox(t, 0.04, 96, 0.25, 0.12, 0.2);
-  t.addDelay(0.07, 0.14);
-  t.normalize(0.76);
-  encodeOgg('fx/glass_chime', t);
-}
-
-// Lantern metal clink.
-{
-  const t = new Track(0.9);
-  for (const offset of [0, 0.09, 0.19]) {
-    addBell(t, offset, 1720 + offset * 1200, 0.55, 0.16, 1.1);
-    addNoise(t, offset, 0.02, 0.12, 'high', 361);
-  }
-  t.normalize(0.7);
-  encodeOgg('fx/metal_clink', t);
-}
-
-// Candle soft airy whoosh.
-{
-  const t = new Track(0.75);
-  addNoise(t, 0.0, 0.38, 0.16, 'band', 371);
-  addNoise(t, 0.08, 0.28, 0.08, 'low', 372);
-  addMusicBox(t, 0.05, 88, 0.2, 0.08, 0.1);
-  t.normalize(0.62);
-  encodeOgg('fx/candle_whoosh', t);
-}
-
-// Wood creak for sitting down / getting up.
-{
-  const t = new Track(0.8);
-  const total = Math.round(0.45 * SR);
-  for (let i = 0; i < total; i++) {
-    const x = i / SR;
-    const env = Math.min(1, x / 0.03) * Math.max(0, 1 - x / 0.45);
-    const f = 190 + 55 * Math.sin(x * 15.0) + 30 * Math.sin(x * 37.0);
-    const s = Math.sin(TAU * f * x) * 0.5 + Math.sin(TAU * f * 2.01 * x) * 0.18;
-    t.add(i, s * env * 0.34);
-  }
-  addNoise(t, 0.02, 0.22, 0.12, 'low', 381);
-  t.normalize(0.65);
-  encodeOgg('fx/wood_creak', t);
 }
 
 // Drawer / cabinet slide out and close.

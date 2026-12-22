@@ -135,6 +135,7 @@ public class ContainerYuleGiftWrap extends Container {
         return copy;
     }
 
+    /** Returns the station stack; also called on logout and server stop because players are saved before closing. */
     @Override
     public void onContainerClosed(EntityPlayer player) {
         super.onContainerClosed(player);
@@ -144,7 +145,8 @@ public class ContainerYuleGiftWrap extends Container {
         ItemStack remaining = stationInventory.getStackInSlot(0);
         if (remaining != null) {
             stationInventory.setInventorySlotContents(0, null);
-            if (!player.inventory.addItemStackToInventory(remaining) && remaining.stackSize > 0) {
+            if (player.getHealth() <= 0.0F
+                || !player.inventory.addItemStackToInventory(remaining) && remaining.stackSize > 0) {
                 player.entityDropItem(remaining, 0.5F);
             }
             player.inventory.markDirty();
