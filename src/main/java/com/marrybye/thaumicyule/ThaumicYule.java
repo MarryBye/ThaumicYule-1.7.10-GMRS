@@ -17,7 +17,7 @@ import cpw.mods.fml.common.event.FMLServerStoppingEvent;
     name = ThaumicYule.NAME,
     guiFactory = "com.marrybye.thaumicyule.client.YuleConfigScreenFactory",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:retromcrenewed@[1.2.0,);required-after:unimixins;required-after:Thaumcraft@[4.2.3.5,)")
+    dependencies = "required-after:retromcrenewed@[1.3.2,);required-after:unimixins;required-after:Thaumcraft@[4.2.3.5,)")
 public class ThaumicYule {
 
     public static final String MODID = "thaumicyule";

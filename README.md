@@ -250,7 +250,7 @@ Thaumic Yule runs on Minecraft 1.7.10 with Forge 10.13.4.1614. Every entry below
 | --- | --- | --- |
 | Minecraft | 1.7.10 | [Minecraft Wiki](https://minecraft.wiki/w/Java_Edition_1.7.10) |
 | Minecraft Forge | 10.13.4.1614 | [Forge 1.7.10 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.7.10.html) |
-| RetroMC Renewed | 1.2.0 | [GitHub releases](https://github.com/MarryBye/RetroMCRenewed-1.7.10-GMRS/releases) |
+| RetroMC Renewed | 1.3.2 | [GitHub releases](https://github.com/MarryBye/RetroMCRenewed-1.7.10-GMRS/releases) |
 | UniMixins | 0.3.2 | [GitHub releases](https://github.com/LegacyModdingMC/UniMixins/releases) |
 | Thaumcraft 4 | 4.2.3.5 | [CurseForge file 2227552](https://www.curseforge.com/minecraft/mc-mods/thaumcraft/files/2227552) |
 
@@ -506,7 +506,7 @@ server with many regions, and private-region access rules are enforced just like
 
 ## Development status
 
-Version 1.2.5 is the current patch release. All in-game screens and the configuration screen use RetroMC Renewed components,
+Version 1.3.0 is the current release. All in-game screens and the configuration screen use RetroMC Renewed components,
 required dependencies are RetroMC Renewed, UniMixins 0.3.2 and Thaumcraft 4.2.3.5 on Minecraft 1.7.10 with Forge
 10.13.4.1614, and diagnostic logging is controlled by the `enableDebugLogging` config option. Further planned work is tracked in
 [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes, Holiday Imp wave events and
