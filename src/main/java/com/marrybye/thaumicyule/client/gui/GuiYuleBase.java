@@ -11,18 +11,19 @@ import net.minecraft.util.StatCollector;
 
 import org.lwjgl.input.Mouse;
 
-import com.marrybye.mbui.ui.UiBackground;
-import com.marrybye.mbui.ui.UiComponent;
-import com.marrybye.mbui.ui.UiPanel;
-import com.marrybye.mbui.ui.UiText;
-import com.marrybye.mbui.ui.UiTheme;
-import com.marrybye.mbui.ui.UiTooltip;
+import com.marrybye.retromcrenewed.common.ui.widget.UiBackground;
+import com.marrybye.retromcrenewed.common.ui.widget.UiComponent;
+import com.marrybye.retromcrenewed.common.ui.widget.UiPanel;
+import com.marrybye.retromcrenewed.common.ui.widget.UiText;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTheme;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTooltip;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
 import com.marrybye.thaumicyule.common.network.YuleActionMessage;
 
 /**
- * Shared base for Thaumic Yule screens built from MBUI components. The base owns the MBUI background, panel, title
- * and tooltip dispatch; concrete screens only add MBUI widgets and update their data.
+ * Shared base for Thaumic Yule screens built from RetroMC Renewed components. The base owns the RetroMC Renewed
+ * background, panel, title
+ * and tooltip dispatch; concrete screens only add RetroMC Renewed widgets and update their data.
  */
 public abstract class GuiYuleBase extends GuiScreen {
 
@@ -91,7 +92,7 @@ public abstract class GuiYuleBase extends GuiScreen {
         return widget;
     }
 
-    /** Adds a section heading with an MBUI text help marker bound to the supplied tooltip lines. */
+    /** Adds a section heading with a RetroMC Renewed text help marker bound to the supplied tooltip lines. */
     protected UiText addSectionHeader(String text, int relX, int relY, int width, Supplier<List<String>> helpLines) {
         UiText heading = addText(text, relX, relY, width, UiTheme.TEXT_SELECTED);
         heading.setTrimWidth(width);
@@ -153,7 +154,7 @@ public abstract class GuiYuleBase extends GuiScreen {
         return false;
     }
 
-    /** Keep the world visible behind the window; the dirt texture is drawn only inside the MBUI panel. */
+    /** Keep the world visible behind the window; the dirt texture is drawn only inside the RetroMC Renewed panel. */
     @Override
     public void drawDefaultBackground() {}
 

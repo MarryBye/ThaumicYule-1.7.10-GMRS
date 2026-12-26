@@ -5,10 +5,10 @@ import java.util.List;
 
 import net.minecraft.item.ItemStack;
 
-import com.marrybye.mbui.ui.UiButton;
-import com.marrybye.mbui.ui.UiListItem;
-import com.marrybye.mbui.ui.UiText;
-import com.marrybye.mbui.ui.UiTheme;
+import com.marrybye.retromcrenewed.common.ui.widget.UiButton;
+import com.marrybye.retromcrenewed.common.ui.widget.UiListItem;
+import com.marrybye.retromcrenewed.common.ui.widget.UiText;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTheme;
 import com.marrybye.thaumicyule.common.container.ContainerYuleGiftWrap;
 import com.marrybye.thaumicyule.common.game.YulePlayerGift;
 import com.marrybye.thaumicyule.common.network.ThaumicYuleNetwork;
@@ -17,7 +17,7 @@ import com.marrybye.thaumicyule.common.network.YuleActions;
 
 /**
  * Gift Wrapping Table screen: one slot for the item/stack to wrap, a list of required materials on the right, and a
- * Wrap button, built from MBUI components.
+ * Wrap button, built from RetroMC Renewed components.
  */
 public class GuiYuleGiftWrap extends GuiYuleContainerBase {
 

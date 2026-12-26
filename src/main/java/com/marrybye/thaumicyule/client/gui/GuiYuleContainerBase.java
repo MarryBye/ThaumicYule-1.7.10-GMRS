@@ -13,16 +13,18 @@ import net.minecraft.util.StatCollector;
 
 import org.lwjgl.input.Mouse;
 
-import com.marrybye.mbui.ui.UiBackground;
-import com.marrybye.mbui.ui.UiComponent;
-import com.marrybye.mbui.ui.UiPanel;
-import com.marrybye.mbui.ui.UiText;
-import com.marrybye.mbui.ui.UiTheme;
-import com.marrybye.mbui.ui.UiTooltip;
+import com.marrybye.retromcrenewed.common.ui.widget.UiBackground;
+import com.marrybye.retromcrenewed.common.ui.widget.UiComponent;
+import com.marrybye.retromcrenewed.common.ui.widget.UiPanel;
+import com.marrybye.retromcrenewed.common.ui.widget.UiText;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTheme;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTooltip;
 
 /**
- * Shared base for container screens built from MBUI components. The background panel and slot wells are MBUI panels
- * rendered below the vanilla slot layer; all screen content is rendered with MBUI widgets at container-relative
+ * Shared base for container screens built from RetroMC Renewed components. The background panel and slot wells are
+ * RetroMC Renewed panels
+ * rendered below the vanilla slot layer; all screen content is rendered with RetroMC Renewed widgets at
+ * container-relative
  * coordinates on top of the background layer.
  */
 public abstract class GuiYuleContainerBase extends GuiContainer {
@@ -151,7 +153,7 @@ public abstract class GuiYuleContainerBase extends GuiContainer {
         return false;
     }
 
-    /** Keep the world visible behind the window; the dirt texture is drawn only inside the MBUI panel. */
+    /** Keep the world visible behind the window; the dirt texture is drawn only inside the RetroMC Renewed panel. */
     @Override
     public void drawDefaultBackground() {}
 

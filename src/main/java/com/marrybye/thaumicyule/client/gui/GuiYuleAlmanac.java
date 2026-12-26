@@ -4,12 +4,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.marrybye.mbui.ui.UiComponent;
-import com.marrybye.mbui.ui.UiListItem;
-import com.marrybye.mbui.ui.UiOptionRow;
-import com.marrybye.mbui.ui.UiText;
-import com.marrybye.mbui.ui.UiTextButton;
-import com.marrybye.mbui.ui.UiTheme;
+import com.marrybye.retromcrenewed.common.ui.widget.UiComponent;
+import com.marrybye.retromcrenewed.common.ui.widget.UiListItem;
+import com.marrybye.retromcrenewed.common.ui.widget.UiOptionRow;
+import com.marrybye.retromcrenewed.common.ui.widget.UiText;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTextButton;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTheme;
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.game.YuleDishes;
 import com.marrybye.thaumicyule.common.game.YuleEffect;

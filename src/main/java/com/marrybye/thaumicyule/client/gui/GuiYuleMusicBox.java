@@ -5,15 +5,17 @@ import java.util.List;
 
 import net.minecraft.tileentity.TileEntity;
 
-import com.marrybye.mbui.ui.UiButton;
-import com.marrybye.mbui.ui.UiListItem;
-import com.marrybye.mbui.ui.UiText;
-import com.marrybye.mbui.ui.UiTheme;
+import com.marrybye.retromcrenewed.common.ui.widget.UiButton;
+import com.marrybye.retromcrenewed.common.ui.widget.UiListItem;
+import com.marrybye.retromcrenewed.common.ui.widget.UiText;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTheme;
 import com.marrybye.thaumicyule.common.game.YuleSounds;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleDecor;
 
-/** Music box screen: choose one of the holiday melodies and press Play or Stop, built from MBUI components. */
+/**
+ * Music box screen: choose one of the holiday melodies and press Play or Stop, built from RetroMC Renewed components.
+ */
 public class GuiYuleMusicBox extends GuiYuleBase {
 
     private static final int LIST_X = UI_PADDING;

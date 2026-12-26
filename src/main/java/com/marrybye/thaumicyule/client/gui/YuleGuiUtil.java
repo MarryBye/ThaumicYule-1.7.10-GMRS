@@ -11,12 +11,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
 
-import com.marrybye.mbui.ui.UiIcon;
+import com.marrybye.retromcrenewed.common.ui.widget.UiIcon;
 
 import thaumcraft.api.ThaumcraftApiHelper;
 import thaumcraft.api.aspects.Aspect;
 
-/** Small presentation helpers shared by the MBUI-based Thaumic Yule screens. */
+/** Small presentation helpers shared by the RetroMC Renewed-based Thaumic Yule screens. */
 final class YuleGuiUtil {
 
     private YuleGuiUtil() {}

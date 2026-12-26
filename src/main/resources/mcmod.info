@@ -13,7 +13,7 @@
 		"logoFile": "",
 		"screenshots": [],
 		"parent": "",
-		"requiredMods": ["mbui", "unimixins", "Thaumcraft"],
+		"requiredMods": ["retromcrenewed", "unimixins", "Thaumcraft"],
 		"dependencies": [],
 		"dependants": [],
 		"useDependencyInformation": false

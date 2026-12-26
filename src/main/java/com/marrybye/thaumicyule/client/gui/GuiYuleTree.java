@@ -5,11 +5,11 @@ import java.util.List;
 
 import net.minecraft.item.ItemStack;
 
-import com.marrybye.mbui.ui.UiButton;
-import com.marrybye.mbui.ui.UiListItem;
-import com.marrybye.mbui.ui.UiPanel;
-import com.marrybye.mbui.ui.UiText;
-import com.marrybye.mbui.ui.UiTheme;
+import com.marrybye.retromcrenewed.common.ui.widget.UiButton;
+import com.marrybye.retromcrenewed.common.ui.widget.UiListItem;
+import com.marrybye.retromcrenewed.common.ui.widget.UiPanel;
+import com.marrybye.retromcrenewed.common.ui.widget.UiText;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTheme;
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.container.ContainerYuleTree;
 import com.marrybye.thaumicyule.common.game.YuleHangingCategory;
@@ -26,7 +26,7 @@ import thaumcraft.api.aspects.Aspect;
 
 /**
  * Compact, near-square Thaum-Yolka screen: tree mood, three treat bars, evolve button, essence aspect rows, ten
- * ornament slots, cosmetic slots and the player inventory, built from MBUI components.
+ * ornament slots, cosmetic slots and the player inventory, built from RetroMC Renewed components.
  */
 public class GuiYuleTree extends GuiYuleContainerBase {
 

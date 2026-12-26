@@ -235,11 +235,11 @@ mailbox, and build a 2x2 holiday table covered with eight magical dishes.
   uses its own glowing ember-crack texture and crumbles into black smoke. Magic Mandarin is crafted from an apple,
   orange dye and a gold nugget, and its tooltip shows the recipe. Placeable blocks use their real 3D models in inventory
   slots, in the hand and as dropped items (scaled to fit the slot), while ordinary items stay 2D.
-- **In-game screens.** Each object has its own screen built exclusively from MBUI components and layouts, including
+- **In-game screens.** Each object has its own screen built exclusively from RetroMC Renewed components and layouts, including
   the Gift Wrapping Table screen and the compact music box screen listing all twelve melodies with Play/Stop;
   question-mark badges and row tooltips carry short explanations and point to the Almanac where details live. The
   360x304 Almanac has tabbed pages for tree stages/aspects, effects, mailbox rarity loot pools and dishes. All options
-  are also available on the shared MBUI configuration screen.
+  are also available on the shared RetroMC Renewed configuration screen.
   `/yuletide` helpers make testing quick and work in your own singleplayer world without enabling cheats.
 
 ## Requirements
@@ -250,12 +250,12 @@ Thaumic Yule runs on Minecraft 1.7.10 with Forge 10.13.4.1614. Every entry below
 | --- | --- | --- |
 | Minecraft | 1.7.10 | [Minecraft Wiki](https://minecraft.wiki/w/Java_Edition_1.7.10) |
 | Minecraft Forge | 10.13.4.1614 | [Forge 1.7.10 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.7.10.html) |
-| MBUI | 2.1.0 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
+| RetroMC Renewed | 1.2.0 | [GitHub releases](https://github.com/MarryBye/RetroMCRenewed-1.7.10-GMRS/releases) |
 | UniMixins | 0.3.2 | [GitHub releases](https://github.com/LegacyModdingMC/UniMixins/releases) |
 | Thaumcraft 4 | 4.2.3.5 | [CurseForge file 2227552](https://www.curseforge.com/minecraft/mc-mods/thaumcraft/files/2227552) |
 
 Thaumcraft 4 is the source of holiday magic: its jars, aspects and crucible are the intended fuel for the tree.
-Every in-game screen and the configuration screen are provided by MBUI. Optional NotEnoughItems 2.9.29 integration
+Every in-game screen and the configuration screen are provided by RetroMC Renewed. Optional NotEnoughItems 2.9.29 integration
 shows the custom ornament rarity upgrade recipes and their usage; it is a soft dependency and the mod runs without it.
 
 ## Compatible mods
@@ -506,8 +506,8 @@ server with many regions, and private-region access rules are enforced just like
 
 ## Development status
 
-Version 1.2.5 is the current patch release. All in-game screens and the configuration screen use MBUI components,
-required dependencies are MBUI 2.1.0, UniMixins 0.3.2 and Thaumcraft 4.2.3.5 on Minecraft 1.7.10 with Forge
+Version 1.2.5 is the current patch release. All in-game screens and the configuration screen use RetroMC Renewed components,
+required dependencies are RetroMC Renewed, UniMixins 0.3.2 and Thaumcraft 4.2.3.5 on Minecraft 1.7.10 with Forge
 10.13.4.1614, and diagnostic logging is controlled by the `enableDebugLogging` config option. Further planned work is tracked in
 [`docs/PLAN.md`](docs/PLAN.md), such as Thaumonomicon research and infusion recipes, Holiday Imp wave events and
 further model polish.

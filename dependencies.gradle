@@ -1,9 +1,9 @@
 /*
  * Dependencies of Thaumic Yule.
  *
- * Required runtime dependencies: MBUI, UniMixins and Thaumcraft 4 on Minecraft 1.7.10 / Forge 10.13.4.1614.
- * All mod dependencies resolve from remote repositories (JitPack for MarryBye mods, the official or public
- * Maven repository for third-party mods).
+ * Required runtime dependencies: RetroMC Renewed, UniMixins and Thaumcraft 4 on Minecraft 1.7.10 / Forge 10.13.4.1614.
+ * All mod dependencies resolve from remote repositories (the GitHub release for RetroMC Renewed, JitPack
+ * and other public Maven repositories for the rest).
  */
 
 configurations.all {
@@ -11,8 +11,8 @@ configurations.all {
 }
 
 dependencies {
-    // Shared in-game UI library: configuration screen and all in-game screens.
-    implementation("com.github.MarryBye:MBUI-1.7.10-GMRS:2.1.0:dev")
+    // The widgets of the configuration screen and of all in-game screens.
+    implementation("com.github.MarryBye:RetroMCRenewed:1.2.0:dev@jar")
 
     // Mixin loader required for the mod's mixin access to the tree collision and glow hooks.
     implementation("com.github.LegacyModdingMC.UniMixins:unimixins-all-1.7.10:0.3.2:dev") {

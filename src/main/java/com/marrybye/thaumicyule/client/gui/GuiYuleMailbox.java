@@ -6,11 +6,11 @@ import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 
-import com.marrybye.mbui.ui.UiButton;
-import com.marrybye.mbui.ui.UiListItem;
-import com.marrybye.mbui.ui.UiMetricRow;
-import com.marrybye.mbui.ui.UiText;
-import com.marrybye.mbui.ui.UiTheme;
+import com.marrybye.retromcrenewed.common.ui.widget.UiButton;
+import com.marrybye.retromcrenewed.common.ui.widget.UiListItem;
+import com.marrybye.retromcrenewed.common.ui.widget.UiMetricRow;
+import com.marrybye.retromcrenewed.common.ui.widget.UiText;
+import com.marrybye.retromcrenewed.common.ui.widget.UiTheme;
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.common.block.ModBlocks;
 import com.marrybye.thaumicyule.common.game.YuleFestival;
@@ -19,7 +19,9 @@ import com.marrybye.thaumicyule.common.game.YuleMailboxRarity;
 import com.marrybye.thaumicyule.common.network.YuleActions;
 import com.marrybye.thaumicyule.common.tile.TileEntityYuleMailbox;
 
-/** Frost's Mailbox screen: delivery timer, pending gift and local rarity table, built from MBUI components. */
+/**
+ * Frost's Mailbox screen: delivery timer, pending gift and local rarity table, built from RetroMC Renewed components.
+ */
 public class GuiYuleMailbox extends GuiYuleBase {
 
     private static final int LEFT_X = 12;

@@ -1,22 +1,28 @@
 package com.marrybye.thaumicyule.client;
 
-import com.marrybye.mbui.api.MbConfigCategory;
-import com.marrybye.mbui.api.MbConfigScreenBuilder;
-import com.marrybye.mbui.api.MbConfigScreenProvider;
-import com.marrybye.mbui.ui.UiIcons;
+import com.marrybye.retromcrenewed.common.ui.config.MbConfigCategory;
+import com.marrybye.retromcrenewed.common.ui.config.MbConfigScreenBuilder;
+import com.marrybye.retromcrenewed.common.ui.config.MbConfigScreenProvider;
+import com.marrybye.retromcrenewed.common.ui.widget.UiIcon;
+import com.marrybye.retromcrenewed.common.ui.widget.UiIcons;
 import com.marrybye.thaumicyule.Config;
 import com.marrybye.thaumicyule.ThaumicYule;
 
 public class YuleConfigProvider implements MbConfigScreenProvider {
 
     @Override
-    public String getModId() {
+    public String getModule() {
         return ThaumicYule.MODID;
     }
 
     @Override
     public String getTitleKey() {
         return "config.thaumicyule.title";
+    }
+
+    @Override
+    public UiIcon getIcon() {
+        return UiIcons.BOOK;
     }
 
     @Override

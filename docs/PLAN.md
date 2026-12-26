@@ -243,8 +243,8 @@
 
 ### Общая обвязка
 - Сеть: `YuleActionMessage` (клиент → сервер); состояние TileEntity приходит клиенту обычным пакетом описания блока.
-- Все экраны и настройки собраны из компонентов MBUI (`GuiYuleBase`, `GuiYuleContainerBase`).
-- MBUI config: категории «Общее», «Таум-ёлка», «Почтовый ящик», «Новогодний стол».
+- Все экраны и настройки собраны из компонентов RetroMC Renewed (`GuiYuleBase`, `GuiYuleContainerBase`).
+- RetroMC Renewed config: категории «Общее», «Таум-ёлка», «Почтовый ящик», «Новогодний стол».
 - Локализация: `en_US.lang`, `ru_RU.lang`.
 - Модели: собственный компактный формат (baked quads) + `YuleModelRenderer`; генераторы в `tools/models/`.
 
